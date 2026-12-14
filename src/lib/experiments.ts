@@ -55,6 +55,15 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    slug: "teampuzzle",
+    title: "Team Puzzle",
+    status: "Exploring",
+    summary: "A team workspace with a task board, weekly calendar and project timeline.",
+    standing: "Explore seven screens. Try drafting a task or opening the upload and Pro dialogs. Nothing is uploaded or charged.",
+    href: "/teampuzzle",
+    preview: { src: "/portfolio/Experiments/teampuzzle-480.webp", alt: "Team Puzzle task board with the expanded workspace sidebar" },
+  },
+  {
     slug: "freightquote",
     title: "FreightQuote",
     status: "Exploring",

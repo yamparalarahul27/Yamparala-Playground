@@ -1,0 +1,9 @@
+section.team {
+  color: #374151;
+  color-scheme: light;
+  background: white;
+  font: 16px/normal var(--team-inter), sans-serif;
+}
+.team p { text-wrap: inherit; }
+section.team a:hover { filter: brightness(.93); }
+.team :is(button,label,input[type=radio]) { cursor: pointer; }

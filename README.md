@@ -7,6 +7,7 @@ The interaction pieces I am trying out, each one you can try, with where it stan
 | Path | Piece | Where it stands |
 | --- | --- | --- |
 | `/` | The Playground: every piece, with a still and a link to try it | |
+| `/teampuzzle` | Team Puzzle task boards, dialogs and calendars | Exploring |
 | `/freightquote` | FreightQuote guest flow and quote request | Exploring |
 | `/finfold` | FinFold portfolio dashboard and Jin assistant | Exploring |
 | `/pubkey` | PubKey desktop design showcase with 60 linked screens | Exploring |
@@ -66,3 +67,7 @@ The views and screen registry live in `src/app/finfold`, with local artwork in `
 ## FreightQuote
 
 Open `/freightquote` and choose **Get a Quote Now** and **Continue as Guest**. The seven views use the shared screen controls. Shipment entries stay in memory for the current visit. The map, prices, sign-in screens and carrier offers are design examples. No credentials are collected and no shipment is booked.
+
+## Team Puzzle
+
+Open `/teampuzzle` to browse seven desktop views. Select Core Product Tasks for the project board, Timeline for the schedule or Pro for the subscription preview. Task drafts are local to the current visit. The filter checkboxes illustrate selection states. Upload and payment screens are simulations.
