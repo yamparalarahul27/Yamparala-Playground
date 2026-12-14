@@ -1,0 +1,11 @@
+section.dashboard {
+  color-scheme: light;
+  color: #333;
+  background: #f4f6f6;
+  font: 16px/normal var(--ff-lato), sans-serif;
+}
+.dashboard :global(.ff-Inter) { font-family: var(--ff-inter), sans-serif; }
+.dashboard :global(.ff-Lato) { font-family: var(--ff-lato), sans-serif; }
+.dashboard :global(.ff-K2D) { font-family: var(--ff-logo), sans-serif; }
+section.dashboard a:hover { filter: brightness(.96); }
+.dashboard [data-jin-cursor] { cursor: pointer; }

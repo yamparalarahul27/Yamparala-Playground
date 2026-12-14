@@ -20,7 +20,7 @@
 .frame {
   flex: none;
   width: 1512px;
-  height: 982px;
+
   overflow: hidden;
   margin: auto;
   zoom: var(--fit, 1);

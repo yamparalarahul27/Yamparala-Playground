@@ -1,0 +1,39 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="169.62" height="161.199" viewBox="0 0 169.62 161.199" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="A" clip-path="url(#clip0_98_6214)">
+<rect width="169.62" height="161.199" fill="white"/>
+<g id="Group 8">
+<mask id="stroke0_98_6214" fill="white">
+<path d="M85.3622 25.999L144.201 68.7482L121.727 137.918H48.9975L26.5229 68.7482L85.3622 25.999Z"/>
+</mask>
+<path id="Polygon 2" d="M85.3622 25.999L144.201 68.7482L121.727 137.918H48.9975L26.5229 68.7482L85.3622 25.999Z" stroke-width="2.20955" stroke="#DEDEDE" mask="url(#stroke0_98_6214)"/>
+<mask id="stroke1_98_6214" fill="white">
+<path d="M85.3619 48.0945L123.187 75.5762L108.739 120.042H61.9846L47.5367 75.5762L85.3619 48.0945Z"/>
+</mask>
+<path id="Polygon 3" d="M85.3619 48.0945L123.187 75.5762L108.739 120.042H61.9846L47.5367 75.5762L85.3619 48.0945Z" stroke-width="2.20955" stroke="#DEDEDE" mask="url(#stroke1_98_6214)"/>
+<mask id="stroke2_98_6214" fill="white">
+<path d="M84.8094 66.8756L105.298 81.7615L97.4721 105.847H72.1467L64.3207 81.7615L84.8094 66.8756Z"/>
+</mask>
+<path id="Polygon 4" d="M84.8094 66.8756L105.298 81.7615L97.4721 105.847H72.1467L64.3207 81.7615L84.8094 66.8756Z" stroke-width="2.20955" stroke="#DEDEDE" mask="url(#stroke2_98_6214)"/>
+<g id="Ellipse 25">
+<circle cx="85.3622" cy="87.8663" r="1.10477" fill="#576574"/>
+<circle cx="85.3622" cy="87.8663" r="1.10477" fill="#DEDEDE"/>
+</g>
+<path id="Vector 190" d="M85.3622 87.8663L161.592 63.5613M85.3622 87.8663L84.8098 7.77023M85.3622 87.8663L8.58041 63.5613M85.3622 87.8663L37.3045 153.6M85.3622 87.8663L132.315 153.6" stroke-width="1.10477" stroke="#DEDEDE"/>
+<mask id="stroke3_98_6214" fill="white">
+<path d="M84.8097 7.21788L162.036 63.3263L132.538 154.112H37.0811L7.58315 63.3263L84.8097 7.21788Z"/>
+</mask>
+<path id="Polygon 1" d="M84.8097 7.21788L162.036 63.3263L132.538 154.112H37.0811L7.58315 63.3263L84.8097 7.21788Z" stroke-width="2.20955" stroke="#576574" mask="url(#stroke3_98_6214)"/>
+</g>
+<path id="Vector 191" d="M85.362 87.8664L84.8096 13.8466L94.7525 84.5521L67.1332 112.724L85.362 87.8664Z" fill="#7C42F0" fill-opacity="0.2" stroke-width="1.10477" stroke="#7C42F0"/>
+<path id="Vector 192" d="M161.198 63.7577L167.213 61.3517" stroke-width="1.20298" stroke="#576574"/>
+<path id="Vector 193" d="M84.8095 7.81934V2.40596" stroke-width="1.20298" stroke="#576574"/>
+<path id="Vector 194" d="M8.42071 63.7577L2.40583 61.9532" stroke-width="1.20298" stroke="#576574"/>
+<path id="Vector 195" d="M37.2923 153.379L34.8864 156.988" stroke-width="1.20298" stroke="#576574"/>
+<path id="Vector 196" d="M132.327 153.379L134.733 156.988" stroke-width="1.20298" stroke="#576574"/>
+</g>
+<defs>
+<clipPath id="clip0_98_6214">
+<rect width="169.62" height="161.199" fill="white"/>
+</clipPath>
+</defs>
+</svg>

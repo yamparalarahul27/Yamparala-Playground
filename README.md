@@ -7,6 +7,7 @@ The interaction pieces I am trying out, each one you can try, with where it stan
 | Path | Piece | Where it stands |
 | --- | --- | --- |
 | `/` | The Playground: every piece, with a still and a link to try it | |
+| `/finfold` | FinFold portfolio dashboard and Jin assistant | Exploring |
 | `/pubkey` | PubKey desktop design showcase with 60 linked screens | Exploring |
 | `/previous-homepage` | My previous homepage, preserved as it was | Shipped |
 | `/interactive` | My site as a design canvas, on a green cutting mat | Exploring, and a demo here |
@@ -54,3 +55,9 @@ The code is MIT (see `LICENSE`). The licence does not cover:
 The screen picker and left/right arrow keys step through the original desktop frames. Esc hides or restores the controls. Use 100% to inspect details at native size and Fit to see the whole layout. Each state has a shareable URL, for example `/pubkey#admin-dashboard`.
 
 The screen registry in `src/app/pubkey/screens.tsx` maps Figma frame IDs to React views. Shared compositions live in Common.tsx and the individual flows live in Discovery, Community, NFT, Admin and Profile. Artwork is local to `public/pubkey`. This is a visual prototype with selected links between states. No account, blockchain, Discord or admin operations are performed.
+
+## FinFold
+
+Open `/finfold` to view the five desktop states. Select the allocation chart to see the sector breakdown, then select it again to open stock insights. Select Jin in the sidebar and double-click the allocation panel to open the assistant. The figures and prompts are static.
+
+The views and screen registry live in `src/app/finfold`, with local artwork in `public/finfold`. FinFold and PubKey share the screen controls in `src/components/showcase`.

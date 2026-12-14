@@ -55,6 +55,15 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    slug: "finfold",
+    title: "FinFold",
+    status: "Exploring",
+    summary: "A portfolio dashboard with performance charts, asset allocation and a personal finance assistant called Jin.",
+    standing: "Five screens from my Figma designs. Try the allocation chart or select Jin in the sidebar. The figures and prompts are examples.",
+    href: "/finfold",
+    preview: { src: "/portfolio/Experiments/finfold-480.webp", alt: "FinFold portfolio overview with performance, allocation and risk charts" },
+  },
+  {
     slug: "pubkey",
     title: "PubKey",
     status: "Exploring",

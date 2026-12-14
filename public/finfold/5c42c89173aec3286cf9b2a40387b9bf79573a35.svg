@@ -1,0 +1,52 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="265.443" height="48.9711" viewBox="0 0 265.443 48.9711" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Frame 1">
+<rect id="Rectangle 1" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#579DFF"/>
+<rect id="Rectangle 2" x="9.59434" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#579DFF"/>
+<rect id="Rectangle 3" x="19.1887" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#579DFF"/>
+<rect id="Rectangle 4" x="28.783" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#8270DB"/>
+<rect id="Rectangle 5" x="38.3774" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#8270DB"/>
+<rect id="Rectangle 6" x="47.9717" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#8270DB"/>
+<rect id="Rectangle 7" x="57.566" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#8270DB"/>
+<rect id="Rectangle 8" x="67.1604" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#F15B50"/>
+<rect id="Rectangle 9" x="76.7547" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#F15B50"/>
+<rect id="Rectangle 10" x="86.3491" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#F15B50"/>
+<rect id="Rectangle 11" x="95.9434" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#F15B50"/>
+<rect id="Rectangle 12" x="105.538" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#FEA362"/>
+<rect id="Rectangle 13" x="115.132" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#FEA362"/>
+<rect id="Rectangle 14" x="124.726" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#FEA362"/>
+<rect id="Rectangle 15" x="134.321" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#E2B203"/>
+<rect id="Rectangle 16" x="143.915" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#E2B203"/>
+<rect id="Rectangle 17" x="153.509" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#E2B203"/>
+<rect id="Rectangle 18" x="163.104" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#2ABB7F"/>
+<rect id="Rectangle 19" x="172.698" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#2ABB7F"/>
+<rect id="Rectangle 21" x="182.292" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#2ABB7F"/>
+<rect id="Rectangle 22" x="191.887" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#DCFFF1"/>
+<rect id="Rectangle 23" x="201.481" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#DCFFF1"/>
+<rect id="Rectangle 24" x="211.075" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#DCFFF1"/>
+<rect id="Rectangle 25" x="220.67" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#DCFFF1"/>
+<rect id="Rectangle 20" x="230.264" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#DCFFF1"/>
+<rect id="Rectangle 26" x="239.858" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#DCFFF1"/>
+<rect id="Rectangle 27" x="249.453" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#DCFFF1"/>
+<rect id="Rectangle 28" x="259.047" y="12.9923" width="6.39623" height="35.9788" rx="3.19811" fill="#DCFFF1"/>
+<g id="Polygon 1" filter="url(#filter0_d_98_6165)">
+<use xlink:href="#stroke0_98_6165" fill="#4B5563"/>
+<mask id="stroke1_98_6165" fill="white">
+<use xlink:href="#stroke0_98_6165"/>
+</mask>
+<path d="M193.523 0.799528L178.256 0.799529C174.971 0.79953 173.088 4.54209 175.046 7.17992L182.68 17.4629C184.278 19.6161 187.501 19.6161 189.099 17.4629L196.733 7.17992C198.691 4.5421 196.808 0.799528 193.523 0.799528Z" stroke-width="1.59906" stroke="#374151" mask="url(#stroke1_98_6165)"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_98_6165" x="172.652" y="-1.78814e-07" width="26.4741" height="21.4764" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="0.799528"/>
+<feGaussianBlur stdDeviation="0.799528"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_98_6165"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_98_6165" result="shape"/>
+</filter>
+<path id="stroke0_98_6165" d="M189.099 17.4629C187.501 19.6161 184.278 19.6161 182.68 17.4629L175.046 7.17992C173.088 4.54209 174.971 0.79953 178.256 0.799529L193.523 0.799528C196.808 0.799528 198.691 4.5421 196.733 7.17992L189.099 17.4629Z"/>
+</defs>
+</svg>

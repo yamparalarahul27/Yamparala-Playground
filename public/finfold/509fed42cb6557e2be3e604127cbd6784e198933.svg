@@ -1,0 +1,25 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="21.849" height="21.849" viewBox="0 0 21.849 21.849" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="A" filter="url(#filter0_di_98_5877)">
+<rect x="0.924479" y="0.924479" width="20" height="20" fill="white" fill-opacity="0.6" shape-rendering="crispEdges"/>
+<rect x="1.38672" y="1.38672" width="19.0755" height="19.0755" stroke="white" stroke-width="0.924479" shape-rendering="crispEdges"/>
+<path id="Vector 202" d="M15.7855 7.79948C15.7855 7.58164 15.6089 7.40504 15.391 7.40504C15.1732 7.40504 14.9966 7.58164 14.9966 7.79948H15.391H15.7855ZM15.391 14.1105V14.505H15.7855V14.1105H15.391ZM15.391 7.79948H14.9966V14.1105H15.391H15.7855V7.79948H15.391ZM15.391 14.1105V13.7161H5.92448V14.1105V14.505H15.391V14.1105ZM5.64557 13.8316C5.49153 13.9856 5.49153 14.2354 5.64557 14.3894L8.15577 16.8996C8.30981 17.0537 8.55955 17.0537 8.71359 16.8996C8.86763 16.7456 8.86763 16.4958 8.71359 16.3418L6.4823 14.1105L8.71359 11.8792C8.86763 11.7252 8.86763 11.4754 8.71359 11.3214C8.55955 11.1674 8.30981 11.1674 8.15577 11.3214L5.64557 13.8316Z" fill="#576574"/>
+</g>
+<defs>
+<filter id="filter0_di_98_5877" x="0" y="0" width="21.849" height="21.849" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feMorphology radius="0.924479" operator="dilate" in="SourceAlpha" result="effect1_dropShadow_98_5877"/>
+<feOffset/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.49 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_98_5877"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_98_5877" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feMorphology radius="0.924479" operator="erode" in="SourceAlpha" result="effect2_innerShadow_98_5877"/>
+<feOffset dx="0.924479" dy="0.924479"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.758676 0 0 0 0 0.844307 0 0 0 0 1 0 0 0 1 0"/>
+<feBlend mode="normal" in2="shape" result="effect2_innerShadow_98_5877"/>
+</filter>
+</defs>
+</svg>

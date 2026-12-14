@@ -11,7 +11,7 @@ import { NextResponse, type NextRequest } from "next/server";
  *
  * Add a page's path to PAGES when you add a page, or it will redirect away.
  */
-const PAGES = new Set(["/", "/pubkey", "/blossom", "/mello", "/gallery-wall", "/previous-homepage", "/interactive"]);
+const PAGES = new Set(["/", "/pubkey", "/finfold", "/blossom", "/mello", "/gallery-wall", "/previous-homepage", "/interactive"]);
 
 const PORTFOLIO = "https://www.hirahul.xyz";
 
