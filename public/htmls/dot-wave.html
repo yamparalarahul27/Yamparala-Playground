@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dot wave · Background playground</title>
+<style>
+:root { color-scheme: light; --bg:#f8f9fa; --ink:#182b49; --line:#cbd5e1; --panel:rgba(248,249,250,.93) }
+:root[data-theme="dark"] { color-scheme:dark; --bg:#080f1c; --ink:#e2eaf6; --line:#34445c; --panel:rgba(8,15,28,.93) }
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 system-ui,sans-serif }
+canvas { display:block; width:100vw; height:100dvh; touch-action:pan-y }
+.panel { position:fixed; bottom:20px; left:20px; width:min(360px,calc(100% - 40px)); padding:20px; background:var(--panel); border:1px solid var(--line); border-radius:20px }
+h1 { margin:0; font-size:22px; letter-spacing:-.04em }
+p { margin:5px 0 16px; opacity:.7; font-size:12px }
+label { display:grid; grid-template-columns:90px 1fr 38px; align-items:center; gap:10px; margin:9px 0 }
+input { width:100%; accent-color:#6588d8 }
+output { text-align:right; font-variant-numeric:tabular-nums; font-size:12px }
+.buttons { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px }
+button { min-height:40px; border:1px solid var(--line); border-radius:20px; background:transparent; color:inherit; padding:8px 14px; cursor:pointer; font:inherit }
+button:focus-visible,input:focus-visible { outline:2px solid #6588d8; outline-offset:4px }
+[hidden] { display:none !important }
+@media(max-width:600px) { .panel { bottom:12px; left:12px; width:calc(100% - 24px); padding:16px } }
+</style>
+</head>
+<body>
+<canvas aria-label="A gradient field of dots with waves and pointer interaction" role="img"></canvas>
+<section class="panel" aria-label="Background controls">
+<h1>Dot wave</h1>
+<p>Move through the dots. Make the background your own.</p>
+<label for="spacing">Spacing <input id="spacing" type="range" min="12" max="48" value="24"><output for="spacing">24</output></label>
+<label for="radius">Dot size <input id="radius" type="range" min="1" max="5" value="2" step=".25"><output for="radius">2</output></label>
+<label for="height">Wave height <input id="height" type="range" min="0" max="60" value="24"><output for="height">24</output></label>
+<label for="speed">Speed <input id="speed" type="range" min="0" max="2" value=".6" step=".1"><output for="speed">0.6</output></label>
+<label for="angle">Direction <input id="angle" type="range" min="0" max="180" value="35"><output for="angle">35</output></label>
+<div class="buttons"><button id="motion" type="button">Pause motion</button><button id="theme" type="button">Dark background</button><button id="reset" type="button">Reset</button></div>
+</section>
+<script>
+/* Adapted from src/components/CanvasBackground.tsx: the same directional sine
+   wave, gradient, scaling and pointer lift, isolated from site preferences. */
+const params = new URLSearchParams(location.search);
+const root = document.documentElement;
+root.dataset.theme = params.get('theme') === 'dark' ? 'dark' : 'light';
+document.querySelector('.panel').hidden = params.get('controls') === '0';
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d', { alpha:false });
+const motion = document.querySelector('#motion');
+const theme = document.querySelector('#theme');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const defaults = { spacing:24, radius:2, height:24, speed:.6, angle:35 };
+const values = { ...defaults };
+let running = !reduced.matches, frame = null, width = 0, height = 0;
+let time = 0, last = null, pointer = { x:-1000, y:-1000 };
+function labels() {
+  motion.textContent = running ? 'Pause motion' : 'Play motion';
+  theme.textContent = root.dataset.theme === 'dark' ? 'Light background' : 'Dark background';
+}
+function draw() {
+  const dark = root.dataset.theme === 'dark';
+  ctx.fillStyle = dark ? '#080f1c' : '#f8f9fa';
+  ctx.fillRect(0,0,width,height);
+  const angle = values.angle * Math.PI / 180;
+  const from = dark ? [130,178,240] : [45,100,170];
+  const to = dark ? [182,132,218] : [126,76,170];
+  const cols = Math.floor(width / values.spacing) + 2;
+  const rows = Math.floor(height / values.spacing) + 2;
+  const ox = (width-cols*values.spacing)/2, oy = (height-rows*values.spacing)/2;
+  for(let row=0;row<rows;row++) for(let col=0;col<cols;col++) {
+    const x=ox+col*values.spacing, y=oy+row*values.spacing;
+    const phase=((x-width/2)*Math.cos(angle)+(y-height/2)*Math.sin(angle))*.018;
+    const wave=Math.sin(phase-time*values.speed*.002);
+    const near=Math.max(0,1-Math.hypot(x-pointer.x,y-pointer.y)/150);
+    const blend=Math.max(0,Math.min(1,y/height));
+    const rgb=from.map((v,i)=>Math.round(v+(to[i]-v)*blend+(255-v)*near*.45));
+    ctx.fillStyle='rgba('+rgb.join(',')+','+(.4+wave*.2+near*.3)+')';
+    ctx.beginPath();
+    ctx.arc(x,y+wave*values.height-near*32,values.radius*(1+wave*.3+near*.4),0,Math.PI*2);
+    ctx.fill();
+  }
+}
+function tick(now) {
+  frame=null;
+  if(last!==null) time+=Math.min(now-last,64);
+  last=now;
+  draw();
+  if(running && !document.hidden) frame=requestAnimationFrame(tick);
+}
+function sync() {
+  if(frame!==null) cancelAnimationFrame(frame);
+  frame=null; last=null;
+  draw(); labels();
+  if(running && !document.hidden) frame=requestAnimationFrame(tick);
+}
+function resize() {
+  width=innerWidth; height=innerHeight;
+  const dpr=Math.min(devicePixelRatio||1,2);
+  canvas.width=Math.round(width*dpr); canvas.height=Math.round(height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0); draw();
+}
+for(const input of document.querySelectorAll('input')) input.addEventListener('input',()=>{
+  values[input.id]=Number(input.value);
+  input.nextElementSibling.value=input.value;
+  draw();
+});
+motion.addEventListener('click',()=>{ running=!running; sync(); });
+theme.addEventListener('click',()=>{ root.dataset.theme=root.dataset.theme==='dark'?'light':'dark'; labels(); draw(); });
+document.querySelector('#reset').addEventListener('click',()=>{
+  Object.assign(values,defaults); time=0; pointer={x:-1000,y:-1000};
+  for(const input of document.querySelectorAll('input')) { input.value=values[input.id]; input.nextElementSibling.value=input.value; }
+  running=!reduced.matches; sync();
+});
+canvas.addEventListener('pointermove',event=>{ pointer={x:event.clientX,y:event.clientY}; if(!running) draw(); });
+canvas.addEventListener('pointerleave',()=>{ pointer={x:-1000,y:-1000}; if(!running) draw(); });
+addEventListener('resize',resize);
+document.addEventListener('visibilitychange',sync);
+reduced.addEventListener('change',()=>{ running=!reduced.matches; sync(); });
+resize(); sync();
+</script>
+</body>
+</html>

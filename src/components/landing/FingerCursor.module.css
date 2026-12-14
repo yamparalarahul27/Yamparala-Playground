@@ -1,0 +1,63 @@
+/**
+ * FingerCursor.tsx: the hand-drawn pointing hand that stands in for the mouse
+ * pointer. Never takes a click. Its mark sits so the fingertip is on the
+ * pointer's hotspot, and a press dips it toward that tip.
+ */
+.finger {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms var(--ease-smooth);
+}
+
+.finger[data-visible] {
+  opacity: 1;
+}
+
+/* On the landing page the finger shows only over things that take a click,
+   where the system pointer is hidden, so it swaps in at once: a fade would
+   leave a moment with no pointer at all, or with two. Above the dock, the
+   Ask panel and their menus. */
+.page {
+  z-index: 10010;
+  transition: none;
+}
+
+/* The landing page's clickable things, the same list as FINGER_TARGETS in
+   FingerCursor.tsx: there the finger stands in for the system pointer.
+   Text, fields and the page around them keep the browser's own cursor. */
+:global(html[data-finger-page])
+  :is(a[href], button:not(:disabled), [role="button"], summary, label[for], select),
+:global(html[data-finger-page])
+  :is(a[href], button:not(:disabled), [role="button"], summary, label[for], select)
+  * {
+  cursor: none !important;
+}
+
+/* The 32 box drawn at 20.7px, so the hand is as tall as the Mac's own
+   pointing hand, 18.8px (measured against macOS's cursor; at 28px it was 35%
+   taller), and set so the fingertip at (12, 2.2) is on the pointer. The fold,
+   the lift and the shadow are drawn by FingerCursor.tsx. */
+.fingerMark {
+  display: block;
+  width: 20.7px;
+  height: 20.7px;
+  margin: -1.42px 0 0 -7.76px;
+  overflow: visible;
+}
+
+/* The tap: a ring that opens from the fingertip and fades. */
+.fingerRipple {
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #fffdf8;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.18);
+  opacity: 0;
+}

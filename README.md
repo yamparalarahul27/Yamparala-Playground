@@ -1,0 +1,48 @@
+# Yamparala Playground
+
+The interaction pieces I am trying out, each one you can try, with where it stands: parked, exploring or shipped. They lived on my portfolio, [hirahul.xyz](https://www.hirahul.xyz), until 14 December 2026, when they moved here. The site is served at **[exp.hirahul.xyz](https://exp.hirahul.xyz)**.
+
+## The pieces
+
+| Path | Piece | Where it stands |
+| --- | --- | --- |
+| `/` | The Playground: every piece, with a still and a link to try it | |
+| `/previous-homepage` | My previous homepage, preserved as it was | Shipped |
+| `/interactive` | My site as a design canvas, on a green cutting mat | Exploring, and a demo here |
+| `/blossom` | A pixel blossom tree, inspired by Bangalore's pink trumpet trees | Exploring |
+| `/mello` | Mello's playground: John Phamous's pixel dog, with my ball, food and kennel | Parked |
+| `/gallery-wall` | An AgentUX experiment in browsing a catalogue by eye | Parked |
+| `/htmls/home-lines.html` | The 3D room | Exploring |
+| `/htmls/dot-wave.html` | Dot wave background | Exploring |
+| `/htmls/notes-signpost.html` | Notes, as a 3D signpost | Parked |
+| `/htmls/finger-cursor.html` | A finger that taps | Parked |
+| `/htmls/stamp-fold.html` | A stamp that folds | Shipped |
+
+The list, with each piece's words, is `src/lib/experiments.ts`. Bengaluru Metro is listed too; it is its own app, at [bengaluru-metro.vercel.app](https://bengaluru-metro.vercel.app/).
+
+## How it relates to the portfolio
+
+The pieces came out of the portfolio with its components, so they look and behave as they did there.
+
+- **Links to the portfolio.** The previous homepage and the interactive version link to pages such as `/cv` and `/agentux`, which live on the portfolio. `src/proxy.ts` sends any path that is not a page here to the same path on hirahul.xyz. Add a new page's path to `PAGES` there, or it will redirect away.
+- **Old addresses.** `/experiments`, `/experiments/<piece>` and `/h2` redirect to their pages here (`next.config.ts`). The portfolio redirects its old addresses here too.
+- **Demos.** The interactive version's postcard is not posted, and the Ask Rahul panel answers only the questions it offers: typed questions need the portfolio's `/api/ask`. Both say so when used.
+- **Location.** The postcard's PIN comes from `/api/where`, which reads Vercel's `x-vercel-ip-*` headers. It is empty under `next dev`.
+- **Social cards.** Every page shares the portfolio's home card (`src/lib/og.ts`).
+
+## Run it
+
+```sh
+pnpm install
+pnpm dev
+```
+
+`pnpm build`, `pnpm lint` and `pnpm typecheck` check it. It deploys to Vercel as a standard Next.js app (Next.js 16, React 19, Tailwind v4), with no environment variables.
+
+## Licence
+
+The code is MIT (see `LICENSE`). The licence does not cover:
+
+- Mello's art and John Phamous's picture are John's, and they are not in this repo: Mello's playground loads them from www.hirahul.xyz (`src/lib/mello-assets.ts`).
+- Product screenshots, illustrations, photos and logos under `public/`: they belong to their owners, and are here only to show my work.
+- The Allo font (`src/app/interactive/allo/`), under the SIL Open Font License (`OFL.txt` beside it).

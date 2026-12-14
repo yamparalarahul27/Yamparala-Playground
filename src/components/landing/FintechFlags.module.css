@@ -1,0 +1,107 @@
+/* The US and Indian flags in the 14.2px role line, one in view at a time
+   (Rahul, 19 November 2026).
+
+   The two sit on one small orbit seen edge on, half a turn apart, sharing one
+   turning angle. From a flag's own angle come its side (the sine) and its
+   depth (the cosine). Side sets how far across it is, 6px each way; depth
+   sets its size and layer: full size at the front, 70% out at the sides, 40%
+   at the back. At rest the front flag hides the back one completely, so only
+   one shows.
+
+   Every four seconds the pair turns half a revolution, counter-clockwise seen
+   from above, in 1.6s, easing off gently and landing softly: the flag in
+   front shrinks as it swings out to the left and round behind, while the
+   other swings in from the right, growing, to take the front. The two pass
+   each other at the sides, where they are smallest and apart.
+
+   It began the same day as a pair of currency coins; along the way Rahul
+   asked for a straight line, a calm pace (it should not shout), smaller at
+   the sides and larger in front, and no glow, halo, fade or shadow ring. */
+
+@property --fintech-flag-turn {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+.flags {
+  position: relative;
+  display: inline-block;
+  width: 18px;
+  height: 12px;
+  /* 1px more after "for" than its space gives, so the gap on that side
+     (about 4px) matches the 4px before "fintech" (Rahul, 19 November 2026). */
+  margin-left: 1px;
+  margin-right: 4px;
+  vertical-align: middle;
+  /* The back flag's layer goes negative; keep it inside the pair. */
+  isolation: isolate;
+}
+
+.flag {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 2.5px;
+  /* A ring in the page colour, which shows only where the two overlap as
+     they pass, as a clean cut between them. */
+  box-shadow: 0 0 0 1.5px var(--bg-color);
+  /* The rest pose, written out for a browser without trig functions: the US
+     flag in front, India's hidden behind it. */
+  transform: none;
+  z-index: 2;
+}
+
+.flag:nth-child(2) {
+  transform: scale(0.4);
+  z-index: 1;
+}
+
+.art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@supports (transform: translateX(calc(sin(1deg) * 1px))) {
+  .flag,
+  .flag:nth-child(2) {
+    --angle: calc(var(--fintech-flag-turn) + var(--seat));
+    --side: sin(var(--angle));
+    --depth: cos(var(--angle));
+    transform: translateX(calc(var(--side) * 6px)) scale(calc(0.7 + 0.3 * var(--depth)));
+    z-index: calc(var(--depth) * 100);
+  }
+
+  .flag:nth-child(1) {
+    --seat: 0deg;
+  }
+
+  .flag:nth-child(2) {
+    --seat: 180deg;
+  }
+
+  /* With reduced motion the angle stays at 0deg: the US flag, still. */
+  @media (prefers-reduced-motion: no-preference) {
+    .flags {
+      animation: flag-turn 8s cubic-bezier(0.5, 0, 0.2, 1) infinite;
+    }
+  }
+}
+
+/* 30% to 50% and 80% to 100% are the two half-turns, 1.6s each; the rest,
+   2.4s at a time, is each flag's time in view. The angle runs down, so the
+   pair turns counter-clockwise. */
+@keyframes flag-turn {
+  0%,
+  30% {
+    --fintech-flag-turn: 0deg;
+  }
+  50%,
+  80% {
+    --fintech-flag-turn: -180deg;
+  }
+  100% {
+    --fintech-flag-turn: -360deg;
+  }
+}

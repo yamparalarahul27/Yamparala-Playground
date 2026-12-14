@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finger cursor, parked</title>
+<style>
+  :root { --bg: #efe6d6; --card: #fbf6ec; --ink: #1c1712; --muted: #6f6457; --line: #ddd0bb; }
+  /* The site's dark theme, from ?theme=dark (EmbeddedPrototypeLightbox). */
+  :root[data-theme="dark"] { --bg: #0a0a0a; --card: #141414; --ink: #f1f1f1; --muted: #9ca3af; --line: #2a2a2a; }
+  :root[data-theme="dark"] .stage { background: #1c1c1c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 28px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; text-align: center; }
+  .lead { margin: 0 auto 24px; color: var(--muted); text-align: center; max-width: 620px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); max-width: 1040px; margin: 0 auto; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .panel h2 { font-size: 14px; margin: 0; }
+  .panel p { margin: 0; font-size: 13px; color: var(--muted); }
+  .stage { position: relative; height: 260px; border-radius: 12px; background: #f4ecdd; overflow: hidden; }
+  .stage.center { display: grid; place-items: center; }
+  .try { cursor: none; }
+  .hint { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--muted); pointer-events: none; }
+  .target { position: absolute; width: 8px; height: 8px; border-radius: 999px; background: #d9534f; opacity: 0.55; translate: -50% -50%; pointer-events: none; }
+  label { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .tiltbar { max-width: 1040px; margin: 0 auto 16px; display: flex; justify-content: center; }
+  .tiltbar label { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; gap: 12px; color: var(--ink); }
+  .tiltbar input { width: 220px; }
+  .tiltbar output { min-width: 48px; font-variant-numeric: tabular-nums; }
+
+  /* Size comparison with the Mac's own pointer. */
+  .compare { max-width: 1040px; margin: 28px auto 0; }
+  .compare h2 { font-size: 16px; margin: 0 0 4px; }
+  .compare > p { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+  .row { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .cell { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .cell h3 { font-size: 13px; margin: 0; }
+  .cell .note { font-size: 12px; color: var(--muted); margin: 0; }
+  .zoom { position: relative; height: 230px; border-radius: 12px; background-color: #f4ecdd;
+    background-image: linear-gradient(rgb(0 0 0 / 0.05) 1px, transparent 1px), linear-gradient(90deg, rgb(0 0 0 / 0.05) 1px, transparent 1px);
+    background-size: 6px 6px; }
+  .zoom .hot { position: absolute; left: 50%; top: 40px; width: 10px; height: 10px; border-radius: 999px; background: #d9534f; translate: -50% -50%; opacity: 0.7; z-index: 2; }
+  .zoom img { position: absolute; image-rendering: auto; filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.35)); }
+  .zoom .finger { left: 50%; top: 40px; }
+  .actual { display: flex; align-items: center; justify-content: center; gap: 10px; height: 56px; border-radius: 12px; background: #f4ecdd; font-size: 12px; color: var(--muted); position: relative; }
+  .actual img { width: 32px; height: 32px; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.45)); }
+  .hover { height: 70px; border-radius: 12px; display: grid; place-items: center; font-size: 12px; color: var(--muted); background: #f4ecdd; border: 1px dashed var(--line); position: relative; overflow: hidden; }
+  .hover.system { cursor: pointer; }
+  .hover.ours { cursor: none; }
+
+  /* The cursor element: a box whose (0,0) is the fingertip. */
+  .finger { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .finger svg { display: block; overflow: visible; position: absolute; }
+  .ripple { position: absolute; border-radius: 999px; border: 1.5px solid #fffdf8; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.18); opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+  <h1>Finger cursor: the tap</h1>
+  <p class="lead">The finger is three bones. On a press the base knuckle bends first, then the middle, then the tip; each bone shortens by the cosine of its angle as it tips toward the screen, and goes a shade darker. The ring opens when the fingertip touches. On release it springs back past straight and settles.</p>
+
+  <div class="tiltbar">
+    <label>Tilt <input type="range" id="tilt" min="-45" max="45" step="1" value="-16"> <output id="tiltOut">-16°</output> <span style="color:var(--muted);font-size:12px">left is up-left, like the Mac's arrow</span></label>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Tapping, at real speed</h2>
+      <p>Six times the real size, tapping every 1.8 seconds.</p>
+      <div class="stage center"><div class="finger" data-demo="loop" data-size="168" data-slow="1"></div></div>
+    </section>
+
+    <section class="panel">
+      <h2>The same tap, 5× slower</h2>
+      <p>Watch the joints bend in turn, then the spring back past straight.</p>
+      <div class="stage center"><div class="finger" data-demo="loop" data-size="168" data-slow="5"></div></div>
+    </section>
+
+    <section class="panel">
+      <h2>Try it</h2>
+      <label><input type="checkbox" id="bigger"> Show it 3× larger</label>
+      <div class="stage try" id="try">
+        <span class="target" id="dot"></span>
+        <div class="finger" id="live" data-size="28" style="opacity:0"></div>
+        <span class="hint">Move in here and click. Hold to keep it pressed.</span>
+      </div>
+    </section>
+  </div>
+
+
+<script>
+/* The page around it says which theme: ?theme=light|dark. */
+if (new URLSearchParams(location.search).get("theme") === "dark") document.documentElement.dataset.theme = "dark";
+
+/* ───────────────────────── The model ─────────────────────────
+   In the 32-unit box of the drawing. The finger points up from its base
+   knuckle at (12, 13.4); straight, its rounded tip reaches y = 2.2. It is
+   a chain of three bones, each a tapered tube, with a half-sphere at the
+   end, whose outline is a circle seen from any angle. */
+const BASE = { x: 12, y: 13.4 };
+const BONES = [4.0, 2.8, 2.2];          // proximal, middle, distal: 9.0 to the tip's centre
+/* Half-widths of the white inside, at the base and each joint. The ink line
+   is drawn wholly outside this, so these are the drawing's 2.2 less the
+   0.8 of line that sat inside it; any wider and the finger looks swollen
+   next to the palm, whose line is centred on its edge. */
+const HALF_WIDTH = [1.42, 1.38, 1.32, 1.27];
+const FOCAL = 30;                        // perspective: depth into the screen shrinks the far end
+const PRESSED = [36, 48, 14];            // joint angles in degrees, fully pressed
+const INK = "#1c1712";
+const SKIN = [255, 253, 248];            // white, like a system pointer
+const SHADE = [226, 214, 198];           // a tipped bone turns toward this
+
+const smooth = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
+const mix = (c1, c2, k) => `rgb(${c1.map((v, i) => Math.round(v + (c2[i] - v) * k)).join(",")})`;
+const rad = (d) => (d * Math.PI) / 180;
+
+/* `t` is the press: 0 straight, 1 pressed. The joints bend in turn, base
+   first, as a real finger does. Below 0 (the overshoot on release) nothing
+   bends; the finger stretches a touch longer instead. */
+function pose(t) {
+  const bend = t > 0 ? [smooth(0, 0.6, t), smooth(0.15, 0.85, t), smooth(0.3, 1, t)] : [0, 0, 0];
+  const angles = bend.map((b, i) => b * PRESSED[i]);
+  const stretch = t < 0 ? 1 - 0.14 * t : 1;
+  let phi = 0, y = BASE.y, z = 0;
+  const joints = [{ y, z, h: HALF_WIDTH[0], phi: 0 }];
+  angles.forEach((a, i) => {
+    phi += a;
+    const L = BONES[i] * stretch;
+    y -= L * Math.cos(rad(phi));        // what is left of its length on screen
+    z += L * Math.sin(rad(phi));        // how far it has tipped into the screen
+    joints.push({ y, z, h: HALF_WIDTH[i + 1] * (FOCAL / (FOCAL + z)), phi });
+  });
+  return { joints, angles };
+}
+
+const quad = (a, b) =>
+  `M${BASE.x - a.h} ${a.y}L${BASE.x + a.h} ${a.y}L${BASE.x + b.h} ${b.y}L${BASE.x - b.h} ${b.y}Z`;
+const circle = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+
+/* The finger as SVG for a pose: an ink layer drawn wide and the skin over
+   it, so only the outer edge shows; each bone shaded by how far it tips. */
+function fingerSvg(t) {
+  const { joints, angles } = pose(t);
+  const parts = [];
+  for (let i = 1; i < joints.length; i++) {
+    const a = joints[i - 1], b = joints[i];
+    parts.push({ d: quad(a, b) + circle(BASE.x, b.y, b.h), tilt: 1 - Math.cos(rad(b.phi)) });
+  }
+  const tip = joints[joints.length - 1];
+  const all = parts.map((p) => p.d).join("");
+  // Twice the palm's 1.6, half of it hidden under the skin: a 1.6 line outside.
+  let svg = `<path d="${all}" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>`;
+  parts.forEach((p) => { svg += `<path d="${p.d}" fill="${mix(SKIN, SHADE, Math.min(1, p.tilt) * 0.55)}"/>`; });
+  /* The creases, at the two joints, deepening as each bends. A crease the
+     fingertip has folded over is under the tip, so it fades as the tip covers
+     it (4 November 2026): drawn on top, the two crowded onto a pressed tip
+     as a dark blob. */
+  [1, 2].forEach((j) => {
+    const J = joints[j];
+    const k = Math.min(1, Math.sin(rad(angles[j - 1])) * 1.6) * smooth(tip.h, tip.h + 0.8, J.y - tip.y);
+    if (k <= 0.02) return;
+    svg += `<path d="M${BASE.x - J.h * 0.7} ${J.y}Q${BASE.x} ${J.y - 0.9 * k} ${BASE.x + J.h * 0.7} ${J.y}" fill="none" stroke="${INK}" stroke-width="1.1" stroke-linecap="round" opacity="${k.toFixed(2)}"/>`;
+  });
+  return { svg, tipY: tip.y - tip.h };
+}
+/* Where the straight finger's tip is, so the lift is measured from it. */
+const REST_TIP = (() => { const j = pose(0).joints; const tip = j[j.length - 1]; return tip.y - tip.h; })();
+
+/* The rest of the hand, which does not move with the finger. The thumb leans
+   32° out (22° until 4 November 2026), so the gap between it and the finger
+   ends level with the curled fingers' lines; the old gap was deep and narrow,
+   filled with ink, and made the finger's left line look swollen. */
+const PALM_D = "M14.3 12.6C14.9 11.7 15.8 11.3 16.8 11.4C18 11.5 18.7 12.4 18.8 13.6C19.4 12.9 20.3 12.6 21.2 12.8C22.3 13.1 22.9 14 22.9 15.1C23.5 14.6 24.3 14.4 25.1 14.7C26.1 15.1 26.6 16 26.6 17.1L26.6 21.6C26.6 26.4 23.2 29.8 18.5 29.8L16.6 29.8C13.7 29.8 11.6 28.6 10 26.4C8.8 24.8 6.58 19.66 4.88 16.94L3.72 15.08A2.22 2.22 0 0 1 7.48 12.72L9.21 15.49Q9.85 16.51 9.85 16.09L9.85 12.6";
+const PALM = `<path d="${PALM_D}Z" fill="#fffdf8"/>` +
+  `<path d="${PALM_D}" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>` +
+  `<path d="M14.3 12.6L14.4 16.3M18.8 13.6L18.8 16.5M22.9 15.1L22.9 17.4" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`;
+
+/* ───────────────────────── The motion ─────────────────────────
+   A spring on `t`. The press is stiff and nearly damped, so it lands fast
+   and firm; the release is softer and underdamped, so it overshoots past
+   straight and settles. However short the click, the finger folds most of
+   the way before it lets go, so every tap can be seen. */
+const PRESS = { k: 520, zeta: 0.82 };
+const RELEASE = { k: 210, zeta: 0.32 };
+const CONTACT = 0.72;    // the fingertip meets the screen: the ring opens here
+const MIN_FOLD = 0.85;   // a quick click still folds this far before release
+/* The hand leans this many degrees about its fingertip; negative leans the
+   finger up and to the left, the way the Mac's arrow leans. The press moves
+   along the finger, so it leans with it; the shadow stays straight down. */
+let TILT = -16;
+const REDRAW = [];
+
+/* The finger is cut off where the palm begins, just below the palm's top
+   (y 12.6 at the knuckles). Its base is a flat edge, and without the cut the
+   two ends of that edge stuck out either side of the palm as small notches;
+   with it, the finger's sides run straight into the palm's own lines. */
+let clipId = 0;
+function makeFinger(el, { slow = 1 } = {}) {
+  const size = Number(el.dataset.size);
+  const s = size / 32;                         // screen pixels per unit
+  const clip = `finger-clip-${++clipId}`;
+  el.innerHTML = `<span class="ripple"></span><svg viewBox="0 0 32 32" width="${size}" height="${size}"><defs><clipPath id="${clip}"><rect x="-10" y="-20" width="60" height="32.95"/></clipPath></defs><g class="lift"><g class="f" clip-path="url(#${clip})"></g>${PALM}</g></svg>`;
+  const svg = el.querySelector("svg");
+  const lift = el.querySelector(".lift");
+  const f = el.querySelector(".f");
+  const ripple = el.querySelector(".ripple");
+  // (0,0) of the element is the fingertip, so the drawing sits up and left of it.
+  svg.style.left = `${-12 * s}px`;
+  svg.style.top = `${-2.2 * s}px`;
+  const rr = Math.max(22, 16 * s);
+  Object.assign(ripple.style, { width: `${rr}px`, height: `${rr}px`, left: `${-rr / 2}px`, top: `${-rr / 2}px`, borderWidth: `${Math.max(1.5, s * 0.45)}px` });
+
+  let t = 0, v = 0, target = 0, held = false, wantRelease = false, touched = false, last = 0, running = false;
+
+  function draw() {
+    const { svg: inner, tipY } = fingerSvg(t);
+    f.innerHTML = inner;
+    // The hand moves so the tip stays on the point, and a little smaller as
+    // it reaches toward the screen; its shadow tightens as it gets close.
+    const p = Math.max(0, t);
+    const dy = (tipY - REST_TIP) * 0.9;
+    const sc = 1 - 0.04 * p;
+    lift.setAttribute("transform", `translate(12 2.2) rotate(${TILT}) scale(${sc}) translate(-12 ${-2.2 - dy})`);
+    const sy = 2.4 - 1.4 * p, blur = 3.2 - 1.8 * p;
+    svg.style.filter = `drop-shadow(0 ${(sy * s / 6 + 1).toFixed(2)}px ${(blur * s / 6 + 1).toFixed(2)}px rgb(0 0 0 / ${(0.28 + 0.1 * p).toFixed(2)}))`;
+  }
+
+  function step(now) {
+    const dt = Math.min(1 / 30, (now - last) / 1000) / slow;
+    last = now;
+    const spring = target === 1 ? PRESS : RELEASE;
+    const c = 2 * spring.zeta * Math.sqrt(spring.k);
+    for (let i = 0; i < 4; i++) {          // a few small steps keep the spring stable
+      const h = dt / 4;
+      v += (-spring.k * (t - target) - c * v) * h;
+      t += v * h;
+    }
+    if (!touched && target === 1 && t >= CONTACT) {
+      touched = true;
+      ripple.animate([{ opacity: 0.9, scale: 0.3 }, { opacity: 0, scale: 1.7 }], { duration: 520 * slow, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    }
+    if (wantRelease && !held && t >= MIN_FOLD) { wantRelease = false; target = 0; }
+    draw();
+    if (Math.abs(t - target) > 0.001 || Math.abs(v) > 0.001 || wantRelease) requestAnimationFrame(step);
+    else { t = target; v = 0; draw(); running = false; }
+  }
+  function run() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(step); } }
+
+  draw();
+  REDRAW.push(() => draw());
+  return {
+    down() { held = true; wantRelease = false; target = 1; touched = false; run(); },
+    up() { held = false; if (t >= MIN_FOLD) target = 0; else wantRelease = true; run(); },
+  };
+}
+
+/* The tilt slider redraws every hand. */
+document.getElementById("tilt").addEventListener("input", (e) => {
+  TILT = Number(e.target.value);
+  document.getElementById("tiltOut").textContent = `${TILT}°`;
+  REDRAW.forEach((redraw) => redraw());
+});
+
+/* The two looping demos. */
+document.querySelectorAll('[data-demo="loop"]').forEach((el) => {
+  const slow = Number(el.dataset.slow);
+  el.style.position = "relative";
+  el.style.left = "-30px"; el.style.top = "-60px";
+  const finger = makeFinger(el, { slow });
+  const tap = () => { finger.down(); setTimeout(() => finger.up(), 90 * slow); };
+  setTimeout(tap, 400);
+  setInterval(tap, slow === 1 ? 1800 : 5200);
+});
+
+/* The try-it box: follows the mouse; a dot marks each click. */
+const box = document.getElementById("try");
+const live = document.getElementById("live");
+const dot = document.getElementById("dot");
+let finger = makeFinger(live);
+document.getElementById("bigger").addEventListener("change", (e) => {
+  live.dataset.size = e.target.checked ? "84" : "28";
+  finger = makeFinger(live);
+});
+box.addEventListener("pointermove", (e) => {
+  const r = box.getBoundingClientRect();
+  live.style.translate = `${e.clientX - r.left}px ${e.clientY - r.top}px`;
+  live.style.opacity = 1;
+});
+box.addEventListener("pointerleave", () => { live.style.opacity = 0; });
+box.addEventListener("pointerdown", (e) => {
+  const r = box.getBoundingClientRect();
+  dot.style.left = `${e.clientX - r.left}px`; dot.style.top = `${e.clientY - r.top}px`;
+  finger.down();
+});
+window.addEventListener("pointerup", () => finger.up());
+</script>
+</body>
+</html>

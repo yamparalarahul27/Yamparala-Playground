@@ -1,0 +1,11 @@
+/* 108px, up from 96, and set on the row's foot rather than its top, so the
+   code's bottom edge lines up with the bottom of the intro's last line (Rahul,
+   19 November 2026: the baseline read as too high). The blossom tree stands
+   on the same line beside it from md up; see NameBlossom.module.css. */
+.slot { position: relative; display: none; width: 108px; height: 108px; flex: none; align-self: flex-end; z-index: 10; }
+.code { position: relative; display: block; width: 100%; border-radius: 12px; overflow: hidden; background: var(--surface-color); transform-origin: top right; transition: transform 220ms cubic-bezier(.22, 1, .36, 1), box-shadow 220ms ease; cursor: url("/cursors/camera.svg") 16 18, pointer; }
+.slot[data-expanded] .code { transform: scale(2); transition: transform 440ms cubic-bezier(.34, 1.36, .64, 1), box-shadow 250ms ease; box-shadow: 0 8px 28px rgb(0 0 0 / .14); }
+.code:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (hover: hover) { .code:hover { transform: scale(2); transition: transform 440ms cubic-bezier(.34, 1.36, .64, 1), box-shadow 250ms ease; box-shadow: 0 8px 28px rgb(0 0 0 / .14); } }
+@media (min-width: 640px) { .slot { display: block; } }
+@media (prefers-reduced-motion: reduce) { .code, .slot[data-expanded] .code, .code:hover { transition: none; } }

@@ -1,0 +1,5006 @@
+/* /interactive: a design canvas. Values were measured off the reference at
+   1440px wide (23 November 2026) and made fluid around that width.
+
+   One look, no Light or Dark (Rahul, 24 November 2026): the canvas is a green
+   cutting mat, after the one on Atul Khola's site, in both site themes. The
+   palette is the page's own, set here. Text that sits on the mat is pale
+   (--on-mat); the things lying on it (sticky notes, polaroids, cards, the
+   comment) keep their own paper and ink. Flat, like a real mat: one green and
+   a fine grid with a stronger line every 100px. */
+
+/* The page's backdrop past its edges (an overscroll bounce, a short window)
+   is the desk too, not the site theme's colour. */
+:global(html):has(.page) {
+  background-color: #2e1c12;
+  color-scheme: dark;
+}
+
+/* The site sets overflow-x: hidden on the body, which turns its overflow-y
+   to auto and makes the body a scroll box that never scrolls; every sticky
+   element here then sticks to it and never pins (the first mat, the second
+   mat's grid, the work cards). clip cuts the sideways overflow the same way
+   without making a scroll box. */
+:global(body):has(.page) {
+  overflow-x: clip;
+}
+
+.page {
+  /* The strip of desk between two mats (Rahul, 25 November 2026: "reduce
+     inner spacing between the mats"; it was 48px). */
+  --mat-gap: 20px;
+  /* The desk round the mats at the window's edges: above the first and on
+     both sides of each, the same, so the round corners sit evenly on it
+     (Rahul, 25 November 2026: "match how much is on the sides"). */
+  --mat-edge: 8px;
+  --ink: #111212;
+  --paper: #ffffff;
+  --grid: #f2f2f2;
+  --pill: #ededed;
+  --sky: #36c5f0;
+  --sky-soft: #a4e5f8;
+  --sun: #ecb22e;
+  --rose: #e01e5a;
+  --leaf: #2eb67d;
+  --note-green: #a1dfc5;
+  --note-yellow: #f5dda1;
+  --note-pink: #f6c4d3;
+  --note-blue: #bfe3f4;
+  --note-orange: #f8d3a6;
+  --card-sun: #f0be35;
+  --card-blue: #2d60ed;
+  --cocoa: #522e29;
+  --stripe: #e6b13c;
+  /* A real cutting mat's green (Rahul, 24 November 2026: closer to Atul
+     Khola's mat, more real and cleaner). It keeps the darkness he asked for
+     that morning, 24% lightness (it was #2f6b53 at 30%, then #24513f at
+     23%), with more colour. The backdrop past the page edges matches it. */
+  --mat: #19623f;
+  --on-mat: #eef4ee;
+  --on-mat-soft: rgb(238 244 238 / 0.72);
+  /* The grid is printed in solid greens mixed from the mat, as a real mat's
+     is, not in see-through white. */
+  --mat-line: color-mix(in oklab, var(--mat) 88%, white);
+  --mat-line-strong: color-mix(in oklab, var(--mat) 75%, white);
+  /* The mat's printing: its scales and numbers (MatPrint.tsx). */
+  --mat-print: color-mix(in oklab, var(--mat) 45%, white);
+  /* Shadows for the things lying on the mat, with the light from the top
+     left: a tight contact shadow, a soft one and a faint far one. Held, a
+     thing rises toward the light and its shadow spreads. */
+  --lie:
+    0.5px 1px 1px rgb(0 0 0 / 0.16),
+    3px 6px 8px -2px rgb(0 0 0 / 0.16),
+    10px 18px 26px -8px rgb(0 0 0 / 0.2);
+  --lift:
+    2px 4px 5px rgb(0 0 0 / 0.14),
+    10px 20px 26px -6px rgb(0 0 0 / 0.2),
+    26px 46px 52px -12px rgb(0 0 0 / 0.2);
+  /* The edge for the rows that scroll sideways: their first card sits on
+     the column, and the row runs on to the window's edge. */
+  --inset: max(16px, calc(50% - 604px));
+  /* No top bar since 24 November 2026; kept as a length so the sticky cards
+     and scroll margins still read it. */
+  --header: 0px;
+
+  position: relative;
+  min-height: 100vh;
+  overflow-x: clip;
+  isolation: isolate;
+  color: var(--on-mat);
+  color-scheme: light;
+  background-color: #2e1c12;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Headings are Allo too (Rahul, 24 November 2026: Allo for headings, body
+   and numbers; only the notes are handwritten). The site sets every heading
+   in Geist (globals.css); this rule comes before the page's own, so a
+   heading that names its font keeps it. */
+.page :where(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--f-sans), system-ui, sans-serif;
+}
+
+.page a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The objects lying on the mat take a hover and a click (MatPrint.tsx), but
+   the mat sits under the content. So the page frame, the two mats and each
+   section let the pointer through their empty space, and everything inside
+   a section takes it as before. :where() keeps these at zero weight, so any
+   part that sets its own pointer-events keeps it. */
+:where(.page main, .matOne, .mat, .matOne > *, .mat > *) {
+  pointer-events: none;
+}
+
+:where(.matOne > * > *, .mat > * > *) {
+  pointer-events: auto;
+}
+
+/* The paper lift's marker (page.tsx): one invisible pixel, there only to
+   start the view transition. */
+.liftCue {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------ The desk */
+
+/* The wooden desk the mats lie on (Rahul, 24 November 2026). It stays
+   still while the mats scroll over it. The grain is drawn (desk-wood.svg);
+   a photo of real wood can take its place. A fixed layer rather than
+   background-attachment: fixed, which iPhone Safari ignores. */
+.page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: #2e1c12 url("/portfolio/interactive/desk-wood.svg") 0 0 / 1200px 600px;
+}
+
+/* Two green mats on the desk (Rahul, 24 November 2026, after pukha.world).
+   They scroll like the page, one after the other, with no pause and no
+   overlap. As the first one scrolls away it shrinks back into the desk,
+   with rounded corners and a shadow, and the second one
+   comes straight up behind it. DeskScroll (CanvasParts.tsx) writes
+   --shrink, 0 to 1, on the first mat: how far it has scrolled out. */
+.matOne {
+  position: relative;
+  /* A strip of desk above it and at its sides, now that its corners are
+     round (Rahul, 25 November 2026), as wide as at the sides. */
+  margin: var(--mat-edge) var(--mat-edge) 0;
+  overflow: clip;
+  isolation: isolate;
+  background: var(--mat);
+  /* Round at its corners from the start, as the other mats are (Rahul, 25
+     November 2026); it used to be square until it began to shrink back.
+     The radius is read by its scales (MatPrint.tsx). */
+  --r-top: 32px;
+  --r-bottom: 32px;
+  transform-origin: 50% 50%;
+  scale: calc(1 - 0.14 * var(--shrink, 0));
+  border-radius: 32px;
+  box-shadow: 0 calc(30px * var(--shrink, 0)) calc(80px * var(--shrink, 0)) rgb(0 0 0 / calc(0.5 * var(--shrink, 0)));
+}
+
+/* It no longer darkens as it goes back (Rahul, 26 November 2026: "remove
+   the darkening effect when mat goes away"): a black layer over it grew to
+   30% as it shrank. The shadow under it stays. */
+
+/* The six mats after the hero (Rahul, 25 November 2026), one for each part
+   of the story. Each is one screen, like the first ("each section mat will
+   be constant like Home"), its content fitted and centred on it between the
+   scales. On a screen too small for its content it grows, its print with
+   it. Each lies on the desk with a strip of wood above it, round at all four
+   corners, and as it scrolls away it shrinks back into the desk as the
+   first does (DeskScroll writes --shrink), without darkening. */
+.mat {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* One screen, less the strip of desk above it when it rests (below). */
+  min-height: calc(100svh - var(--mat-edge));
+  margin: var(--mat-gap) var(--mat-edge) 0;
+  /* More room at the foot, where the ruler (the dock) floats. */
+  padding: 40px 0 72px;
+  overflow: clip;
+  isolation: isolate;
+  background: var(--mat);
+  border-radius: 32px;
+  transform-origin: 50% 50%;
+  scale: calc(1 - 0.14 * var(--shrink, 0));
+  box-shadow:
+    0 -8px 40px rgb(0 0 0 / 0.3),
+    0 calc(30px * var(--shrink, 0)) calc(80px * var(--shrink, 0)) rgb(0 0 0 / calc(0.5 * var(--shrink, 0)));
+}
+
+/* Desk under the last mat too, with room for the ruler. */
+.mat:last-child {
+  margin-bottom: 120px;
+}
+
+/* Whole mats (Rahul, 26 November 2026: "when user is scrolling and keeps
+   mid way can we auto scroll to the full mat"). Where a scroll stops
+   between two mats, MatSettle (CanvasParts.tsx) finishes it, so one mat
+   fills the screen under a strip of desk, as the first does at the top;
+   this margin is that strip. A mat taller
+   than the screen (a phone's work pile) scrolls freely inside. Once one is
+   at rest, MatSettle starts its own motion. */
+.matOne,
+.mat {
+  scroll-margin-top: var(--mat-edge);
+}
+
+/* A mat's grid and scales (MatPrint), printed on the whole mat, as on the
+   first: they move with it and are never cut by its edges. Until 25
+   November 2026 they were a layer one screen tall pinned to the screen
+   inside a longer mat, so the mat's edges and content slid past them, and
+   the scales sat mid-mat, cut off (Rahul: "the numbers getting cut down").
+   Behind the content (z-index -1 in the mat's own stack); the scales follow
+   the mat's 32px corners. */
+.matSurface {
+  --r-top: 32px;
+  --r-bottom: 32px;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.page :focus-visible {
+  outline: 2px solid var(--sky);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ Mat print */
+
+/* What is printed on a mat (MatPrint.tsx): the grid and the scales, and on
+   the first mat its objects. Behind the content, still and flat. It fills
+   the mat it sits in; the mats themselves stay put while the page scrolls
+   (Rahul, 24 November 2026: "as I am scrolling, mat should not scroll"). */
+.matPrint {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  /* A 40px grid with a stronger line every 200px (it was 20px and 100px,
+     five times the lines; calmer now). Each layer's position puts a line on
+     the screen's centre: half the tile past 50%. */
+  background-image:
+    linear-gradient(var(--mat-line-strong) 1px, transparent 1px),
+    linear-gradient(90deg, var(--mat-line-strong) 1px, transparent 1px),
+    linear-gradient(var(--mat-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--mat-line) 1px, transparent 1px);
+  background-size: 200px 200px, 200px 200px, 40px 40px, 40px 40px;
+  background-position: 0 0, calc(50% + 100px) 0, 0 0, calc(50% + 20px) 0;
+}
+
+.scaleAcrossNum,
+.scaleSideNum {
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  color: var(--mat-print);
+}
+
+
+/* A window for each straight scale that stops where the mat's corner
+   starts to round (MatPrint.tsx), so the corner never cuts its ticks. A mat
+   sets --r-top and --r-bottom to its corner radius; 0 when square. The
+   windows are symmetric, so a scale centred in one stays on the grid. */
+.scaleWindow {
+  position: absolute;
+  overflow: hidden;
+}
+
+.scaleWindow[data-edge="top"] {
+  top: 0;
+  left: var(--r-top, 0px);
+  right: var(--r-top, 0px);
+  height: 22px;
+}
+
+.scaleWindow[data-edge="bottom"] {
+  bottom: 0;
+  left: var(--r-bottom, 0px);
+  right: var(--r-bottom, 0px);
+  height: 22px;
+}
+
+.scaleWindow[data-side] {
+  top: var(--r-top, 0px);
+  bottom: var(--r-bottom, 0px);
+  width: 30px;
+}
+
+.scaleWindow[data-side="left"] {
+  left: 0;
+}
+
+.scaleWindow[data-side="right"] {
+  right: 0;
+}
+
+/* Round each rounded corner: a dashed line on the corner's curve, two
+   short ticks wide, of which the mat clips the outer half. Stroke and
+   dashes keep their screen size as the corner box grows with the radius.
+
+   The box clips its drawing. A square corner (the first mat at rest) has a
+   0 by 0 box, and Safari then draws the SVG at a default size instead of
+   none, so a large arc of ticks showed in a square corner (Rahul, 24
+   November 2026). The arc lies inside its box, so nothing else is lost. */
+.scaleCorner {
+  position: absolute;
+  overflow: hidden;
+}
+
+.scaleCorner[data-corner="tl"],
+.scaleCorner[data-corner="tr"] {
+  top: 0;
+  width: var(--r-top, 0px);
+  height: var(--r-top, 0px);
+}
+
+.scaleCorner[data-corner="bl"],
+.scaleCorner[data-corner="br"] {
+  bottom: 0;
+  width: var(--r-bottom, 0px);
+  height: var(--r-bottom, 0px);
+}
+
+.scaleCorner[data-corner="tl"],
+.scaleCorner[data-corner="bl"] {
+  left: 0;
+}
+
+.scaleCorner[data-corner="tr"],
+.scaleCorner[data-corner="br"] {
+  right: 0;
+}
+
+.scaleCorner svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--mat-print);
+  stroke-width: 6;
+  stroke-dasharray: 1 9;
+}
+
+.scaleCorner path {
+  vector-effect: non-scaling-stroke;
+}
+
+/* Along the top and the bottom: 0 at the centre on the grid's 200px lines,
+   a short tick every 10px, a longer one every 40px (the grid's fine lines),
+   and the longest, numbered, every 200px. */
+.scaleAcross {
+  position: absolute;
+  left: 50%;
+  width: 4000px;
+  height: 22px;
+  translate: -50% 0;
+  background-image:
+    repeating-linear-gradient(90deg, var(--mat-print) 0 1px, transparent 1px 200px),
+    repeating-linear-gradient(90deg, var(--mat-print) 0 1px, transparent 1px 40px),
+    repeating-linear-gradient(90deg, var(--mat-print) 0 1px, transparent 1px 10px);
+  background-size: 100% 10px, 100% 6px, 100% 3px;
+  background-repeat: no-repeat;
+}
+
+.scaleAcross[data-edge="top"] {
+  top: 0;
+}
+
+.scaleAcross[data-edge="bottom"] {
+  bottom: 0;
+  background-position: left bottom;
+}
+
+.scaleAcrossNum {
+  position: absolute;
+  translate: -50% 0;
+}
+
+.scaleAcross[data-edge="top"] .scaleAcrossNum {
+  top: 12px;
+}
+
+.scaleAcross[data-edge="bottom"] .scaleAcrossNum {
+  bottom: 12px;
+}
+
+/* Down both sides, from the top of the screen, on the same lines. */
+.scaleSide {
+  position: absolute;
+  /* The mat's top and foot, past the window's ends, so the ticks and
+     numbers keep their place on the grid. */
+  top: calc(-1 * var(--r-top, 0px));
+  bottom: calc(-1 * var(--r-bottom, 0px));
+  width: 10px;
+  background-image:
+    repeating-linear-gradient(180deg, var(--mat-print) 0 1px, transparent 1px 200px),
+    repeating-linear-gradient(180deg, var(--mat-print) 0 1px, transparent 1px 40px),
+    repeating-linear-gradient(180deg, var(--mat-print) 0 1px, transparent 1px 10px);
+  background-size: 10px 100%, 6px 100%, 3px 100%;
+  background-repeat: no-repeat;
+}
+
+.scaleSide[data-side="left"] {
+  left: 0;
+}
+
+.scaleSide[data-side="right"] {
+  right: 0;
+  background-position: right top;
+}
+
+.scaleSideNum {
+  position: absolute;
+  translate: 0 -50%;
+}
+
+.scaleSide[data-side="left"] .scaleSideNum {
+  left: 13px;
+}
+
+.scaleSide[data-side="right"] .scaleSideNum {
+  right: 13px;
+}
+
+/* Real objects lying on the mat (MatPrint.tsx), each a photo seen from
+   above. Its shadow follows its own outline: a tight contact shadow where
+   the metal touches the mat, then a soft one and a far one, down and to the
+   right like every shadow on the page. */
+.egg {
+  position: absolute;
+  z-index: -1;
+  width: 200px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.egg img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+/* An object is a link to its project. The mat ignores the pointer, so the
+   link takes it back. */
+.eggLink {
+  display: block;
+  pointer-events: auto;
+}
+
+.eggObject {
+  display: block;
+  filter:
+    drop-shadow(0.5px 1px 0.75px rgb(0 0 0 / 0.32))
+    drop-shadow(3px 5px 4px rgb(0 0 0 / 0.2))
+    drop-shadow(9px 15px 12px rgb(0 0 0 / 0.14));
+  transition:
+    translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 220ms ease-out;
+}
+
+/* On hover it lifts a little toward the light, so you know you can pick it
+   up: it rises, and its shadow moves further out and softens. */
+.eggLink:hover .eggObject {
+  translate: 0 -5px;
+  filter:
+    drop-shadow(1px 2px 1.5px rgb(0 0 0 / 0.24))
+    drop-shadow(6px 11px 9px rgb(0 0 0 / 0.2))
+    drop-shadow(16px 27px 22px rgb(0 0 0 / 0.15));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eggObject {
+    transition: none;
+  }
+}
+
+/* Round the hero like a flat lay (Rahul, 24 November 2026), in the free
+   columns either side of the name, clear of the two cursors' paths and of
+   Clippy's corner. Each is turned a little (MatPrint.tsx), so each sits
+   further in than the scales alone need. They pair up across the name:
+   the Bitcoin coin with the candles across its right edge (top left) has
+   about the keychain's weight and place (top right), and Discord (lower
+   left) lies level with the Superteam badge and Solana pin (lower right). */
+.objBitcoin,
+.objCandles {
+  /* The coin's size and the pair's place. They grow with the screen from
+     1024px to 1440px, as the keychain does; the candles' place and size
+     follow the coin, so the pair keeps its shape at any size. */
+  --coin: clamp(120px, calc(7vw + 46px), 150px);
+  --pair-top: clamp(84px, calc(8vw - 9px), 110px);
+  --pair-left: 84px;
+}
+
+.objBitcoin {
+  top: var(--pair-top);
+  left: var(--pair-left);
+  width: var(--coin);
+}
+
+.objCandles {
+  top: calc(var(--pair-top) + var(--coin) * 0.34);
+  left: calc(var(--pair-left) + var(--coin) * 0.72);
+  width: calc(var(--coin) * 0.66);
+}
+
+.eggRides {
+  top: 70px;
+  right: 80px;
+  /* As wide as the room beside the name box allows: its turned blade
+     stays 16px clear of the box from 1200px wide, and it is 260px at
+     1440px and wider. */
+  width: clamp(200px, calc(24.3vw - 79px), 260px);
+}
+
+.objDiscord {
+  /* Its middle level with the middle of the Superteam and Solana pair, and
+     as far in from its edge as Solana, so it ends before Clippy in the
+     bottom-left corner on a short screen. */
+  top: 566px;
+  left: 104px;
+  width: 150px;
+}
+
+/* The Superteam badge, with the Solana pin lying across its lower right:
+   the pair's middle is level with Discord's, and Solana sits as far in
+   from its edge as Discord does from its own. */
+.objSuperteam {
+  top: 516px;
+  right: 172px;
+  width: 118px;
+}
+
+.objSolana {
+  top: 604px;
+  right: 104px;
+  width: 128px;
+}
+
+/* Below 1200px the keychain's turned box would reach the name box. */
+@media (max-width: 1199px) {
+  .eggRides {
+    top: 58px;
+    right: 56px;
+    width: clamp(180px, 18vw, 210px);
+  }
+}
+
+/* Narrower screens: smaller, so the name still has room. */
+@media (max-width: 1023px) {
+  .objSuperteam {
+    top: 520px;
+    right: 150px;
+    width: 96px;
+  }
+
+  .objSolana {
+    top: 596px;
+    right: 92px;
+    width: 104px;
+  }
+
+  .objDiscord {
+    top: 570px;
+    width: 112px;
+  }
+
+  /* The coin and the candles, smaller and closer to the edge. */
+  .objBitcoin,
+  .objCandles {
+    --coin: 96px;
+    --pair-top: 70px;
+    --pair-left: 60px;
+  }
+
+  .eggRides {
+    top: 52px;
+    right: 44px;
+    width: 160px;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Ticks only on a phone: numbers there would sit under the text. */
+  .scaleSideNum {
+    display: none;
+  }
+
+  /* A phone has room for two, small, in the top corners: the Bitcoin coin
+     and the keychain. The rest would lie under the name and the cursors;
+     their links are on the project cards. */
+  .objCandles,
+  .objDiscord,
+  .objSuperteam,
+  .objSolana {
+    display: none;
+  }
+
+  .objBitcoin {
+    top: 34px;
+    left: 22px;
+    width: 84px;
+  }
+
+  .eggRides {
+    top: 24px;
+    right: 28px;
+    width: 88px;
+  }
+}
+
+/* -------------------------------------------------------------- Hero */
+
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* One screen tall, so the whole first mat shows as it shrinks back and
+     the desk appears on all four sides. The top keeps 88px more than
+     before the mats (the room the top bar and the ruler took), so the hero
+     sits where it did; the foot keeps less. Less the strip of desk above
+     the mat, so mat and strip together are one screen. */
+  min-height: calc(100svh - var(--mat-edge));
+  padding: 120px 16px 32px;
+  text-align: center;
+}
+
+.hello {
+  position: relative;
+  margin: 0;
+  font-family: var(--f-hand), cursive;
+  font-size: clamp(30px, 3vw, 40px);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.nameWrap {
+  position: relative;
+  margin-top: 28px;
+}
+
+.nameBox {
+  position: relative;
+  padding: 10px clamp(24px, 4vw, 64px);
+  border: 2px solid var(--sky);
+  /* Resized from its corners (ResizeHandles, CanvasParts.tsx): a transform
+     from the centre, so nothing below it moves. The border and the handles
+     undo the scale, so they keep their size on screen, as in a design tool. */
+  scale: var(--name-scale, 1);
+  border-width: calc(2px / var(--name-scale, 1));
+}
+
+/* A handle that resizes: a larger grab area than the 14px square, the
+   diagonal resize cursor for its corner, no page scroll on touch, and the
+   box's scale undone so it stays the same size. */
+.handle[data-resize] {
+  scale: calc(1 / var(--name-scale, 1));
+  touch-action: none;
+}
+
+.handle[data-resize]::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+
+.handle[data-resize][data-corner="tl"],
+.handle[data-resize][data-corner="br"] {
+  cursor: nwse-resize;
+}
+
+.handle[data-resize][data-corner="tr"],
+.handle[data-resize][data-corner="bl"] {
+  cursor: nesw-resize;
+}
+
+.handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--ink);
+  background: var(--sky);
+  z-index: 1;
+}
+
+.handle[data-corner="tl"] {
+  top: 0;
+  left: 0;
+  translate: -50% -50%;
+}
+
+.handle[data-corner="tr"] {
+  top: 0;
+  right: 0;
+  translate: 50% -50%;
+}
+
+.handle[data-corner="bl"] {
+  bottom: 0;
+  left: 0;
+  translate: -50% 50%;
+}
+
+.handle[data-corner="br"] {
+  bottom: 0;
+  right: 0;
+  translate: 50% 50%;
+}
+
+.name {
+  margin: 0;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-variation-settings: "ROND" 100;
+  /* Black, until the Product designer sets it for a new size of the box
+     (Wander's `tweaks`, CanvasParts.tsx). */
+  font-weight: var(--name-weight, 900);
+  font-size: clamp(72px, 10.5vw, 150px);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+/* Letters rise in one after another, on load for the hero and on entry for
+   the sections that are wrapped in InView. */
+.letter {
+  display: inline-block;
+}
+
+.name .letter,
+.status .letter {
+  animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(200ms + var(--i) * 45ms);
+}
+
+.status .letter {
+  animation-duration: 600ms;
+  animation-delay: calc(700ms + var(--i) * 18ms);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 0;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 14px;
+  text-transform: uppercase;
+  overflow: hidden;
+}
+
+.statusDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--sky);
+}
+
+.wanderA,
+.wanderB {
+  position: absolute;
+  z-index: 3;
+  will-change: transform;
+}
+
+/* Each cursor rests by something a teammate is working on, and moves only
+   a little from there (Rahul, 24 November 2026): one by the bottom-left
+   handle of the selection box round the name, as if about to resize it,
+   the other just after "fintech products." in the headline. */
+.wanderA {
+  /* From the hero's top, which is the top of the first mat; 71px less
+     since the clock above the name came off, and 14px less since the lines
+     under "Hey there! I am.." did. */
+  top: 348px;
+  /* Set by its right edge, which is its arrow's tip (it points right), so
+     the tip stays by the box's bottom-left handle at any label width. */
+  right: calc(50% + 245px);
+}
+
+.wanderB {
+  /* By the headline's second line: it moves up with the headline. */
+  top: 509px;
+  left: calc(50% + 168px);
+}
+
+/* A teammate's cursor, as a design tool draws one (Rahul, 24 November
+   2026: the big rotated tags looked odd and unreal): the arrow in the
+   person's colour with a white edge, and a small upright name label just
+   under its tip. The arrow's tip is the point the cursor sits on. */
+.cursorTag {
+  --tone: var(--sun);
+  --tone-ink: var(--ink);
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+}
+
+.cursorTag[data-tone="rose"] {
+  --tone: var(--rose);
+  --tone-ink: var(--paper);
+}
+
+.cursorArrow {
+  display: block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: -3px 0 0 -3px;
+  fill: var(--tone);
+  stroke: var(--paper);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  filter: drop-shadow(0.5px 1.5px 1.5px rgb(0 0 0 / 0.3));
+}
+
+/* A cursor left of what it points at points right: the arrow on the right,
+   the label hanging to the left of its tip. */
+.cursorTag[data-point="right"] {
+  flex-direction: row-reverse;
+}
+
+.cursorTag[data-point="right"] .cursorArrow {
+  margin: -3px -3px 0 0;
+}
+
+.cursorLabel {
+  margin: 17px 0 0 -6px;
+  padding: 4px 9px 5px;
+  border-radius: 3px 10px 10px 10px;
+  background: var(--tone);
+  color: var(--tone-ink);
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0.5px 1.5px 3px rgb(0 0 0 / 0.22);
+}
+
+.cursorTag[data-point="right"] .cursorLabel {
+  margin: 17px -6px 0 0;
+  border-radius: 10px 3px 10px 10px;
+}
+
+/* The Product engineer's spec marks on the name box (SpecMarks in
+   CanvasParts.tsx), in its yellow, as a design tool's handoff view draws
+   them. SpecMarks places them; they show while the box is resized and
+   while <html data-specs> is set, the lines drawing out from their middle. */
+.specs {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+:global(html)[data-specs] .specs,
+.nameWrap:has(> .nameBox[data-resizing]) .specs {
+  opacity: 1;
+}
+
+/* A gap: a line with a tick at each end, its value on a tag over it. */
+.specGap {
+  position: absolute;
+  height: 1px;
+  translate: 0 -0.5px;
+  background: var(--sun);
+  clip-path: inset(-12px 50% -12px 50%);
+  transition: clip-path 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:global(html)[data-specs] .specGap,
+.nameWrap:has(> .nameBox[data-resizing]) .specGap {
+  clip-path: inset(-12px -2px -12px -2px);
+}
+
+.specGap::before,
+.specGap::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  width: 1px;
+  height: 9px;
+  background: var(--sun);
+}
+
+.specGap::before {
+  left: 0;
+}
+
+.specGap::after {
+  right: 0;
+}
+
+.specGap b,
+.specTag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--sun);
+  color: var(--ink);
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.specGap b {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+/* The size sits on the bottom edge's middle, the font on the top edge's
+   right end, each across the edge. */
+.specTag {
+  position: absolute;
+  translate: -50% -50%;
+  scale: 0.9;
+  transition: scale 260ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.specTag[data-spec="font"] {
+  translate: -100% -50%;
+}
+
+:global(html)[data-specs] .specTag,
+.nameWrap:has(> .nameBox[data-resizing]) .specTag {
+  scale: 1;
+}
+
+/* While the designer sets the weight, the font tag shows alone. */
+:global(html)[data-specs="font"] .specs :is(.specGap, .specTag[data-spec="size"]) {
+  opacity: 0;
+}
+
+/* A cursor's click: the arrow dips toward its tip for a moment. */
+.cursorArrow {
+  transform-origin: 12.5% 10.4%;
+  transition: scale 140ms ease-out;
+}
+
+.cursorTag[data-point="right"] .cursorArrow {
+  transform-origin: 87.5% 10.4%;
+}
+
+[data-press] .cursorArrow {
+  scale: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .specs,
+  .specGap,
+  .specTag {
+    transition: none;
+  }
+}
+
+.headline {
+  position: relative;
+  z-index: 1;
+  /* 64px, down from 110px, so the key under it shows above the ruler on a
+     laptop screen (Rahul, 24 November 2026). Short screens take less
+     (below). */
+  margin: 64px 0 0;
+  font-weight: 500;
+  font-size: clamp(34px, 3.6vw, 52px);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+/* Laptop screens 800px tall or less (1366 by 768, 1280 by 720): less room
+   above and between the hero's parts, so the key still shows above the
+   ruler. The cursors move up with what they stand by. */
+@media (min-width: 768px) and (max-height: 800px) {
+  .hero {
+    padding-top: 84px;
+  }
+
+  .wanderA {
+    top: 312px;
+  }
+
+  .headline {
+    margin-top: 52px;
+  }
+
+  .wanderB {
+    top: 461px;
+  }
+
+  .cta {
+    margin-top: 28px;
+  }
+}
+
+.inlineIcon {
+  display: inline-block;
+  width: 0.78em;
+  height: 0.78em;
+  vertical-align: -0.08em;
+}
+
+.spin {
+  animation: spin 6s linear infinite;
+}
+
+.spinSlow {
+  animation: spin 14s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.cta {
+  /* The wide key: one cap, and its side showing below it (--depth), which
+     the cap sinks into as you press. */
+  --depth: 8px;
+  --cap: #f4f0e6;
+  --side: #cdc4af;
+
+  display: block;
+  width: 340px;
+  max-width: 100%;
+  height: 92px;
+  margin-top: 36px;
+  padding-bottom: var(--depth);
+  border-radius: 14px;
+  color: var(--ink) !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ctaCap {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 13px 14px 11px 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--cap);
+  text-align: left;
+  box-shadow:
+    0 var(--depth) 0 -1.5px var(--side),
+    0 var(--depth) 0 0 var(--ink);
+  transition:
+    translate 90ms ease-out,
+    box-shadow 90ms ease-out;
+}
+
+/* Hover rests a finger on it; a press takes it nearly to the bottom. */
+.cta:hover .ctaCap {
+  translate: 0 1px;
+  box-shadow:
+    0 calc(var(--depth) - 1px) 0 -1.5px var(--side),
+    0 calc(var(--depth) - 1px) 0 0 var(--ink);
+}
+
+.cta:active .ctaCap {
+  translate: 0 calc(var(--depth) - 2px);
+  box-shadow:
+    0 2px 0 -1.5px var(--side),
+    0 2px 0 0 var(--ink);
+}
+
+.cta:focus-visible {
+  outline: none;
+}
+
+.cta:focus-visible .ctaCap {
+  outline: 2px solid var(--sky);
+  outline-offset: 3px;
+}
+
+.ctaLabel {
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+.ctaFoot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+/* Where the key goes, as a key's second legend: small, at the bottom. */
+.ctaVia {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: rgb(17 18 18 / 0.68);
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.ctaVia svg {
+  color: #1c8f4a;
+}
+
+.ctaReturn {
+  flex: none;
+}
+
+/* ------------------------------------------------------------- About */
+
+.about {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* The 120px the wave above the text took, kept as space. */
+  padding: 40px 16px 72px;
+  text-align: center;
+}
+
+/* "6 years", circled by hand (Rahul, 24 November 2026). The loop is drawn
+   in the sun yellow of a marker, and it overshoots where it starts, as a
+   quick pen circle does. */
+.ring {
+  position: relative;
+  display: inline-block;
+  /* Room for the loop, so it clears the next word. */
+  margin-inline: 0.08em 0.1em;
+  white-space: nowrap;
+}
+
+.ring svg {
+  position: absolute;
+  top: -0.3em;
+  left: -0.34em;
+  width: calc(100% + 0.68em);
+  height: calc(100% + 0.52em);
+  overflow: visible;
+  fill: none;
+  stroke: var(--sun);
+  stroke-width: 3;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.ring path {
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+/* The pen draws the ring once the sentence's words are all lit (Rahul, 24
+   November 2026: it started far too early), after the mat comes to rest
+   (MatSettle). The delay is the last word's: 120ms, then 38ms for each of
+   the 29 words after "6 years", and its fade. Until 26 November 2026 the
+   scroll drew it, and undrew it going back. Drawn from the start without
+   JavaScript, or with less motion. */
+:global(html[data-mats-armed]) .mat:not([data-settled]) .ring path {
+  stroke-dashoffset: 1;
+}
+
+.mat[data-settled] .ring path {
+  transition: stroke-dashoffset 1.1s cubic-bezier(0.6, 0, 0.2, 1) 1.5s;
+}
+
+/* A hand-written lead-in, where the story needs one. */
+.handLabel {
+  margin: 20px 0 0;
+  font-family: var(--f-hand), cursive;
+  font-size: 32px;
+  letter-spacing: -0.03em;
+}
+
+/* Photo frames: polaroids you pick up and throw. --tilt is each one's
+   resting angle; held, it straightens a little and lifts. */
+.frames {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 24px clamp(16px, 4vw, 56px);
+  margin-top: 56px;
+}
+
+.frame {
+  position: relative;
+  z-index: 4;
+  width: clamp(150px, 18vw, 220px);
+  rotate: var(--tilt);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: rotate 300ms cubic-bezier(0.2, 0.8, 0.2, 1), scale 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.frame[data-held] {
+  cursor: grabbing;
+  rotate: calc(var(--tilt) * 0.4);
+  scale: 1.05;
+}
+
+/* A wide print, for a group photo. */
+.frameWide {
+  width: clamp(260px, 34vw, 420px);
+}
+
+.polaroidSlotA {
+  padding: 10px 10px 46px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--lie);
+  transition: box-shadow 300ms ease-out;
+}
+
+.frame[data-held] .polaroidSlotA {
+  box-shadow: var(--lift);
+}
+
+.frame img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* In a wide print the photo fills its window at the photo's own shape.
+   The window is a block, so its height (from its aspect ratio) is definite,
+   and the square rule above (.frame img) does not apply here. */
+.frameWide .photoSlot {
+  display: block;
+}
+
+.frameWide .photoSlot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.polaroidCaption {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  font-family: var(--f-hand), cursive;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+
+/* Waiting for its photo (Rahul is sharing them). */
+.photoSlot {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: #e6eae5;
+  color: #868d86;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------- Story */
+
+/* A story sentence whose words light up one after another (RevealWords in
+   Story.tsx; Rahul, 24 November 2026), from faint to full, once its mat
+   comes to rest (MatSettle), and stay lit. Until 26 November 2026 the
+   scroll lit them, and a fast scroll caught them half lit. Without
+   JavaScript, or with less motion, the words are simply there. */
+:global(html[data-mats-armed]) .mat:not([data-settled]) .reveal .word {
+  opacity: 0.16;
+}
+
+.mat[data-settled] .reveal .word {
+  transition: opacity 520ms ease-out;
+  transition-delay: calc(120ms + var(--i, 0) * 38ms);
+}
+
+/* The story's big sentences, set as the bio was. */
+.storyText {
+  max-width: 900px;
+  margin: 40px 0 0;
+  font-weight: 500;
+  font-size: clamp(28px, 4vw, 56px);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* A row that scrolls sideways at every width, never a stack: its first card
+   sits on the column, the rest run on to the window's edge, and it snaps
+   card by card. */
+.rowSection {
+  position: relative;
+  padding: 24px 0 40px;
+}
+
+.row {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  padding: 24px var(--inset);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--inset);
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.row::-webkit-scrollbar {
+  display: none;
+}
+
+.row > li {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+/* Credibility: certificates and wins, each a card pinned to the mat. */
+.credentials {
+  align-items: stretch;
+}
+
+.credential {
+  width: 220px;
+  rotate: var(--tilt);
+}
+
+.credentialInner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  height: 100%;
+  min-height: 210px;
+  padding: 20px 18px 18px;
+  border-top: 10px solid var(--tone);
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  box-shadow: var(--lie);
+}
+
+a.credentialInner {
+  /* As specific as `.page a`, which sets links to the mat's pale text, and
+     later, so a card that is a link keeps its ink on the white paper. */
+  color: var(--ink);
+  transition:
+    translate 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 200ms ease-out;
+}
+
+a.credentialInner:hover {
+  translate: 0 -3px;
+  box-shadow: var(--lift);
+}
+
+.credentialLogo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.credentialWhat {
+  margin-top: auto;
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.credentialBy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #6b6f6b;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+/* How he works with AI: the video as a painting, and the stack it was
+   made with as paint on a palette beside it (Rahul, 26 November 2026). */
+.ai {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* The mat's own padding is room enough: the painting needs the height. */
+  padding: 0 16px;
+  text-align: center;
+}
+
+/* One under the other on a narrow screen; from 960px the palette lies to
+   the right of the painting, turned a little, its edge tucked under the
+   frame, as things lie on a desk. */
+.aiScene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Room for the tools' names, written above the palette's wells. */
+  gap: 30px;
+  margin-top: 24px;
+}
+
+.aiScene > .painting {
+  position: relative;
+  z-index: 1;
+}
+
+@media (min-width: 960px) {
+  .aiScene {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 0;
+  }
+
+  .aiScene > .palette {
+    /* Clear of the frame: its first well, Codex, and its name are at its
+       left end. */
+    margin: 0 0 64px 12px;
+    rotate: -7deg;
+  }
+}
+
+/* The walnut palette (AiPalette in Story.tsx). Its paint is placed in
+   percent of the picture and sized in cqw, so it scales with it. */
+.palette {
+  position: relative;
+  /* Over the painting, so the brush passes over the frame when thrown. */
+  z-index: 2;
+  container-type: inline-size;
+  width: clamp(220px, 28vw, 320px);
+  filter:
+    drop-shadow(0.5px 1px 0.75px rgb(0 0 0 / 0.32))
+    drop-shadow(3px 5px 4px rgb(0 0 0 / 0.2))
+    drop-shadow(9px 15px 12px rgb(0 0 0 / 0.14));
+}
+
+@media (max-width: 959px) {
+  .palette {
+    width: min(80vw, 440px);
+  }
+}
+
+.paletteWood {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.paints {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each tool's colour (Rahul, 26 November 2026), as the chips had them:
+   Codex black, Claude's orange, HTML's orange, Expo white, Supabase's
+   green. The logo on the paint is turned to read on it. */
+.paint {
+  --brand: var(--paper);
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: 0;
+  height: 0;
+  rotate: var(--tilt);
+}
+
+.paint[data-brand="codex"] {
+  --brand: #000000;
+}
+
+.paint[data-brand="claude"] {
+  --brand: #d97757;
+}
+
+.paint[data-brand="html"] {
+  --brand: #e34f26;
+}
+
+.paint[data-brand="expo"] {
+  --brand: #ffffff;
+}
+
+.paint[data-brand="supabase"] {
+  --brand: #3ecf8e;
+}
+
+/* A dab of paint in the well: a soft mound in the brand's colour, lit from
+   the top left, wet where the light catches it. */
+.paintDab {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 12cqw;
+  aspect-ratio: 1.8;
+  translate: -50% -50%;
+  border-radius: 52% 48% 50% 50% / 56% 50% 50% 44%;
+  background:
+    radial-gradient(ellipse 34% 26% at 34% 28%, rgb(255 255 255 / 0.5), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 64% 72%, rgb(0 0 0 / 0.24), transparent 72%),
+    var(--brand);
+  box-shadow:
+    0.5px 1px 1px rgb(0 0 0 / 0.4),
+    1.5px 3px 4px rgb(0 0 0 / 0.28);
+}
+
+.paintLogo {
+  display: block;
+  width: 5cqw;
+  height: 5cqw;
+  object-fit: contain;
+  /* Upright, whatever the well's turn. */
+  rotate: calc(var(--tilt) * -1);
+}
+
+.paint[data-brand="codex"] .paintLogo,
+.paint[data-brand="claude"] .paintLogo {
+  filter: brightness(0) invert(1);
+}
+
+.paint[data-brand="supabase"] .paintLogo {
+  filter: brightness(0);
+  opacity: 0.82;
+}
+
+/* The name, hand-written on the mat above its well (Rahul, 26 November
+   2026: "have the titles on the top"): out past the palette's edge, along
+   the well's own turn, and upright, so it reads as the line above does. */
+.paintName {
+  position: absolute;
+  top: calc(-6.5cqw - 9px);
+  left: 0;
+  translate: -50% -50%;
+  rotate: calc(var(--tilt) * -1);
+  font-family: var(--f-hand), cursive;
+  font-size: 15px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Expo and Supabase sit close: Supabase, the longer name, moves out a
+   little so the two never touch. */
+.paint[data-brand="supabase"] .paintName {
+  margin-left: 8px;
+}
+
+/* The brush, laid across the palette with its tip at the Claude well, as
+   if just put down (Rahul, 26 November 2026). Its tip, the picture's left
+   middle, sits at that point, and the handle runs down to the right. A
+   picture Codex made (Yamparala-UX/output/imagegen/
+   walnut-brass-paintbrush.png, not in git).
+
+   It can be picked up and thrown anywhere on the mat (Draggable): held, it
+   lifts a little and its shadow spreads. Draggable moves it with
+   `translate`, so its place here is set with top, left and margin: the
+   margin lifts it by half its height (92cqw wide, 800 by 67), so the
+   tip, not the top edge, is at that point. */
+.paletteBrush {
+  position: absolute;
+  top: 31%;
+  left: 27%;
+  width: 92%;
+  margin-top: -3.85cqw;
+  rotate: 24deg;
+  transform-origin: 0 50%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: scale 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.paletteBrush img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  filter:
+    drop-shadow(1.5px 1.5px 1px rgb(0 0 0 / 0.35))
+    drop-shadow(4px 5px 5px rgb(0 0 0 / 0.25));
+  transition: filter 300ms ease-out;
+}
+
+.paletteBrush[data-held] {
+  cursor: grabbing;
+  scale: 1.04;
+}
+
+.paletteBrush[data-held] img {
+  filter:
+    drop-shadow(3px 4px 3px rgb(0 0 0 / 0.3))
+    drop-shadow(12px 16px 14px rgb(0 0 0 / 0.25));
+}
+
+/* The AI video as a painting (FramedVideo.tsx; Rahul, 26 November 2026).
+   Beside the palette from 960px, as wide as the screen's height allows, so
+   the line, the painting and its plaque fit one mat: the frame picture is
+   1411 by 986, so its height is about 0.7 of its width. */
+.painting {
+  width: min(86vw, 560px);
+  margin: 0;
+}
+
+@media (min-width: 960px) {
+  .painting {
+    width: clamp(320px, min(52vw, (100svh - 300px) * 1.43), 600px);
+  }
+}
+
+.paintingFrame {
+  position: relative;
+  /* Lies on the mat like the other objects, lit from the top left. */
+  filter:
+    drop-shadow(0.5px 1px 0.75px rgb(0 0 0 / 0.32))
+    drop-shadow(3px 5px 4px rgb(0 0 0 / 0.2))
+    drop-shadow(9px 15px 12px rgb(0 0 0 / 0.14));
+}
+
+/* The see-through opening in the frame picture, measured on the trimmed
+   file: 1046 by 630 at 182, 178. A pixel more on each side, so the poster
+   runs under the gilt and no gap shows. */
+.paintingCanvas {
+  --player-radius: 0;
+  position: absolute;
+  top: calc(18.053% - 1px);
+  left: calc(12.899% - 1px);
+  width: calc(74.132% + 2px);
+  height: calc(63.895% + 2px);
+  overflow: hidden;
+  background: #000;
+}
+
+.paintingCanvas > div {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+/* The gilt over the video. It lets the pointer through, so the play button
+   and the player's controls under it take the clicks. */
+.paintingGilt {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* A gallery label in brass, screwed to the mat under the painting. */
+.plaque {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: fit-content;
+  max-width: 92%;
+  margin: 14px auto 0;
+  padding: 7px 16px 8px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #c9a24f, #f1da98 40%, #d8b466 65%, #bf963f);
+  color: #2b1f08;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-align: center;
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.16),
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    var(--lie);
+}
+
+.plaqueTitle {
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Videos: a row of thumbnails, then the way to all of them. */
+.videos {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 0 16px;
+  text-align: center;
+}
+
+.videos .row {
+  align-self: stretch;
+}
+
+/* ------------------------------------------------- The video desk */
+
+/* The videos (VideoDesk.tsx, Rahul, 25 November 2026): an old computer
+   whose screen plays one, and the rest as floppy disks beside it, both
+   drawn here. Side by side from 960px; below that, the disks go under the
+   computer. */
+.videoDesk {
+  position: relative;
+  /* The computer's height on a wide screen: as tall as the mat allows. */
+  --mac-h: clamp(360px, 100svh - 250px, 600px);
+  --disk-w: clamp(100px, 12vw, 132px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(32px, 5vw, 72px);
+  margin-top: 24px;
+  padding: 0 16px;
+}
+
+/* The first Macintosh, face on, as if lying on its back on the mat: its
+   face is 0.713 as wide as it is tall. Every part inside is placed in cqw,
+   a share of its width, so the drawing keeps its shape at any size. */
+.mac {
+  position: relative;
+  flex: none;
+  width: calc(var(--mac-h) * 0.713);
+  aspect-ratio: 0.713;
+  container-type: inline-size;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3)) drop-shadow(10px 16px 20px rgb(0 0 0 / 0.3));
+}
+
+/* The case: warm cream plastic, lit from the upper left, its rounded
+   edges a shade darker. */
+.macBody {
+  position: absolute;
+  inset: 0;
+  border-radius: 5cqw / 3.6cqw;
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.38), transparent 38%),
+    linear-gradient(#ebe5d4, #ddd5c0 84%, #d2c9b2 84.4%, #d8cfb9);
+  box-shadow:
+    inset 0 0 0 1px rgb(120 100 60 / 0.32),
+    inset 1.2cqw 1.2cqw 1.6cqw rgb(255 255 255 / 0.45),
+    inset -1.2cqw -1.6cqw 2.4cqw rgb(110 90 50 / 0.22);
+}
+
+/* The groove above the foot: a dark line with a light one under it. */
+.macBody::after {
+  content: "";
+  position: absolute;
+  top: 117.6cqw;
+  right: 1.4cqw;
+  left: 1.4cqw;
+  height: 0.5cqw;
+  background: rgb(110 90 50 / 0.38);
+  box-shadow: 0 0.5cqw 0 rgb(255 255 255 / 0.55);
+}
+
+/* The deep recess round the screen. Its walls slope in, so each catches
+   the light differently: the top in shade, the foot lit. */
+.macRecess {
+  position: absolute;
+  top: 8cqw;
+  left: 8.5cqw;
+  width: 83cqw;
+  height: 67cqw;
+  border-style: solid;
+  /* The foot wall is deepest: the tube leans back in the case. */
+  border-width: 4.4cqw 3.8cqw 6.1cqw;
+  border-color: #b9af97 #cdc4ad #eee8da #d7cfba;
+  border-radius: 4cqw;
+  background: #121212;
+}
+
+/* The glass: a black band round the lit screen, as the tube's edge shows,
+   deeper above and below. The lit screen is 3:2, as that machine's
+   (512 by 342 pixels). */
+.macScreen {
+  --player-radius: 0px;
+  --shadow-2: none;
+  position: absolute;
+  top: 12.4cqw;
+  left: 12.3cqw;
+  width: 75.4cqw;
+  height: 56.5cqw;
+  padding: 5.8cqw 4cqw;
+  overflow: hidden;
+  border-radius: 3.4cqw / 4cqw;
+  background: #161616;
+}
+
+/* Fine scan lines and the tube's darker edge, over the lit screen; clicks
+   pass through to the player. */
+.macScreen::after {
+  content: "";
+  position: absolute;
+  inset: 5.8cqw 4cqw;
+  z-index: 2;
+  border-radius: 2.6cqw / 3cqw;
+  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.08) 0 1px, transparent 1px 3px);
+  box-shadow: inset 0 0 3cqw rgb(0 0 0 / 0.32);
+  pointer-events: none;
+}
+
+/* The lit screen, filled by the video. The player is made to fill it, not
+   to keep its own 16:9 box: its poster then covers the screen, and once it
+   plays YouTube fits the picture inside with every control in view. */
+.macDisplay {
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2.6cqw / 3cqw;
+  background: #000;
+}
+
+.macDisplay > div {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+/* The logo, small, at the lower left of the face. */
+.macLogo {
+  position: absolute;
+  top: 98cqw;
+  left: 10cqw;
+  width: 6cqw;
+  height: auto;
+}
+
+/* The floppy slot, under the screen at the right, and the eject hole by
+   its end. Disks slide in here (VideoDesk measures it). */
+.macSlot {
+  position: absolute;
+  top: 100cqw;
+  left: 54cqw;
+  width: 31cqw;
+  height: 2.1cqw;
+  border-radius: 1cqw;
+  background: linear-gradient(#1d1a14, #3a342a);
+  box-shadow:
+    inset 0 0.4cqw 0.6cqw rgb(0 0 0 / 0.6),
+    0 0.4cqw 0 rgb(255 255 255 / 0.6),
+    0 -0.3cqw 0 rgb(110 90 50 / 0.3);
+}
+
+/* The disk in the drive: its edge out of the slot, in its own colour, with
+   the foot of its label (Rahul: "any way to show which floppy is added?
+   maybe with colour"). The same edge the insert ends on: from the slot's
+   middle, half again the slot's height, as wide as the disk at the slot.
+   The top third is inside the slot, in its shadow. */
+.macSlot::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 3%;
+  left: 3%;
+  height: 150%;
+  border-radius: 0 0 3px 3px;
+  background:
+    linear-gradient(rgb(0 0 0 / 0.6), transparent 33%),
+    linear-gradient(#fbfaf6, #fbfaf6) 50% 0 / 84% 51.7% no-repeat,
+    var(--in-shell);
+  box-shadow: 0 0.3cqw 0.4cqw rgb(0 0 0 / 0.22);
+}
+
+.macSlot[data-empty]::after {
+  content: none;
+}
+
+.macEject {
+  position: absolute;
+  top: 100.4cqw;
+  left: 87.5cqw;
+  width: 1.3cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #4a4236;
+  box-shadow: 0 0.3cqw 0 rgb(255 255 255 / 0.6);
+}
+
+/* The port in the foot, at the right. */
+.macPort {
+  position: absolute;
+  right: 8cqw;
+  bottom: 4.6cqw;
+  width: 7cqw;
+  height: 5cqw;
+  border-radius: 0.8cqw;
+  background: linear-gradient(#3b352b, #5a5143);
+  box-shadow:
+    inset 0 0.6cqw 0.8cqw rgb(0 0 0 / 0.5),
+    0 0.3cqw 0 rgb(255 255 255 / 0.5);
+}
+
+.disks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.diskPile {
+  display: grid;
+  /* Two columns for four disks, three for more (VideoDesk sets --cols). */
+  grid-template-columns: repeat(var(--cols, 3), var(--disk-w));
+  gap: 22px 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Turned on the li, so the disk's own motion (WAAPI transform) stays
+   separate; the shadow is here too, because the disk's cut corner (a
+   clip-path) would clip its own. */
+.diskPile > li {
+  position: relative;
+  rotate: var(--tilt, 0deg);
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3)) drop-shadow(4px 8px 10px rgb(0 0 0 / 0.26));
+}
+
+/* A 3.5-inch floppy: its shell with one corner cut, the metal shutter at
+   the top, the paper label below with the title in his hand. */
+.floppy {
+  position: relative;
+  display: block;
+  width: var(--disk-w);
+  aspect-ratio: 0.96;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background:
+    linear-gradient(150deg, rgb(255 255 255 / 0.16), transparent 45%),
+    var(--shell);
+  clip-path: polygon(0 0, 91% 0, 100% 7%, 100% 100%, 0 100%);
+  cursor: pointer;
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.floppy:hover {
+  translate: 0 -4px;
+}
+
+/* The disk in the drive is not in the pile; the others close up (Rahul:
+   the empty place there looked wrong). It shows at the slot instead. */
+.diskPile > li[data-away] {
+  display: none;
+}
+
+.floppyShutter {
+  position: absolute;
+  top: 0;
+  left: 22%;
+  width: 56%;
+  height: 34%;
+  border-radius: 0 0 2px 2px;
+  background: linear-gradient(90deg, #8f969d, #e4e7e9 46%, #b3b9be);
+}
+
+.floppyShutter::after {
+  content: "";
+  position: absolute;
+  top: 20%;
+  right: 16%;
+  width: 18%;
+  height: 56%;
+  border-radius: 1px;
+  background: #3a3d40;
+}
+
+.floppyLabel {
+  position: absolute;
+  right: 8%;
+  bottom: 5%;
+  left: 8%;
+  height: 52%;
+  padding: 6px 8px;
+  border-radius: 2px 2px 0 0;
+  background-color: #fbfaf6;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 17px, rgb(60 80 140 / 0.24) 17px 18px);
+  background-origin: content-box;
+  background-clip: padding-box;
+  color: #22252b;
+  font-family: var(--f-hand), cursive;
+  font-size: 15px;
+  line-height: 18px;
+  text-align: left;
+}
+
+/* Three lines at most, cut with an ellipsis; on the inner span, because a
+   clamped box taller than its lines still shows the next one. */
+.floppyLabel span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* The disks in flight (VideoDesk): a layer over the whole desk, above the
+   computer, that takes no clicks. Each copy carries the disk's shadow; the
+   disk inside it carries the cut corner, and the slot's line as it goes in. */
+.diskFlights {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.diskFlight {
+  position: absolute;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3)) drop-shadow(4px 10px 12px rgb(0 0 0 / 0.28));
+  will-change: transform;
+}
+
+.diskMore {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--f-hand), cursive;
+  font-size: 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floppy {
+    transition: none;
+  }
+}
+
+/* Below 960px the computer is on top, as wide as fits, and the disks lie
+   under it. */
+@media (max-width: 959px) {
+  .videoDesk {
+    flex-direction: column;
+    align-self: stretch;
+    gap: 28px;
+  }
+
+  .mac {
+    width: min(100%, 380px);
+  }
+
+  .disks {
+    align-items: center;
+  }
+}
+
+/* Phones: the disks in a row that runs sideways to the screen's edges. */
+@media (max-width: 767px) {
+  .videoDesk {
+    --disk-w: 112px;
+  }
+
+  .disks {
+    align-self: stretch;
+    align-items: center;
+  }
+
+  .diskPile {
+    display: flex;
+    gap: 18px;
+    align-self: stretch;
+    margin: 0 -16px;
+    padding: 10px 16px 18px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 16px;
+    scrollbar-width: none;
+  }
+
+  .diskPile::-webkit-scrollbar {
+    display: none;
+  }
+
+  .diskPile > li {
+    flex: none;
+    scroll-snap-align: start;
+  }
+}
+
+@media (max-width: 767px) {
+  .rowSection {
+    padding-bottom: 40px;
+  }
+
+  .credential {
+    width: 200px;
+  }
+
+}
+
+/* ------------------------------------------------- The timeline mat */
+
+/* A badge for each role, newest first (RoleBadges in Badges.tsx; Rahul,
+   25 November 2026: "horizontal scroll and for each, there will be a
+   badge"). Each hangs on its lanyard from the top edge of the mat, so this
+   mat starts at its top, and the row fills it down to the label. It was
+   one badge, "Hello", beside a column of the roles. */
+.mat.matRoles {
+  justify-content: flex-start;
+  padding-top: 0;
+}
+
+.roles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  --row-inset: max(24px, calc((100% - 1040px) / 2));
+}
+
+/* The row runs the whole width of the mat, its first badge in line with
+   the other mats' content; the next one shows at the edge, to say there is
+   more. */
+.roleRow {
+  display: flex;
+  flex: 1;
+  gap: 48px;
+  margin: 0;
+  padding: 0 var(--row-inset) 24px;
+  list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--row-inset);
+  scrollbar-width: none;
+}
+
+.roleRow::-webkit-scrollbar {
+  display: none;
+}
+
+.roleRow:focus-visible {
+  outline: 2px solid var(--sky);
+  outline-offset: -4px;
+}
+
+/* One badge: the strap takes the height its badge does not, so each hangs
+   at its own --drop from the foot of the row, at its own --tilt. The whole
+   badge, strap and all, swings about the top of the mat as the row moves
+   (RowSwing.tsx writes its rotate). */
+.roleBadge {
+  position: relative;
+  display: flex;
+  transform-origin: 50% 0;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  width: 272px;
+  scroll-snap-align: start;
+}
+
+/* Each badge's colours: its band, its strap, and the line along the band's
+   foot. */
+.roleBadge[data-band="navy"] {
+  --band-a: #0b1220;
+  --band-b: #1c2740;
+  --band-glow: rgb(34 211 238 / 0.34);
+  --band-line: #22d3ee;
+}
+
+.roleBadge[data-band="violet"] {
+  --band-a: #1e0b3d;
+  --band-b: #3b1a78;
+  --band-glow: rgb(192 132 252 / 0.38);
+  --band-line: #c084fc;
+}
+
+.roleBadge[data-band="blue"] {
+  --band-a: #0a1f4d;
+  --band-b: #1d3f8f;
+  --band-glow: rgb(96 165 250 / 0.38);
+  --band-line: #60a5fa;
+}
+
+.roleBadge[data-band="teal"] {
+  --band-a: #052e2b;
+  --band-b: #0f5f57;
+  --band-glow: rgb(45 212 191 / 0.34);
+  --band-line: #2dd4bf;
+}
+
+/* His own: his four colours along the foot, as on /met. */
+.roleBadge[data-band="own"] {
+  --band-a: #3b1406;
+  --band-b: #8a2f0c;
+  --band-glow: rgb(251 146 60 / 0.4);
+  --band-line: linear-gradient(90deg, #22d3ee, #9945ff, #f472b6, #f59e0b);
+}
+
+/* The lanyard, from the top edge of the mat, the company printed down it. */
+.roleStrap {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  width: 22px;
+  min-height: 40px;
+  /* Past the top of the row, so a swing never shows the strap's end. */
+  margin-top: -24px;
+  margin-bottom: -12px;
+  overflow: hidden;
+  background: linear-gradient(var(--band-a), var(--band-b));
+  box-shadow: inset 2px 0 0 rgb(255 255 255 / 0.12), inset -2px 0 0 rgb(255 255 255 / 0.12);
+  color: rgb(255 255 255 / 0.9);
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  line-height: 22px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+
+/* The clip and the card, turned together about the clip. */
+.roleHang {
+  position: relative;
+  width: 100%;
+  margin-bottom: var(--drop, 8svh);
+  transform-origin: 50% -12px;
+  rotate: var(--tilt, 0deg);
+}
+
+.roleClip {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  z-index: 1;
+  width: 46px;
+  height: 22px;
+  border-radius: 6px;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #d4d8d5 0%, #a5aaa9 45%, #c2c7c4 65%, #8d9491 100%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.7);
+}
+
+.roleCard {
+  overflow: hidden;
+  border: 1px solid rgb(17 18 18 / 0.08);
+  border-radius: 20px;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--f-sans), system-ui, sans-serif;
+  text-align: left;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 18px 36px -14px rgb(0 0 0 / 0.45);
+}
+
+.roleBand {
+  position: relative;
+  padding: 26px 20px 16px;
+  color: #fff;
+  background:
+    radial-gradient(120% 170% at 100% 0%, var(--band-glow), transparent 62%),
+    linear-gradient(135deg, var(--band-a), var(--band-b));
+}
+
+/* The slot the clip goes through, and the line along the foot. */
+.roleBand::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 40px;
+  height: 7px;
+  border-radius: 999px;
+  background: #fff;
+  transform: translateX(-50%);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35);
+}
+
+.roleBand::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--band-line);
+}
+
+.roleCompany {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.roleYears {
+  margin: 4px 0 0;
+  font-size: 12px;
+  opacity: 0.78;
+}
+
+.roleBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 16px;
+}
+
+.rolePerson {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.rolePhoto {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+/* The company's mark, on a white tile where the photo would be. A logo
+   that is already a tile (data-fill) fills it. */
+.roleLogo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 9px;
+  border: 1px solid rgb(17 18 18 / 0.1);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.roleLogo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.roleLogo[data-fill] {
+  padding: 0;
+  overflow: hidden;
+}
+
+.roleName {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.roleTitle {
+  margin: 2px 0 0;
+  color: #5c5f63;
+  font-size: 13px;
+}
+
+.roleLine {
+  margin: 0;
+  color: #2b2d30;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.roleFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 22px;
+}
+
+.roleLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1.5px solid rgb(17 18 18 / 0.2);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.roleLink:hover {
+  border-bottom-color: var(--ink);
+}
+
+/* A barcode at the foot, as on a real badge. */
+.roleCode {
+  width: 72px;
+  height: 20px;
+  margin-left: auto;
+  background: repeating-linear-gradient(
+    90deg,
+    #2b2d30 0 2px,
+    transparent 2px 4px,
+    #2b2d30 4px 5px,
+    transparent 5px 8px,
+    #2b2d30 8px 11px,
+    transparent 11px 12px
+  );
+  opacity: 0.75;
+}
+
+/* The label, and the arrows that step the row, centred under it: Clippy
+   sits in the corner to the left, the lifted corner to the right. */
+.rolesFoot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+  margin: 0 auto 12px;
+  padding: 0 24px;
+}
+
+.rolesFoot .handLabel {
+  margin: 0;
+}
+
+.rowArrows {
+  display: flex;
+  gap: 10px;
+}
+
+.rowArrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--mat-line-strong);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.12);
+  color: var(--on-mat);
+  transition:
+    background-color 160ms ease-out,
+    opacity 160ms ease-out;
+}
+
+.rowArrow:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.rowArrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+@media (max-width: 767px) {
+  .roles {
+    --row-inset: 16px;
+  }
+
+  .roleRow {
+    gap: 28px;
+  }
+
+  .roleBadge {
+    width: 248px;
+  }
+
+  /* Up, clear of Clippy in the corner. */
+  .rolesFoot {
+    margin-bottom: 64px;
+    padding: 0 16px;
+  }
+
+  .rolesFoot .handLabel {
+    font-size: 28px;
+  }
+
+  /* A phone swipes the row. */
+  .rowArrows {
+    display: none;
+  }
+}
+
+/* -------------------------------------------------------------- Work */
+
+.work {
+  position: relative;
+  padding: 0 16px;
+}
+
+.workIntro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-bottom: 120px;
+}
+
+.workLabel {
+  margin: 0;
+  font-family: var(--f-hand), cursive;
+  font-size: 32px;
+  letter-spacing: -0.03em;
+}
+
+.workTitle {
+  margin: 20px 0 0;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-variation-settings: "ROND" 100;
+  font-weight: 900;
+  text-transform: uppercase;
+  /* One line at every width (Rahul, 25 November 2026). */
+  font-size: clamp(36px, 12vw, 72px);
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  /* The tight letters close the gaps between words; as on "Let's talk". */
+  word-spacing: 0.22em;
+  white-space: nowrap;
+}
+
+/* The work folders (Rahul, 25 November 2026). On a wide screen they
+   settle into one row (the block after the folder's own rules). Below 960px
+   (or below 740px tall, too short to hold the row still) three are too
+   narrow for a row, so they pile up instead, small, one by
+   one: each slides up, lands a little lower than the one before (18px a
+   folder) and stays, and the tabs sit at different offsets, so every folder
+   you have passed keeps its tab in view, like files piling up on the mat.
+   Before the pile, each folder was as tall as the screen. */
+.stack {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 0 48px;
+  list-style: none;
+  /* Every folder as tall as the tallest. A sticky folder cannot outlast its
+     list, so a taller one was pushed up as the last one landed: on phones
+     the earlier tabs sat 22px higher, cut off at the top. */
+  display: grid;
+  grid-auto-rows: 1fr;
+  /* The space between folders is the grid's gap, not a margin, so it does
+     not count toward a row's height. Short, so the next one comes soon. */
+  row-gap: 96px;
+}
+
+/* An empty row after the last folder: a sticky folder cannot move past the
+   end of its list, so without it the last one could not land lower than
+   the others, and the pile would leave as it arrived. With it, the last
+   lands and the pile rests a moment before the mat moves on. */
+.stack::after {
+  content: "";
+}
+
+.card {
+  /* Folder tabs built as Bhumika's are (24 November 2026: "it doesn't have
+     proper shape"): a label between two slants that run down at about 45
+     degrees and curve into the body at the foot; the first tab has no left
+     slant. Each tab starts where the one before ends at its foot, so none
+     covers another, and the label narrows so three fit across. Before, each
+     tab was one trapezoid, steeper on the left than the right, set 26% apart
+     at a fixed 268px, so they overlapped below about 1,100px. */
+  --slant: 44px;
+  --tab-h: 56px;
+  /* cqw: the folder, a size container. */
+  --label-w: min(186px, calc((100cqw - 5 * var(--slant)) / 3));
+  container-type: inline-size;
+  /* Kraft file folders, after Rahul's references (24 November 2026): the
+     front panel, and the back panel behind it a shade darker, which rises
+     into the tab and shows as a strip along the top. Each project's colour
+     is the label strip on its tab. */
+  --kraft: #d3b27e;
+  --kraft-back: #c29e68;
+  --kraft-ink: #2b2016;
+  --kraft-soft: #4d3b24;
+  --kraft-line: rgb(110 75 30 / 0.42);
+  --tone: var(--card-sun);
+  --on-tone: var(--ink);
+  /* Each lands near the middle of the screen, 18px below the one before. */
+  position: sticky;
+  top: calc(max(24px, 50svh - 240px) + var(--i) * 18px);
+  display: flex;
+  flex-direction: column;
+  /* It lies on the mat, its shadow down and to the right; the next folder
+     slides over it and casts its own shadow on it. */
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.28)) drop-shadow(6px 12px 16px rgb(0 0 0 / 0.22));
+}
+
+.card[data-tone="ink"] {
+  --tone: var(--ink);
+  --on-tone: var(--paper);
+}
+
+.card[data-tone="blue"] {
+  --tone: var(--card-blue);
+  --on-tone: var(--paper);
+}
+
+.tab {
+  /* Above the papers inside, so they never cover the tab's label. */
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: var(--tab-h);
+  /* Tab n starts after n labels and the slants before it: one for the
+     second tab, three for the third. */
+  margin-left: calc(var(--i) * var(--label-w) + max(0, var(--i) * 2 - 1) * var(--slant));
+  /* It meets the back panel's strip above the front panel (.cardBody). */
+  margin-bottom: 4px;
+  color: var(--kraft-ink);
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.tabLabel {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--label-w);
+  background: var(--kraft-back);
+}
+
+/* The tab's label (Rahul, 25 November 2026): a white strip naming the
+   file in his hand, "01 · YamDrive", with a band of the project's colour at
+   its left, as files are colour-coded. As the folders stack, the tabs still
+   in view say which files you have passed. */
+.tabSticker {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: calc(100% - 12px);
+  padding: 3px 12px 3px 16px;
+  border-radius: 2px;
+  background: #fbfaf6;
+  color: var(--kraft-ink);
+  box-shadow:
+    inset 6px 0 0 var(--tone),
+    0 1px 1px rgb(0 0 0 / 0.22);
+  font-family: var(--f-hand), cursive;
+  font-size: 17px;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.tabNum {
+  opacity: 0.7;
+}
+
+.tabName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The slants are masks of Bhumika's own path: straight at about 45 degrees,
+   then a soft curve out into the body at the foot. */
+.tabSlant {
+  flex: none;
+  width: var(--slant);
+  background: var(--kraft-back);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 72' preserveAspectRatio='none'%3E%3Cpath d='M0 0L35.78 36L61.12 63L62.62 64.34C67.46 68.67 73.54 71.35 80 72H0Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 72' preserveAspectRatio='none'%3E%3Cpath d='M0 0L35.78 36L61.12 63L62.62 64.34C67.46 68.67 73.54 71.35 80 72H0Z'/%3E%3C/svg%3E");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.tabSlant[data-side="left"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 72' preserveAspectRatio='none'%3E%3Cpath d='M80 0L44.22 36L18.88 63L17.38 64.34C12.54 68.67 6.46 71.35 0 72H80Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 72' preserveAspectRatio='none'%3E%3Cpath d='M80 0L44.22 36L18.88 63L17.38 64.34C12.54 68.67 6.46 71.35 0 72H80Z'/%3E%3C/svg%3E");
+}
+
+/* The front panel: kraft with a fine grain, a little light from the upper
+   left, its edges a shade darker, and the back panel's strip above it. */
+.cardBody {
+  position: relative;
+  /* Above the papers inside; it hinges at its left edge, as a folder's
+     cover does, when the folder opens. */
+  z-index: 1;
+  transform-origin: 0 50%;
+  transition:
+    transform 460ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 460ms ease-out;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 20px;
+  min-height: 340px;
+  padding: 20px 24px 44px;
+  border-radius: 0 4px 4px 4px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.24 0 0 0 0 0.1 0 0 0 0.9 -0.42'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E") 0 0 / 300px 300px,
+    linear-gradient(155deg, rgb(255 255 255 / 0.14), transparent 45%),
+    var(--kraft);
+  color: var(--kraft-ink);
+  box-shadow:
+    0 -4px 0 0 var(--kraft-back),
+    inset 0 0 0 1px rgb(110 75 30 / 0.28),
+    inset 0 0 48px rgb(110 75 30 / 0.16);
+}
+
+/* Two score lines across the foot, where a folder bends to hold more. */
+.cardBody::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 22px;
+  left: 0;
+  height: 7px;
+  background:
+    linear-gradient(rgb(110 75 30 / 0.3), rgb(110 75 30 / 0.3)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(rgb(255 255 255 / 0.25), rgb(255 255 255 / 0.25)) 0 1px / 100% 1px no-repeat,
+    linear-gradient(rgb(110 75 30 / 0.3), rgb(110 75 30 / 0.3)) 0 5px / 100% 1px no-repeat,
+    linear-gradient(rgb(255 255 255 / 0.25), rgb(255 255 255 / 0.25)) 0 6px / 100% 1px no-repeat;
+  pointer-events: none;
+}
+
+.cardText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-bottom: 8px;
+  text-align: left;
+}
+
+.cardTitle {
+  margin: 20px 0 0;
+  font-weight: 500;
+  font-size: clamp(30px, 3vw, 42px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+/* Written on ruled lines, as on the folder in Rahul's reference: each line
+   of text sits just above a rule. */
+.cardSummary {
+  max-width: 340px;
+  margin: 18px 0 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 30px;
+  background: repeating-linear-gradient(to bottom, transparent 0 24px, var(--kraft-line) 24px 25px, transparent 25px 30px);
+}
+
+/* The folder is the link (Rahul, 25 November 2026: "View project" was
+   odd). The title's link stretches over the whole front panel, so a click
+   anywhere on the folder opens the project. */
+.cardOpen {
+  color: inherit !important;
+  text-decoration: none;
+}
+
+.cardOpen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.cardOpen:focus-visible {
+  outline: none;
+}
+
+/* "open the file", in his hand beside the title, with a drawn arrow: what a
+   tap does where there is no hover. */
+.openNote {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 14px;
+  color: var(--kraft-soft);
+  font-family: var(--f-hand), cursive;
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  vertical-align: middle;
+  rotate: -4deg;
+}
+
+.openNote svg {
+  width: 34px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: translate 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* The papers inside the folder: two sheets behind the front panel and the
+   tab. */
+/* Behind the cover: the folder's back panel, a shade darker, and the
+   papers in it. Both hide behind the cover until it opens. */
+.card::before {
+  content: "";
+  position: absolute;
+  top: var(--tab-h);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 0 4px 4px 4px;
+  background:
+    linear-gradient(90deg, rgb(60 35 10 / 0.22), transparent 35%),
+    var(--kraft-back);
+  pointer-events: none;
+}
+
+.cardPapers {
+  position: absolute;
+  top: calc(var(--tab-h) + 12px);
+  right: 3%;
+  bottom: 16px;
+  left: 3%;
+  z-index: 0;
+  border-radius: 2px;
+  background: #fbfaf6 repeating-linear-gradient(to bottom, transparent 0 21px, rgb(60 80 140 / 0.12) 21px 22px);
+  box-shadow: 0 0 2px rgb(0 0 0 / 0.14);
+  transition:
+    translate 460ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    rotate 460ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.cardPapers::before {
+  content: "";
+  position: absolute;
+  inset: 8px -3% 10px 4%;
+  border-radius: 2px;
+  background: #f1ede2;
+  rotate: 0.8deg;
+  box-shadow: 0 0 2px rgb(0 0 0 / 0.1);
+  z-index: -1;
+}
+
+/* Open: on hover, or when its link has keyboard focus, the cover swings
+   open from its left edge, as a folder opens (Rahul, 25 November 2026: "on
+   hover, can we make it like opening from the side?"; it lifted a little
+   at its foot), the papers inside slide out on the right, the print lifts,
+   and the note's arrow points on. */
+/* Out only a little past the folder's edge: the row's folders are 24px
+   apart, and the papers stop well short of the next one (Rahul, 25
+   November 2026: they touched it at 26px). */
+.card:hover .cardPapers,
+.card:has(.cardOpen:focus-visible) .cardPapers {
+  translate: 12px 0;
+  rotate: 0.6deg;
+}
+
+/* The cover lifts toward the eye from its left fold, as a folder lying on
+   a desk opens (Rahul, 25 November 2026: it turned away like a door, which
+   read as reversed). A far, mild perspective and a fair turn, so it narrows
+   enough for the back panel and papers to show at its right edge instead
+   of looming; it brightens a little as it catches the light. */
+.card:hover .cardBody,
+.card:has(.cardOpen:focus-visible) .cardBody {
+  transform: perspective(2000px) rotateY(-32deg);
+  filter: brightness(1.04);
+}
+
+.card:hover .openNote svg,
+.card:has(.cardOpen:focus-visible) .openNote svg {
+  translate: 4px 0;
+}
+
+.card:has(.cardOpen:focus-visible) .cardBody {
+  outline: 3px solid var(--sky);
+  outline-offset: 4px;
+}
+
+/* Each tag is a small paper label stuck on the folder, a little crooked. */
+.cardTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: auto 0 0;
+  padding: 24px 0 0;
+  list-style: none;
+}
+
+.cardTags li {
+  padding: 5px 10px;
+  border-radius: 2px;
+  background: #f6f1e4;
+  color: var(--kraft-ink);
+  box-shadow: 0 1px 1px rgb(60 40 10 / 0.3);
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  rotate: -1deg;
+}
+
+.cardTags li:nth-child(even) {
+  rotate: 1.2deg;
+}
+
+/* The photo, as a print held on with a paperclip: white paper round it, a
+   wider margin at the foot for its name in Rahul's hand, turned a little.
+   It is a link to the project, so it lifts toward the light on hover, like
+   the objects on the mat. */
+.cardShot {
+  --tilt: -1.6deg;
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 340px);
+  padding: 12px 12px 52px;
+  background: #fbf9f3;
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.22),
+    3px 8px 14px rgb(70 45 15 / 0.3);
+  rotate: var(--tilt);
+  transition:
+    translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 220ms ease-out;
+}
+
+.card:nth-child(2) .cardShot {
+  --tilt: 1.4deg;
+}
+
+.card:nth-child(3) .cardShot {
+  --tilt: -0.8deg;
+}
+
+.card:hover .cardShot {
+  translate: 0 -4px;
+  box-shadow:
+    0 2px 2px rgb(0 0 0 / 0.18),
+    6px 16px 24px rgb(70 45 15 / 0.32);
+}
+
+.shotPhoto {
+  position: relative;
+  display: block;
+  /* One shape for every print, so the folders stand level. */
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #d8d4ca;
+}
+
+.shotPhoto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* YamDrive's print: four of the app's screens in a row on its yellow, each
+   a phone screen with round corners, stepped a little up and down. */
+.shotScreens {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 3%;
+  padding: 0 5%;
+  background: linear-gradient(160deg, #f6cd4c, #e6b129);
+}
+
+.shotScreens img {
+  position: static;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 180 / 391;
+  border-radius: 10% / 4.6%;
+  box-shadow:
+    0 1px 2px rgb(60 40 0 / 0.25),
+    0 4px 10px rgb(60 40 0 / 0.22);
+}
+
+.shotScreens img:nth-child(odd) {
+  translate: 0 -5%;
+}
+
+.shotScreens img:nth-child(even) {
+  translate: 0 5%;
+}
+
+/* The status as a wax seal (page.tsx), pressed on the print's lower right
+   corner, over its edge and onto the folder, turned a little. It moves with
+   the print when the folder is hovered. */
+.cardSeal {
+  position: absolute;
+  right: -16px;
+  bottom: -18px;
+  z-index: 2;
+  width: clamp(66px, 6.4vw, 84px);
+  height: auto;
+  rotate: 9deg;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3)) drop-shadow(2px 5px 6px rgb(60 30 10 / 0.3));
+  pointer-events: none;
+}
+
+.shotCaption {
+  position: absolute;
+  bottom: 13px;
+  left: 16px;
+  color: #3b3a36;
+  font-family: var(--f-hand), cursive;
+  font-size: 24px;
+  line-height: 1;
+}
+
+/* Over the print's top edge, near its left corner. */
+.paperclip {
+  position: absolute;
+  top: -22px;
+  left: 30px;
+  width: 22px;
+  height: 58px;
+  overflow: visible;
+  rotate: -6deg;
+  filter: drop-shadow(1px 2px 1px rgb(0 0 0 / 0.35));
+}
+
+.paperclipEdge,
+.paperclipCore {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.paperclipEdge {
+  stroke: #6d737a;
+  stroke-width: 2.8;
+}
+
+.paperclipCore {
+  stroke: #dde1e4;
+  stroke-width: 1.3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardShot {
+    transition: none;
+  }
+}
+
+/* The row: on a wide, tall enough screen the three folders settle in side
+   by side, one by one (Rahul, 25 November 2026: "like they will settle in
+   a row"). Once the work mat comes to rest (MatSettle, CanvasParts.tsx),
+   the folders come up from below into their places, left to right, a
+   little turned, straightening as they land: each folder's --s goes from 0
+   (below, turned) to 1 (settled). Until 26 November 2026 the scroll drove
+   them, in a tall track where the mat held still; with the page snapping
+   to whole mats, they play on their own. In one grid row, the folders
+   share one height and stand level.
+
+   A folder in the row shows less (Rahul: "the content feels too much"):
+   the print, the stamp and the name. The summary and the tags stay in the
+   pile, and on the project's page. */
+@media (min-width: 960px) and (min-height: 740px) {
+  .workIntro {
+    padding-bottom: 12px;
+  }
+
+  .workTitle {
+    font-size: clamp(44px, 5vw, 80px);
+  }
+
+  .stack {
+    max-width: 1120px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    column-gap: 24px;
+    row-gap: 0;
+    padding: 0;
+  }
+
+  .stack::after {
+    content: none;
+  }
+
+  .card {
+    --slant: 28px;
+    --tab-h: 52px;
+    /* In the row each folder shows whole, so its label takes most of the
+       width and the name is never cut. */
+    --label-w: min(200px, 62cqw);
+    position: relative;
+    top: auto;
+    translate: 0 calc((1 - var(--s, 1)) * 75svh);
+    rotate: calc((1 - var(--s, 1)) * var(--tilt-in, 0deg));
+  }
+
+  /* Below the mat, turned, until the mat comes to rest (MatSettle); then
+     each comes up into its place in turn, straightening as it lands, and
+     stays. Without JavaScript, or with less motion, they are simply there. */
+  :global(html[data-mats-armed]) .mat:not([data-settled]) .card {
+    --s: 0;
+  }
+
+  .mat[data-settled] .card {
+    transition:
+      translate 1000ms cubic-bezier(0.22, 1, 0.36, 1),
+      rotate 1000ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: calc(120ms + var(--i, 0) * 240ms);
+  }
+
+  .card:nth-child(1) {
+    --tilt-in: -9deg;
+  }
+
+  .card:nth-child(2) {
+    --tilt-in: 6deg;
+  }
+
+  .card:nth-child(3) {
+    --tilt-in: -5deg;
+  }
+
+  /* In the row every tab sits at its folder's left edge, as the first
+     one's does, with no slant on its left (Rahul, 25 November 2026: "let's
+     have the label left aligned for these folders"). In the pile they step
+     across, so each stays in view. */
+  .tab {
+    margin-left: 0;
+  }
+
+  .tabSlant[data-side="left"] {
+    display: none;
+  }
+
+  .cardBody {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 16px;
+    min-height: 0;
+    padding: 18px 20px 40px;
+  }
+
+  .cardTitle {
+    font-size: clamp(26px, 2.3vw, 32px);
+  }
+
+  /* On its own line under the name, so the three stand level whatever the
+     name's length. */
+  .openNote {
+    display: flex;
+    width: fit-content;
+    margin: 10px 0 0;
+  }
+
+  .cardSummary,
+  .cardTags {
+    display: none;
+  }
+
+  /* The print first, at the top of the folder. */
+  .cardShot {
+    order: -1;
+    width: 100%;
+    padding: 10px 10px 46px;
+  }
+}
+
+@media (min-width: 960px) and (min-height: 740px) and (prefers-reduced-motion: reduce) {
+  .card {
+    translate: none;
+    rotate: none;
+  }
+}
+
+/* ----------------------------------------------------------- Socials */
+
+/* Last on the page (Rahul, 24 November 2026), as keycaps sitting on the
+   mat: a cream top with an ink outline, and a solid side below it that the
+   key sinks into when pressed. Flat colour, no glow. */
+.keys {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin: 40px auto 0;
+  padding: 0 16px;
+}
+
+.key {
+  display: block;
+  width: 88px;
+  height: 88px;
+  padding-bottom: 7px;
+  border-radius: 12px;
+}
+
+.keyCap {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  height: 100%;
+  padding: 11px 11px 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: #f4f0e6;
+  color: var(--ink);
+  box-shadow: 0 7px 0 -1.5px #cdc4af, 0 7px 0 0 var(--ink);
+  transition: translate 90ms ease-out, box-shadow 90ms ease-out;
+}
+
+.key:hover .keyCap {
+  translate: 0 1px;
+  box-shadow: 0 6px 0 -1.5px #cdc4af, 0 6px 0 0 var(--ink);
+}
+
+.key:active .keyCap {
+  translate: 0 5px;
+  box-shadow: 0 2px 0 -1.5px #cdc4af, 0 2px 0 0 var(--ink);
+}
+
+.keyLegend {
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+/* -------------------------------------------------------- Let's talk */
+
+.talk {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 48px;
+  max-width: 1240px;
+  margin: 40px auto 0;
+  padding: 0 16px;
+}
+
+/* Clippy, large, where Bhumika's blob was (Clippy.tsx, variant "talk"). */
+.clippyTalk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  justify-self: center;
+  width: min(320px, 100%);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.clippyTalk .clippyFace {
+  width: 100%;
+  height: auto;
+}
+
+.clippyTalk .clippyName {
+  padding: 4px 12px;
+  font-size: 14px;
+}
+
+.talkText {
+  text-align: left;
+}
+
+.talkTitle {
+  margin: 0;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-variation-settings: "ROND" 100;
+  font-weight: 900;
+  font-size: clamp(48px, 6.4vw, 96px);
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: -0.045em;
+  word-spacing: 0.22em;
+  white-space: nowrap;
+}
+
+.talkText p {
+  max-width: 420px;
+  margin: 20px 0 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* ----------------------------------------------------------- Contact */
+
+/* The Contact part (Rahul, 25 November 2026): a comment slip lying across
+   the left edge of an old mailed postcard, the slip on top. Side by side
+   on a computer, stacked on a phone. */
+.contact {
+  position: relative;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  align-items: center;
+  max-width: 1240px;
+  margin: 120px auto 72px;
+  padding: 0 16px;
+}
+
+.slip {
+  position: relative;
+  z-index: 2;
+  margin-right: -40px;
+  rotate: -3deg;
+  /* The slip's torn foot is a mask, which would cut a box shadow, so the
+     shadow is drawn here, round the torn shape. */
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.22)) drop-shadow(5px 10px 14px rgb(0 0 0 / 0.24));
+}
+
+/* Rahul's comment as a counter slip: printed on off-white paper, dashed
+   tear lines, and a torn foot. */
+.comment {
+  margin: 0;
+  padding: 18px 18px 30px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.26 0 0 0 0 0.2 0 0 0 0.9 -0.42'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E") 0 0 / 240px 240px, #fbf9f3;
+  color: var(--ink);
+  text-align: left;
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 8px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 8px repeat-x;
+}
+
+.commentHead {
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1.5px dashed rgb(17 18 18 / 0.25);
+  color: #626363;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.commentRow {
+  display: flex;
+  gap: 12px;
+}
+
+.commentFace {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.commentName {
+  margin: 0;
+  font-weight: 500;
+  font-size: 15px;
+}
+
+.commentText {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* The other ways to reach him, under his note on the slip. */
+.slipOther {
+  margin: 8px 0 0;
+  color: #555656;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.slipLink {
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: rgb(17 18 18 / 0.35);
+  text-underline-offset: 3px;
+}
+
+.slipLink:hover {
+  text-decoration-color: currentColor;
+}
+
+/* For scripts only: off the card, out of reach of people and readers. */
+.slipTrap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.slipHint {
+  margin: 16px 0 10px;
+  padding-top: 12px;
+  border-top: 1.5px dashed rgb(17 18 18 / 0.25);
+  color: #555656;
+  font-family: var(--f-hand), cursive;
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+/* The slip's four rubber stamps (Reactions.tsx): faint until pressed, then
+   inked and turned, as on the postcard. */
+.stampRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.stampButton {
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: translate 180ms ease-out;
+}
+
+.stampButton .ink {
+  opacity: 0.42;
+  transition:
+    opacity 180ms ease-out,
+    rotate 240ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.stampButton:hover {
+  translate: 0 -2px;
+}
+
+.stampButton:hover .ink {
+  opacity: 0.75;
+}
+
+.stampButton[data-on] .ink {
+  opacity: 0.95;
+  rotate: -10deg;
+}
+
+.stampButton:focus-visible {
+  outline: 2px solid var(--sky);
+  outline-offset: 2px;
+}
+
+/* An ink stamp: a double ring in its own ink, the mark and the word, the
+   ink uneven where the stamp did not press evenly. Each ink reads at 4.5:1
+   or more on the paper. */
+.ink {
+  --stamp-ink: #1d3f8a;
+  display: inline-grid;
+  place-items: center;
+  align-content: center;
+  gap: 1px;
+  width: 58px;
+  height: 58px;
+  border: 2.5px solid var(--stamp-ink);
+  border-radius: 50%;
+  outline: 1px solid var(--stamp-ink);
+  outline-offset: -6px;
+  color: var(--stamp-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='i'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3.2 0 0 0 -0.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23i)'/%3E%3C/svg%3E") 0 0 / 160px 160px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='i'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3.2 0 0 0 -0.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23i)'/%3E%3C/svg%3E") 0 0 / 160px 160px;
+}
+
+/* Each stamp's ink: APPROVED in blue (the default), FIRST CLASS in red,
+   INSPIRED in green, LET'S TALK in a dark brown. */
+.ink[data-ink="first-class"] {
+  --stamp-ink: #a3211b;
+}
+
+.ink[data-ink="inspired"] {
+  --stamp-ink: #1f6b45;
+}
+
+.ink[data-ink="talk"] {
+  --stamp-ink: #5a3415;
+}
+
+.ink svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Two short lines at most, as words sit inside a round stamp. */
+.inkWord {
+  max-width: 44px;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 7.5px;
+  line-height: 1.05;
+  text-align: center;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* An old mailed postcard, its message side up (Rahul, 25 November 2026:
+   "a proper postcard like old days"): cream card with grain and slightly
+   darker edges, "POST CARD" across the top, a line down the middle, his
+   message in fountain-pen blue on the left, the address side on the
+   right. It lies straight: a transformed parent would hold the email
+   menu's phone sheet (position: fixed) inside the card. */
+.postcard {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  aspect-ratio: 1.48;
+  /* A wide left margin, as on old postcards, which the slip lies over. */
+  padding: 26px 30px 28px 64px;
+  border-radius: 4px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.26 0 0 0 0 0.2 0 0 0 0.9 -0.42'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E") 0 0 / 240px 240px,
+    radial-gradient(ellipse at 50% 42%, transparent 55%, rgb(150 120 70 / 0.14)),
+    #f4ecd6;
+  color: #2b2418;
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.25),
+    6px 14px 26px rgb(0 0 0 / 0.26);
+}
+
+.postHead {
+  grid-column: 1 / -1;
+  margin: 0 0 6px;
+  color: #5b4a32;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: 0.42em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.postMessage {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 6px 26px 0 0;
+  border-right: 1.5px solid rgb(91 74 50 / 0.5);
+}
+
+/* The visitor's postcard (PostcardForm): the message on the card's lines,
+   in a hand. The lower part of the side stays clear for the stamps pressed
+   on the slip. */
+.postText {
+  display: block;
+  width: 100%;
+  height: 210px;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent repeating-linear-gradient(to bottom, transparent 0 29px, rgb(91 74 50 / 0.32) 29px 30px);
+  color: #22305a;
+  font-family: var(--f-hand), cursive;
+  font-size: clamp(20px, 2.1vw, 25px);
+  line-height: 30px;
+  resize: none;
+}
+
+.postText::placeholder,
+.postField::placeholder {
+  color: rgb(34 48 90 / 0.42);
+}
+
+/* A field that needs the visitor: said on the card itself, in red ink. */
+.postText[data-error]::placeholder {
+  color: #a33a2c;
+}
+
+.postEmail {
+  position: relative;
+  display: block;
+}
+
+.postLineField[data-error] {
+  border-bottom-color: #a33a2c;
+  color: #a33a2c;
+}
+
+/* On its own line under the field, so it never sits on the PIN boxes; the
+   address side grows upward to make room, as it rests on its foot. */
+.postFieldHint {
+  display: block;
+  margin-top: 3px;
+  color: #a33a2c;
+  text-align: right;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 11.5px;
+  line-height: 1.2;
+}
+
+/* The address side: the visitor's name, email and PIN on the card's lines,
+   then POST IT, at its foot, below the stamp. */
+.postFrom {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  border-bottom: 1.5px solid rgb(91 74 50 / 0.45);
+}
+
+.postField {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #22305a;
+  font-family: var(--f-hand), cursive;
+  font-size: 21px;
+}
+
+.postLineField {
+  display: block;
+  flex: none;
+  width: 100%;
+  margin-top: 4px;
+  border-bottom: 1.5px solid rgb(91 74 50 / 0.45);
+}
+
+.postSendRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  min-height: 36px;
+  margin-top: 12px;
+}
+
+/* A status takes its own line, above the button. */
+.postStatus:not(:empty) {
+  flex-basis: 100%;
+}
+
+.postStatus {
+  margin: 0;
+  color: #5b4a32;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+
+.postStatus[data-state="sent"] {
+  color: #1f6b3a;
+}
+
+.postStatus[data-state="busy"],
+.postStatus[data-state="failed"] {
+  color: #a33a2c;
+}
+
+/* Post it: a plain button in the card's ink, so it reads as the thing to
+   press (Rahul, 25 November 2026: as a red rubber stamp it read as one more
+   stamp). */
+.postSend {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 9px 15px 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #22305a;
+  color: #fbf6ea;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 2px 4px rgb(34 48 90 / 0.25);
+  cursor: pointer;
+  transition: background 160ms ease-out;
+}
+
+.postSend:hover {
+  background: #1a2547;
+}
+
+.postSend:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.postAgain {
+  flex: none;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #22305a;
+  font-family: var(--f-hand), cursive;
+  font-size: 20px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.postcard[data-posted] .postText,
+.postcard[data-posted] .postField {
+  cursor: default;
+}
+
+
+/* The two ways to reach him, underlined in the same ink. One is a link,
+   the other the email menu's button. Scoped to the message, so the page's
+   own "no underline on links" rule does not win. */
+
+
+
+/* The address side: "To, you" on the first ruled line, two more lines, and
+   the six PIN boxes of an Indian postcard. */
+.postAddress {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  padding: 0 0 0 26px;
+}
+
+
+.postTo {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0;
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid rgb(91 74 50 / 0.45);
+}
+
+.postToWord {
+  color: #5b4a32;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+}
+
+.postHand {
+  color: #22305a;
+  font-family: var(--f-hand), cursive;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.postLine {
+  display: block;
+  height: 40px;
+  border-bottom: 1.5px solid rgb(91 74 50 / 0.45);
+}
+
+.pinCode {
+  display: flex;
+  align-self: flex-end;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  color: #5b4a32;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.pinBox {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 24px;
+  border: 1.5px solid rgb(91 74 50 / 0.55);
+  color: #22305a;
+  font-family: var(--f-hand), cursive;
+  font-weight: 400;
+  font-size: 19px;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+/* The visitor's PIN (PostcardPin), written in a digit at a time. */
+.pinBox:not(:empty) {
+  animation: pen-in 260ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+
+@keyframes pen-in {
+  from {
+    opacity: 0;
+    translate: 0 2px;
+  }
+}
+
+.pinBox:first-of-type {
+  margin-left: 6px;
+}
+
+/* The postage stamp, top right: Bhumika's swirl on cocoa in white paper
+   with perforated edges. The perforations are holes in a mask, on an 8px
+   step, so the stamp's size is a multiple of 8. */
+.postStamp {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: 88px;
+  height: 108px;
+  padding: 6px;
+  background: #fbfaf6;
+  rotate: 2deg;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, radial-gradient(circle, #0000 2.4px, #000 2.8px) -4px -4px / 8px 8px;
+  mask: linear-gradient(#000 0 0) content-box, radial-gradient(circle, #0000 2.4px, #000 2.8px) -4px -4px / 8px 8px;
+}
+
+.postStampArt {
+  display: block;
+  flex: 1;
+  overflow: hidden;
+  background: var(--cocoa);
+}
+
+/* The stamp's picture (StampArt in Postcard.tsx), covering its frame. */
+.postStampArt svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The stamp's lettering, printed in its ink, as India Post sets it. */
+.stampCountry,
+.stampValue,
+.stampCaption {
+  fill: #3d2f18;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 700;
+}
+
+.stampCountry {
+  font-size: 9px;
+}
+
+.stampValue {
+  font-size: 10.5px;
+}
+
+.stampCaption {
+  font-size: 6.5px;
+  letter-spacing: 0.06em;
+}
+
+/* The postmark (PostmarkArt): a pictorial cancellation, struck once the
+   card is posted, as postmarks fall: on the stamp's lower left corner and
+   the card beside it, in uneven ink, clear of the address. */
+.postmark {
+  position: absolute;
+  top: 92px;
+  right: 66px;
+  z-index: 2;
+  animation: postmarkIn 420ms cubic-bezier(0.3, 1.2, 0.5, 1) both;
+  width: 76px;
+  height: 76px;
+  overflow: visible;
+  fill: none;
+  stroke: rgb(34 40 70 / 0.72);
+  stroke-width: 1.4;
+  rotate: -10deg;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='i'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3.2 0 0 0 -0.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23i)'/%3E%3C/svg%3E") 0 0 / 160px 160px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='i'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3.2 0 0 0 -0.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23i)'/%3E%3C/svg%3E") 0 0 / 160px 160px;
+}
+
+.postmarkRing,
+.postmarkDate {
+  fill: rgb(34 40 70 / 0.72);
+  stroke: none;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+}
+
+.postmarkDate {
+  font-size: 9px;
+  text-anchor: middle;
+}
+
+.postmarkDrawing {
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The stamps a visitor pressed on the slip (PostcardStamps), each at its
+   own place and turn, below his signature and across the middle line. */
+.postStamps {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* Pressed on the foot of the message side, under what the visitor
+   writes, each at its own place and turn. */
+.postInk {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  opacity: 0.88;
+}
+
+/* Clear of the slip, which lies over the card's left edge. */
+.postInk[data-ink="approved"] {
+  top: 74%;
+  left: 15%;
+  rotate: -12deg;
+}
+
+.postInk[data-ink="first-class"] {
+  top: 80%;
+  left: 25%;
+  rotate: 9deg;
+}
+
+.postInk[data-ink="inspired"] {
+  top: 74%;
+  left: 35%;
+  rotate: -6deg;
+}
+
+.postInk[data-ink="talk"] {
+  top: 80%;
+  left: 44%;
+  rotate: 13deg;
+}
+
+.postInk[data-fresh] {
+  animation: inkThump 340ms cubic-bezier(0.3, 1.2, 0.5, 1) both;
+}
+
+@keyframes postmarkIn {
+  0% {
+    opacity: 0;
+    scale: 1.35;
+  }
+
+  60% {
+    opacity: 1;
+    scale: 0.96;
+  }
+
+  100% {
+    scale: 1;
+  }
+}
+
+@keyframes inkThump {
+  0% {
+    opacity: 0;
+    scale: 1.6;
+  }
+
+  60% {
+    opacity: 0.95;
+    scale: 0.94;
+  }
+
+  100% {
+    opacity: 0.88;
+    scale: 1;
+  }
+}
+
+.postEmailWrap {
+  position: relative;
+  z-index: 4;
+  display: inline;
+}
+
+/* The email menu in the site's own type, not the note's handwriting. */
+.postEmailWrap [role="menu"] {
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+/* On a phone the menu is a sheet at the foot of the screen. Its mat (the
+   last) is a layer of its own (z-index 1), under the ruler and Clippy, so while
+   the sheet is open the mat comes above them; its dim backdrop and the
+   sheet cover that part of the screen anyway. */
+@media (max-width: 639px) {
+  :global(html):has(.postEmailWrap [aria-expanded="true"]) .mat:has(.postEmailWrap) {
+    z-index: 70;
+  }
+}
+
+/* ------------------------------------------------------------- Phone */
+
+@media (max-width: 767px) {
+  .hero {
+    min-height: calc(100svh - var(--mat-edge));
+    padding-top: 116px;
+  }
+
+  .nameWrap {
+    margin-top: 56px;
+  }
+
+  .status {
+    font-size: 12px;
+  }
+
+  .wanderA,
+  .wanderB {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+  }
+
+  .wanderA {
+    align-self: flex-start;
+    margin: 56px 0 0 8%;
+  }
+
+  .wanderB {
+    align-self: flex-end;
+    margin: 28px 10% 0 0;
+  }
+
+  .cursorLabel {
+    font-size: 12px;
+  }
+
+  .headline {
+    margin-top: 48px;
+  }
+
+  /* Narrow enough to end clear of Clippy, who sits above the ruler's
+     left end on a phone. */
+  .cta {
+    width: 250px;
+    height: 80px;
+  }
+
+  .ctaLabel {
+    font-size: 14px;
+  }
+
+  .about {
+    padding-bottom: 72px;
+  }
+
+  .polaroidCaption {
+    font-size: 16px;
+  }
+
+  .workIntro {
+    padding-bottom: 72px;
+  }
+
+  .card {
+    --slant: 36px;
+    --tab-h: 52px;
+    top: calc(16px + var(--i) * 14px);
+  }
+
+  .stack {
+    row-gap: 72px;
+  }
+
+  .tab {
+    font-size: 12px;
+  }
+
+
+  .cardBody {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    min-height: 0;
+    padding: 20px 20px 48px;
+  }
+
+
+  .cardTitle {
+    margin-top: 14px;
+  }
+
+  .openNote {
+    font-size: 19px;
+  }
+
+  .cardTags {
+    margin-top: 0;
+    padding-top: 18px;
+  }
+
+  .cardShot {
+    width: 100%;
+    padding: 8px 8px 42px;
+  }
+
+  .shotCaption {
+    bottom: 11px;
+    left: 12px;
+    font-size: 20px;
+  }
+
+  .tabSticker {
+    padding: 2px 8px 2px 12px;
+    font-size: 17px;
+    box-shadow:
+      inset 4px 0 0 var(--tone),
+      0 1px 1px rgb(0 0 0 / 0.22);
+  }
+
+  .talk {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    margin-top: 32px;
+    text-align: center;
+  }
+
+  .clippyTalk {
+    width: 200px;
+  }
+
+  .talkText {
+    text-align: center;
+  }
+
+  .talkText p {
+    margin-inline: auto;
+  }
+
+  .contact {
+    margin-top: 160px;
+  }
+
+  .contact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The slip above the postcard, lying over its top edge. */
+  .slip {
+    justify-self: center;
+    width: min(100%, 330px);
+    margin: 0 0 -26px;
+    rotate: -2deg;
+  }
+
+  .postcard {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    aspect-ratio: auto;
+    padding: 46px 18px 22px;
+  }
+
+  .postHead {
+    padding-right: 110px;
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    text-align: left;
+  }
+
+  .postMessage {
+    padding: 64px 0 96px;
+    border-right: 0;
+    border-bottom: 1.5px solid rgb(91 74 50 / 0.5);
+  }
+
+
+  .postAddress {
+    padding: 18px 0 0;
+  }
+
+  .postStamp {
+    top: 34px;
+    right: 16px;
+    width: 88px;
+    height: 104px;
+  }
+
+  .postmark {
+    top: 92px;
+    right: 62px;
+    width: 70px;
+    height: 70px;
+  }
+
+  /* The stamps land in the room kept under the message, just above the
+     address side. */
+  .postStamps {
+    top: auto;
+    bottom: 226px;
+    height: 92px;
+  }
+
+  .postInk {
+    width: 58px;
+    height: 58px;
+  }
+
+  .postInk[data-ink="approved"] {
+    top: 14px;
+    left: 4%;
+  }
+
+  .postInk[data-ink="first-class"] {
+    top: 28px;
+    left: 27%;
+  }
+
+  .postInk[data-ink="inspired"] {
+    top: 10px;
+    left: 50%;
+  }
+
+  .postInk[data-ink="talk"] {
+    top: 26px;
+    left: 73%;
+  }
+}
+
+/* Short phones: less room between the hero's parts, so the key sits above
+   the ruler and clear of Clippy (360 by 780 and similar). */
+@media (max-width: 767px) and (max-height: 800px) {
+  .wanderA {
+    margin-top: 40px;
+  }
+
+  .headline {
+    margin-top: 32px;
+  }
+
+  .cta {
+    margin-top: 24px;
+  }
+}
+
+/* Narrow phones: a shorter key, so it ends before Clippy. */
+@media (max-width: 389px) {
+  .cta {
+    width: 216px;
+  }
+}
+
+/* A narrower window gets narrower slants, so the labels keep their room:
+   in the pile, where three tabs share a folder's width, and in the row. */
+@media (max-width: 959px) and (min-width: 768px) {
+  .card {
+    --slant: 40px;
+  }
+}
+
+@media (max-width: 1100px) and (min-width: 960px) and (min-height: 740px) {
+  .card {
+    --slant: 24px;
+  }
+}
+
+/* On narrow phones a tab in the pile shows its number alone: the name no
+   longer fits a third of the folder. */
+@media (max-width: 559px) {
+  .tabName {
+    display: none;
+  }
+}
+
+/* -------------------------------------------- One screen per mat */
+
+/* Each mat fits one screen, like the first (Rahul, 25 November 2026), so
+   on a laptop or larger each part is tightened to fit. On a phone the
+   mats grow with their content instead. */
+@media (min-width: 768px) {
+  /* Team and credibility: the story, the two team photos and the
+     certificates. */
+  .about {
+    padding: 0 16px;
+  }
+
+  .storyText {
+    margin-top: 0;
+    font-size: clamp(28px, 3.2vw, 48px);
+  }
+
+  .frames {
+    margin-top: 28px;
+  }
+
+  .frameWide {
+    width: clamp(240px, 26vw, 340px);
+  }
+
+  .rowSection {
+    padding: 24px 0 0;
+  }
+}
+
+/* Contact and socials: "Let's talk" beside a smaller Clippy, then the slip
+   on the postcard, then the keys. */
+@media (min-width: 960px) {
+  .talk {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 32px;
+    max-width: 880px;
+    margin: 0 auto;
+  }
+
+  .clippyTalk {
+    width: 100px;
+  }
+
+  .talkTitle {
+    font-size: clamp(48px, 5vw, 72px);
+  }
+
+  .talkText p {
+    max-width: 600px;
+    margin-top: 10px;
+  }
+
+  .contact {
+    max-width: 880px;
+    margin: 14px auto 0;
+  }
+
+  .keys {
+    margin-top: 12px;
+  }
+}
+
+/* ---------------------------------------------------- Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .page *,
+  .page *::before,
+  .page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .ring path {
+    stroke-dashoffset: 0;
+  }
+
+
+}
+
+/* -------------------------------------------------------------- Dock */
+
+/* The page's only navigation since the top bar came off (24 November
+   2026), a steel ruler since the same evening (Dock in CanvasParts.tsx): it
+   lies along the foot of the mat with the sections engraved on it, a red
+   stop on the current one, and the version switch set into its right end. */
+
+.hero,
+.about,
+.work,
+.talk {
+  scroll-margin-top: var(--header);
+}
+
+.dock {
+  /* Engraving: dark in the cut, with a bright lip where the light catches
+     its lower edge. */
+  --etch: rgb(28 32 36 / 0.58);
+  --etch-soft: rgb(28 32 36 / 0.34);
+  --etch-lip: 0 1px 0 rgb(255 255 255 / 0.6);
+  /* Where the scale starts, from the ruler's left end, and one centimetre. */
+  --zero: 14px;
+  --cm: 40px;
+
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  max-width: calc(100vw - 24px);
+  padding: 0 34px 0 6px;
+  translate: -50% 0;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  /* Thin steel lying flat: a tight contact shadow and a short soft one,
+     down and to the right. */
+  filter:
+    drop-shadow(0.5px 1px 0.6px rgb(0 0 0 / 0.38))
+    drop-shadow(3px 5px 5px rgb(0 0 0 / 0.22))
+    drop-shadow(8px 14px 14px rgb(0 0 0 / 0.12));
+}
+
+/* The plate: brushed steel, its grain along its length, a soft sheen
+   across it, and its scales. The top edge has millimetres, half
+   centimetres and centimetres; the bottom edge the first two. A hole near
+   the right end lets the mat show through. */
+.dockSteel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 3px;
+  background:
+    linear-gradient(90deg, var(--etch) 1px, transparent 1px) var(--zero) 0 / var(--cm) 12px repeat-x,
+    linear-gradient(90deg, var(--etch) 1px, transparent 1px) var(--zero) 0 / calc(var(--cm) / 2) 8px repeat-x,
+    linear-gradient(90deg, var(--etch) 1px, transparent 1px) var(--zero) 0 / calc(var(--cm) / 10) 4px repeat-x,
+    linear-gradient(90deg, var(--etch-soft) 1px, transparent 1px) var(--zero) 100% / calc(var(--cm) / 2) 6px repeat-x,
+    linear-gradient(90deg, var(--etch-soft) 1px, transparent 1px) var(--zero) 100% / calc(var(--cm) / 10) 3px repeat-x,
+    linear-gradient(100deg, transparent 18%, rgb(255 255 255 / 0.4) 40%, transparent 62%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='64'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.003 0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 0.26'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 480px 64px,
+    linear-gradient(180deg, #eef0f1, #d3d7da 46%, #c4c9cd 54%, #e3e6e8);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    inset 0 -1px 0 rgb(0 0 0 / 0.3),
+    inset 1px 0 0 rgb(255 255 255 / 0.6),
+    inset -1px 0 0 rgb(0 0 0 / 0.2);
+  -webkit-mask: radial-gradient(circle 5.5px at calc(100% - 17px) 50%, transparent 5px, #000 5.6px);
+  mask: radial-gradient(circle 5.5px at calc(100% - 17px) 50%, transparent 5px, #000 5.6px);
+}
+
+/* A number under each centimetre mark. */
+.dockNum {
+  position: absolute;
+  top: 12px;
+  left: calc(var(--zero) + var(--n) * var(--cm));
+  translate: -50% 0;
+  color: var(--etch-soft);
+  font-size: 8px;
+  line-height: 8px;
+  letter-spacing: 0;
+  text-shadow: var(--etch-lip);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The wall of the hanging hole, its shadow falling on the mat inside. */
+.dockHole {
+  position: absolute;
+  top: 50%;
+  right: 11.5px;
+  width: 11px;
+  height: 11px;
+  margin-top: -5.5px;
+  border-radius: 50%;
+  box-shadow:
+    inset 1px 1.5px 1.5px rgb(0 0 0 / 0.5),
+    0 0 0 0.5px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+.dockSections {
+  position: relative;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each section, engraved; the current one filled in, near black. */
+.dockLink {
+  position: relative;
+  display: block;
+  padding: 22px 12px 10px;
+  border-radius: 3px;
+  /* Faint enough to read as engraved, dark enough to read (about 4.7:1
+     on the steel). */
+  color: rgb(28 32 36 / 0.7) !important;
+  text-shadow: var(--etch-lip);
+  transition: color 160ms ease-out;
+}
+
+.dockLink:hover,
+.dockLink[aria-current="location"] {
+  color: #15181b !important;
+}
+
+.dockLink:focus-visible {
+  outline: 2px solid var(--sky);
+  outline-offset: -2px;
+}
+
+/* The red stop clipped to the ruler's top edge, over the current section:
+   anodised aluminium with a steel thumb screw, and a point down to the
+   mark. Dock (CanvasParts.tsx) sets its place. */
+.dockStop {
+  position: absolute;
+  top: -5px;
+  left: 0;
+  width: 26px;
+  height: 17px;
+  margin-left: -13px;
+  border-radius: 3px 3px 2px 2px;
+  background: linear-gradient(180deg, #ef5b45, #c9382a 55%, #a82a20);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -1px 0 rgb(0 0 0 / 0.3),
+    0 0 0 0.5px rgb(90 12 6 / 0.65);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dockStop::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #c9cdd1 45%, #858b90);
+  box-shadow: 0.5px 1px 1px rgb(0 0 0 / 0.45);
+}
+
+.dockStop::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  margin-left: -4px;
+  border: 4px solid transparent;
+  border-top-color: #a82a20;
+  border-bottom: 0;
+}
+
+.dockStop[data-on] {
+  opacity: 1;
+  transition:
+    translate 560ms cubic-bezier(0.34, 1.4, 0.5, 1),
+    opacity 200ms ease-out;
+}
+
+/* ------------------------------------------------------- Peel corner */
+
+/* The way to the minimal site (PeelCorner, CanvasParts.tsx): the screen's
+   bottom-right corner, lifted like the corner of a sheet of paper. The box
+   is the corner's square, --curl on a side. Its upper-left half is the
+   folded flap, the paper's back, lighter at the tip and darker at the
+   crease; its lower-right half is what lies under, pale like the minimal
+   site, shaded where the flap's shadow falls. It lifts further on hover
+   and focus (96px, the size the peel in globals.css starts from), and once
+   on its own after the page settles. */
+.peel {
+  --curl: 56px;
+  --hint: 84px;
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 62;
+  width: var(--curl);
+  height: var(--curl);
+  transition:
+    width 360ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    height 360ms cubic-bezier(0.3, 1.3, 0.5, 1);
+  animation: peelHint 1.4s ease-in-out 1.6s 1;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.peel:hover,
+.peel:focus-visible {
+  --curl: 96px;
+}
+
+.peel:focus-visible {
+  outline: none;
+}
+
+.peelUnder,
+.peelFlap {
+  position: absolute;
+  inset: 0;
+}
+
+.peelUnder {
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  background:
+    linear-gradient(135deg, rgb(0 0 0 / 0.22) 50%, rgb(0 0 0 / 0) 74%),
+    var(--bg-color, #f8f9fa);
+}
+
+.peelFlap {
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  background: linear-gradient(135deg, #fdfcf8 0%, #f4f0e7 30%, #ddd7cb 47%, #c9c3b6 50%);
+}
+
+/* A keyboard user sees the corner lift, with a sky edge on the flap. */
+.peel:focus-visible .peelFlap {
+  background:
+    linear-gradient(135deg, transparent 48.4%, var(--sky) 48.4% 50%, transparent 50%),
+    linear-gradient(135deg, #fdfcf8 0%, #f4f0e7 30%, #ddd7cb 47%, #c9c3b6 50%);
+}
+
+/* "minimal", in his hand along the crease, written on the flap: the back of
+   the lifted paper (Rahul, 25 November 2026: on the flip, not below it, as
+   the cursor covered it there). The flap clips it to the paper. The flap is
+   paper in both site themes, so the word is always ink; the patch under it
+   takes the minimal site's tokens. */
+.peelWord {
+  position: absolute;
+  top: 33%;
+  left: 33%;
+  translate: -50% -50%;
+  rotate: -45deg;
+  color: var(--ink);
+  font-family: var(--f-hand), cursive;
+  font-size: 15px;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.peel:hover .peelWord,
+.peel:focus-visible .peelWord {
+  opacity: 1;
+  transition-delay: 120ms;
+}
+
+/* Phones: a smaller corner, clear of the ruler's end on a 320px screen. */
+@media (max-width: 389px) {
+  .peel {
+    --curl: 44px;
+    --hint: 58px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peel {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Once, a moment after the page settles: the corner lifts and lies back. */
+@keyframes peelHint {
+  0%,
+  100% {
+    width: var(--curl);
+    height: var(--curl);
+  }
+
+  40% {
+    width: var(--hint);
+    height: var(--hint);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dockStop[data-on] {
+    transition: none;
+  }
+}
+
+/* ----------------------------------------------------------- Clippy */
+
+/* Clippy, who opens Ask (Clippy.tsx): in
+   the bottom-left corner on a computer, just above the ruler's left end on
+   a phone. */
+/* Only one Clippy shows (Clippy.tsx moves it): the corner one while the
+   Contact mat is away, the large one while it is here. */
+.clippy[data-away] {
+  visibility: hidden;
+}
+
+.clippyTalk:not([data-here]) {
+  visibility: hidden;
+}
+
+.clippy {
+  position: fixed;
+  /* Bottom left since 25 November 2026 (Rahul); the Ask panel still opens
+     on the right, and he looks toward it. */
+  left: 24px;
+  bottom: 18px;
+  z-index: 61;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+  /* Its flight (Clippy.tsx) sets its transform every frame; the site's
+     120ms press transition on buttons would smooth each step, so the clip
+     lagged behind its path and slid in from the corner at the start. */
+  transition: none;
+}
+
+.clippyFace {
+  display: block;
+  width: 64px;
+  height: 64px;
+}
+
+.clippyName {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 767px) {
+  .clippy {
+    left: 12px;
+    bottom: 66px;
+  }
+
+  .clippyFace {
+    width: 52px;
+    height: 52px;
+  }
+}
+
+/* A phone: a shorter ruler, the numbers and the hole left off, so the
+   sections and the switch fit across the screen. */
+@media (max-width: 767px) {
+  .dock {
+    bottom: 12px;
+    padding: 0 4px;
+    font-size: 10px;
+    letter-spacing: 0.05em;
+  }
+
+  .dockSteel {
+    -webkit-mask: none;
+    mask: none;
+  }
+
+  .dockNum,
+  .dockHole {
+    display: none;
+  }
+
+  .dockLink {
+    padding: 18px 6px 9px;
+  }
+}
+
+/* Phone sizes for the keycaps, after their own rules so they win. */
+@media (max-width: 767px) {
+  .keys {
+    gap: 12px;
+  }
+
+  .key {
+    width: 76px;
+    height: 76px;
+  }
+}
+
+/* ------------------------------------------------------------- Intro */
+
+/* The hero's intro (Rahul, 24 November 2026): the desk, then the mat drops
+   from the top, the objects drop onto it, and his Product designer cursor
+   writes "Hey there! I am.." in his own hand, then drags out the selection
+   box and types his name; then the rest comes in. The switch in page.tsx marks <html data-intro> before
+   the first paint; HeroIntro (CanvasParts.tsx) adds each stage's mark as
+   it plays, and data-intro-out while the rest fades in. Without data-intro
+   (a later visit, reduced motion, a skip) the hero is simply there. */
+
+/* The mat waits above the screen, and drops with a small bounce. */
+:global(html)[data-intro] .matOne {
+  translate: 0 -110vh;
+}
+
+:global(html)[data-intro][data-intro-mat] .matOne {
+  translate: 0 0;
+  /* Timings from the storyboard (INTRO in CanvasParts.tsx). */
+  animation: introMatDrop var(--intro-mat-fall, 820ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes introMatDrop {
+  0% {
+    translate: 0 -110vh;
+  }
+
+  62% {
+    translate: 0 12px;
+  }
+
+  82% {
+    translate: 0 -4px;
+  }
+
+  100% {
+    translate: 0 0;
+  }
+}
+
+/* The objects drop onto it, one after another (--o, MatPrint.tsx). */
+:global(html)[data-intro] .egg[data-object] {
+  opacity: 0;
+}
+
+:global(html)[data-intro][data-intro-objects] .egg[data-object] {
+  opacity: 1;
+  animation: introDrop var(--intro-object-fall, 560ms) cubic-bezier(0.3, 1.3, 0.5, 1) both;
+  animation-delay: calc(var(--o, 0) * var(--intro-object-gap, 110ms));
+}
+
+@keyframes introDrop {
+  from {
+    opacity: 0;
+    translate: 0 -48px;
+    scale: 1.2;
+  }
+
+  45% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+/* "Hey there! I am.." is written first, in his hand: hidden by a clip with
+   no width yet, which HeroIntro widens behind the pen. The clip's box
+   reaches past the line, so the handwriting's tops and tails show whole. */
+:global(html)[data-intro] .hello {
+  clip-path: polygon(-5% -40%, -5% -40%, -5% 140%, -5% 140%);
+}
+
+/* The box is empty until the cursor drags it out: no border, no handles,
+   no name yet. */
+:global(html)[data-intro] .nameBox {
+  border-color: transparent;
+}
+
+:global(html)[data-intro] .nameBox > .handle {
+  scale: 0;
+}
+
+/* The name is typed into the box: its letters wait hidden, and HeroIntro
+   shows them one by one, with a caret where the next one goes. Once the
+   intro has played, the letters' rise on load stays off. */
+:global(html)[data-intro] .name .letter {
+  opacity: 0;
+}
+
+:global(html)[data-intro-played] .name .letter {
+  animation: none;
+}
+
+.caret {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--sky);
+  pointer-events: none;
+}
+
+:global(html)[data-intro][data-intro-typing] .caret {
+  display: block;
+  animation: caretBlink 1s steps(1, end) infinite;
+}
+
+@keyframes caretBlink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* The rectangle being dragged out, from the box's top-left corner. */
+.marquee {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  display: none;
+  border: 1.5px solid var(--sky);
+  background: rgb(54 197 240 / 0.08);
+  pointer-events: none;
+}
+
+:global(html)[data-intro][data-intro-drawing] .marquee {
+  display: block;
+}
+
+/* Let go: the box takes its border, and its handles pop on. */
+:global(html)[data-intro][data-intro-box] .nameBox {
+  border-color: var(--sky);
+}
+
+:global(html)[data-intro][data-intro-box] .nameBox > .handle {
+  scale: calc(1 / var(--name-scale, 1));
+  transition: scale 280ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+/* The intro's cursor: placed by HeroIntro, from the hero's top-left. */
+.introCursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+
+:global(html)[data-intro] .introCursor {
+  display: block;
+}
+
+/* Everything else waits, then comes in in turn. */
+:global(html)[data-intro] :is(.status, .headline, .cta, .wanderB) {
+  opacity: 0;
+  translate: 0 14px;
+}
+
+/* The real Product designer cursor waits, hidden, exactly where the
+   intro's cursor hands over to it. */
+:global(html)[data-intro] .wanderA {
+  opacity: 0;
+}
+
+:global(html)[data-intro] :is(.dock, .clippy, .peel) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The corner's one-time lift waits for the intro, so a visitor sees it. */
+:global(html)[data-intro] .peel {
+  animation: none;
+}
+
+:global(html)[data-intro-out] :is(.status, .headline, .cta, .wanderB, .dock, .clippy) {
+  transition:
+    opacity var(--intro-rest-in, 520ms) ease-out,
+    translate var(--intro-rest-in, 520ms) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:global(html)[data-intro-out] .headline {
+  transition-delay: 110ms;
+}
+
+:global(html)[data-intro-out] .cta {
+  transition-delay: 220ms;
+}
+
+:global(html)[data-intro-out] .wanderB {
+  transition-delay: 340ms;
+}
+
+:global(html)[data-intro-out] :is(.dock, .clippy) {
+  transition-delay: 420ms;
+}
+
+/* The corner fades in with the ruler and keeps its own lift on hover. */
+:global(html)[data-intro-out] .peel {
+  transition:
+    opacity var(--intro-rest-in, 520ms) ease-out 420ms,
+    width 360ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    height 360ms cubic-bezier(0.3, 1.3, 0.5, 1);
+}

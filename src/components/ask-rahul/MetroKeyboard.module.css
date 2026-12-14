@@ -1,0 +1,94 @@
+/* Ask Rahul's own keyboard on phones (MetroKeyboard.tsx). Full width under
+   the question field: it cancels the form's side and bottom padding, and
+   keeps the safe area below its ✕ ✓ row. Square keys, as Metro drew them. */
+
+.keyboard {
+  display: grid;
+  gap: 8px;
+  margin: 10px -12px calc(-1 * max(0.75rem, env(safe-area-inset-bottom)));
+  padding: 10px 4px max(4px, env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--text-primary) 9%, var(--surface-color));
+}
+
+.row {
+  display: flex;
+  gap: 4px;
+}
+
+.inset {
+  padding: 0 14px;
+}
+
+.key {
+  flex: 1;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface-color);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-weight: 300;
+  font-size: 17px;
+  line-height: 1;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.key:active,
+.key[aria-pressed="true"] {
+  background: var(--text-primary);
+  color: var(--bg-color);
+}
+
+.key:disabled {
+  opacity: 0.5;
+}
+
+.wide {
+  flex: 1.5;
+  font-size: 13px;
+}
+
+.space {
+  flex: 4;
+  font-size: 14px;
+}
+
+/* Cancel and send, below the keys: rings grouped in the centre. */
+.bar {
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+  padding: 6px 0 4px;
+}
+
+.ring {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-primary);
+  touch-action: manipulation;
+}
+
+.ring:disabled {
+  opacity: 0.35;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .keyboard {
+    animation: rise 220ms cubic-bezier(0.1, 0.9, 0.2, 1);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}

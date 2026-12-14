@@ -1,0 +1,65 @@
+/*
+ * Progressive blur pinned to a viewport edge. One backdrop-filter at a single
+ * radius reads as a hard frosted band; stacking layers whose blur doubles while
+ * each mask covers a shorter stretch nearer the edge makes the blur deepen
+ * smoothly toward the edge instead. Four layers is where the steps stop being
+ * visible on a Retina screen; each one is another full-width backdrop pass, so
+ * more costs frames on iPad for no visible gain.
+ *
+ * The tint underneath is what makes it read in every theme: blur alone over a
+ * dark card on a light page is still a dark smear. Fading to --bg-color lets
+ * the content dissolve into whichever paper the theme has.
+ */
+.edge {
+  position: fixed;
+  inset-inline: 0;
+  z-index: 40; /* above the cards (max 10), below the pills */
+  height: var(--edge-size, 72px);
+  pointer-events: none;
+}
+
+.top {
+  top: 0;
+  --edge-dir: to top;
+}
+
+.bottom {
+  bottom: 0;
+  --edge-dir: to bottom;
+}
+
+.layer,
+.tint {
+  position: absolute;
+  inset: 0;
+}
+
+/* Each layer is opaque from its own start line to the edge, fading in over the
+   25% before it, so the four overlap into one ramp. */
+.layer {
+  -webkit-mask-image: linear-gradient(var(--edge-dir), transparent var(--from), #000 var(--to));
+  mask-image: linear-gradient(var(--edge-dir), transparent var(--from), #000 var(--to));
+}
+
+.layer:nth-child(1) { --from: 0%;  --to: 25%;  backdrop-filter: blur(1px); -webkit-backdrop-filter: blur(1px); }
+.layer:nth-child(2) { --from: 25%; --to: 50%;  backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+.layer:nth-child(3) { --from: 50%; --to: 75%;  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.layer:nth-child(4) { --from: 75%; --to: 100%; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+
+.tint {
+  background: linear-gradient(
+    var(--edge-dir),
+    transparent,
+    color-mix(in srgb, var(--bg-color) 85%, transparent)
+  );
+  transition: background 0.3s ease; /* follows the body's theme cross-fade */
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .layer {
+    display: none;
+  }
+  .tint {
+    background: linear-gradient(var(--edge-dir), transparent, var(--bg-color));
+  }
+}

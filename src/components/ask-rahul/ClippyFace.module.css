@@ -1,0 +1,257 @@
+/* The paperclip's look and moods (ClippyFace.tsx). Its own colours in any
+   theme: a steel wire clip on a yellow legal pad (steel since 24 November
+   2026, like the ruler and the folders' paperclips; it was lavender).
+   Calm motion, no glow. */
+
+.face {
+  --clip-ink: #111212;
+  --clip-pad: #f3e9a3;
+  --clip-rule: #8fb8c4;
+  --clip-margin: #e2a08c;
+  overflow: visible;
+}
+
+.paper {
+  fill: url(#clippy-paper);
+  stroke: #d3c06c;
+  stroke-width: 0.45;
+  stroke-linejoin: round;
+}
+
+/* The pad's gummed top. */
+.binding {
+  fill: #c79c55;
+}
+
+.rules,
+.margin {
+  fill: none;
+  stroke-width: 0.45;
+}
+
+.rules {
+  stroke: var(--clip-rule);
+}
+
+.margin {
+  stroke: var(--clip-margin);
+}
+
+.body {
+  transform-box: view-box;
+  /* His foot on the pad, where he sways and leans from. */
+  transform-origin: 32px 50px;
+}
+
+/* A soft contact shadow where his foot meets the paper. */
+.shadow {
+  fill: rgb(60 50 20 / 0.36);
+}
+
+.wire path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wireEdge {
+  stroke: #525b65;
+  stroke-width: 3.1;
+}
+
+.wireCore {
+  stroke: url(#clippy-wire);
+  stroke-width: 2;
+}
+
+/* The light along the wire, from the upper left. */
+.wireShine {
+  stroke: #fff;
+  stroke-width: 0.5;
+  opacity: 0.8;
+}
+
+.brows path {
+  fill: var(--clip-ink);
+}
+
+.brows {
+  transition: transform 220ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.white {
+  fill: url(#clippy-eye);
+  stroke: #7f8494;
+  stroke-width: 0.5;
+}
+
+.eyesOpen {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+/* The pupils follow the pointer when the caller sets --look-x and --look-y. */
+.pupils {
+  fill: var(--clip-ink);
+  transform: translate(calc(var(--look-x, 0) * 0.8px), calc(var(--look-y, 0) * 0.9px));
+  transition: transform 140ms ease-out;
+}
+
+.glint {
+  fill: #fff;
+}
+
+/* Happy and asleep, the eyes keep their whites, and lids, in the steel's
+   grey, cover part of them: the lower lids rise in a smile, the upper ones
+   come down in sleep. */
+.lid {
+  fill: #c3c9d1;
+}
+
+/* A smile's lower lids are near white, so the eye reads as smiling, not
+   covered. */
+.eyesHappy .lid {
+  fill: #eceef2;
+}
+
+.lash {
+  fill: none;
+  stroke: var(--clip-ink);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.dots {
+  fill: var(--clip-pad);
+  stroke: var(--clip-ink);
+  stroke-width: 0.6;
+}
+
+.zz {
+  fill: var(--clip-pad);
+  font-family: var(--f-sans, ui-monospace), ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 7px;
+}
+
+/* What each mood shows. Rest is the default. */
+.eyesHappy,
+.eyesShut,
+.dots,
+.zz {
+  display: none;
+}
+
+.face[data-mood="happy"] .eyesOpen,
+.face[data-mood="sleep"] .eyesOpen {
+  display: none;
+}
+
+.face[data-mood="happy"] .eyesHappy,
+.face[data-mood="sleep"] .eyesShut,
+.face[data-mood="think"] .dots,
+.face[data-mood="sleep"] .zz {
+  display: inline;
+}
+
+/* Eyebrows carry the feeling: up for thinking, higher for happy. */
+.face[data-mood="think"] .brows {
+  transform: translateY(-1.4px);
+}
+
+.face[data-mood="happy"] .brows {
+  transform: translateY(-2.6px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Rest: a slow sway from the foot, and a blink every few seconds. */
+  .face[data-mood="rest"] .body {
+    animation: clipSway 4.6s ease-in-out infinite alternate;
+  }
+
+  .face[data-mood="rest"] .eyesOpen,
+  .face[data-mood="listen"] .eyesOpen {
+    animation: clipBlink 5.2s infinite;
+  }
+
+  /* `both`: a dot waiting on its delay stays hidden, not shown early. */
+  .face[data-mood="think"] .dots circle {
+    animation: clipDot 1.4s steps(1, end) infinite both;
+  }
+
+  .face[data-mood="think"] .dots circle:nth-child(2) {
+    animation-delay: 0.35s;
+  }
+
+  .face[data-mood="think"] .dots circle:nth-child(3) {
+    animation-delay: 0.7s;
+  }
+
+  /* Happy: one small hop. */
+  .face[data-mood="happy"] .body {
+    animation: clipHop 520ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  }
+
+  /* Sleep: the clip leans on its pad, and the z's drift up. */
+  .face[data-mood="sleep"] .body {
+    transform: rotate(-7deg);
+    transition: transform 700ms ease-out;
+  }
+
+  .face[data-mood="sleep"] .zz text {
+    animation: clipZ 3.2s ease-in-out infinite;
+  }
+
+  .face[data-mood="sleep"] .zz text:nth-child(2) {
+    animation-delay: 1.6s;
+  }
+}
+
+@keyframes clipSway {
+  from {
+    transform: rotate(-2deg);
+  }
+
+  to {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes clipBlink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes clipDot {
+  0% {
+    visibility: hidden;
+  }
+
+  25% {
+    visibility: visible;
+  }
+}
+
+@keyframes clipHop {
+  40% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes clipZ {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-2px);
+  }
+}

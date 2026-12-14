@@ -1,0 +1,209 @@
+/* Product heading and details remain anchored while the selection changes. */
+.showcase { margin-top: 32px; }
+.heading { font-size: clamp(.875rem, 3.8vw, 1.125rem); font-weight: 650; letter-spacing: -.018em; }
+.panel { display: flex; flex-direction: column; min-width: 0; }
+.foot { display: flex; align-items: center; justify-content: flex-start; gap: 16px; width: 100%; margin-bottom: 16px; }
+.header { flex: none; text-align: left; margin: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; flex: none; margin: 0; }
+.tab { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 4px; border-radius: 13px; cursor: pointer; transition: color 160ms ease, background-color 160ms ease; }
+.tab[aria-selected="true"] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-primary); }
+.tab:focus-visible, .link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.projectIcon { display: block; width: 36px; height: 36px; border-radius: 10px; overflow: hidden; background: var(--surface-color); opacity: .6; transition: opacity 160ms ease, scale 240ms cubic-bezier(.22, 1, .36, 1); }
+.projectIcon img, .iconTile { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The picked icon steps in from its ring: 90%, up from 80%, which read as
+   too small inside it (Rahul, 19 November 2026). About 4px of air is left
+   between the icon and the ring. */
+.tab[aria-selected="true"] .projectIcon { opacity: 1; scale: .9; }
+@media (hover: hover) { .tab:hover .projectIcon { opacity: 1; } }
+.copy { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 12px 24px; padding: 16px 0; }
+.copyBlock { grid-area: 1 / 1 / 3 / 3; display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid; gap: inherit; justify-items: start; align-items: center; text-align: left; opacity: 1; filter: blur(0); transform: scale(1); transform-origin: center; transition: opacity 250ms ease, filter 250ms ease, transform 250ms cubic-bezier(.22, 1, .36, 1); }
+.copyBlock:not([data-shown]) { opacity: 0; filter: blur(4px); transform: scale(.97); pointer-events: none; transition-duration: 150ms; }
+/* The name, then the logos of what it runs on, on one line where they fit
+   (19 November 2026). */
+.productHeading { grid-column: 1; grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; min-width: 0; }
+.title { font-size: clamp(1.5rem, 2.6vw, 2rem); font-weight: 600; letter-spacing: -.022em; line-height: 1.15; }
+/* Where it stands, after what it is: quieter, with the proof in bold in the
+   main ink, as the intro sets "4-person" and "6 years". */
+.status { color: var(--text-secondary); }
+.status strong { color: var(--text-primary); font-weight: 600; white-space: nowrap; }
+/* A product's logo before its name in what it is (Rahul, 21 November 2026):
+   a one-colour mark in the text colour, so it turns in Dark (AgentUX: Mobbin
+   and Linear), or an app icon with an app icon's corners (Trade Lab: Binance,
+   Wealthsimple and Clash of Clans). The icon's hairline is an edge, not a
+   ring: it keeps the light Wealthsimple tile on the Light page, and the dark
+   Binance tile on the Dark one. */
+.named { white-space: nowrap; }
+.inlineMark { display: inline-block; margin-right: 0.3em; vertical-align: -3px; color: var(--text-primary); }
+/* Logos standing in for words (YamDrive: Apple and Android for "iPhone"):
+   no corners or edge, a small gap between them, and the sentence's own
+   spaces either side. */
+.onlyMark { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; color: var(--text-primary); }
+.onlyMark + .onlyMark { margin-left: 3px; }
+.inlineIcon { display: inline-block; width: 16px; height: 16px; margin-right: 0.3em; vertical-align: -3px; border-radius: 4px; outline: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent); outline-offset: -1px; }
+/* Under both columns, the link's too, so the paragraph has the panel's width
+   and stays on one line where it can (Rahul, 19 November 2026: at 767px it
+   wrapped beside the link). */
+.productDetails { grid-column: 1 / 3; grid-row: 2; display: flex; flex-direction: column; align-self: start; gap: 8px; min-width: 0; }
+/* 84ch, up from 58, since it now carries the standing as well: AgentUX's
+   line and its proof fit on one line on a desktop. Balanced, so where it
+   wraps its two lines are even (Rahul, 19 November 2026). */
+.description { max-width: 84ch; color: var(--text-primary); font-size: 14px; line-height: 1.55; text-wrap: balance; }
+/* The logos run as a line of text rather than a flex row, each an inline
+   box, so that where the row wraps, `text-wrap: balance` splits it evenly as
+   it does a sentence (Rahul, 19 November 2026). A flex row would fill its
+   first line and leave one logo on the second. Each item's right margin is
+   the gap between them; the vertical margin is the gap between lines. */
+.builtWith { display: block; padding: 0; margin: 0; list-style: none; text-wrap: balance; }
+.builtWith li { display: inline-flex; align-items: center; gap: 7px; margin: 4px 16px 4px 0; vertical-align: middle; white-space: nowrap; color: var(--text-secondary); font-size: 13px; line-height: 1.6; }
+.builtWith li:last-child { margin-right: 0; }
+.link { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; background: var(--text-primary); color: var(--bg-color); border-radius: 999px; font-size: 14px; font-weight: 600; }
+.logoMark { flex: none; width: var(--w, 16px); height: var(--h, 16px); background-color: var(--text-primary); mask-image: var(--logo); mask-repeat: no-repeat; mask-position: center; mask-size: contain; }
+.logoImage { flex: none; width: var(--w, 16px); height: var(--h, 16px); object-fit: contain; }
+.mobileLabel { display: none; }
+.logoNote { opacity: .6; font-size: 12px; }
+
+/* Separate previews: no perspective, overlap, or masks hiding the UI. */
+.screenRail { container-type: inline-size; --stage-height: 480px; --stage-padding: 20px; }
+/* Match the /for rails: viewport-wide scrolling, first preview on the text column. */
+.screenTrack { position: relative; display: flex; gap: 20px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: calc((100vw - 100cqw) / 2); scrollbar-width: none; margin-inline: calc(50% - 50vw); padding: 16px calc((100vw - 100cqw) / 2) 12px; }
+.screenTrack:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.screenTrack::-webkit-scrollbar { display: none; }
+.screenTrack > .screenFigure { flex: 0 0 calc((100cqw - 20px) / 2); scroll-snap-align: start; }
+.screenFigure { min-width: 0; margin: 0; }
+/* The shown product has no screen for this card (ProjectScreens). */
+.screenTrack > .screenFigure[data-empty] { display: none; }
+/* A landscape screen's card: its device at the stage's full height, plus the
+   stage padding, capped at the column (ProjectScreens sets --slot-ratio).
+   It eases to its new width when the product on show changes, on the same
+   beat as the screens' crossfade. */
+@media (min-width: 600px) {
+  .screenTrack > .screenFigure { transition: flex-basis 350ms cubic-bezier(.22, 1, .36, 1); }
+  .screenTrack > .screenFigure[data-landscape] { flex-basis: min(100cqw, calc((var(--stage-height) - var(--stage-padding) * 2) * var(--slot-ratio) + var(--stage-padding) * 2)); }
+}
+.screenStage { display: grid; place-items: center; height: var(--stage-height); min-height: 0; padding: var(--stage-padding); }
+.screenFigure { display: flex; flex-direction: column; border-radius: 20px; background: var(--surface-color); }
+/* Every project shares these fixed slots; the surface never animates. */
+.screenContent { grid-area: 1 / 1; opacity: 1; filter: blur(0); transform: scale(1); transition: opacity 300ms ease, filter 350ms ease, transform 350ms cubic-bezier(.22, 1, .36, 1); }
+.screenContent:not([data-shown]) { opacity: 0; filter: blur(6px); transform: scale(.96); pointer-events: none; }
+
+.screenDevice { position: relative; width: 100%; max-width: calc((var(--stage-height) - var(--stage-padding) * 2) * var(--device-ratio)); flex: none; }
+.screenDevice[data-portrait] { width: min(100%, 220px); }
+.screenCapture { display: block; width: 100%; height: 100%; object-fit: contain; }
+.deviceScreen { position: absolute; overflow: hidden; background: #000; }
+.deviceScreen .screenCapture { object-fit: cover; }
+.deviceFrame { position: relative; display: block; width: 100%; height: 100%; pointer-events: none; }
+/* Work in progress (Rahul, 24 November 2026): the black and yellow barrier
+   you see on a road, not a signboard. Neither shows until you hover (his
+   ask): across the screen's caption row at the foot of its card, the
+   barrier slides in from the left in one straight, eased move and slides
+   back out; on the product's link, a striped ring
+   appears round the button. Both stripes then drift slowly, because a still
+   barrier looked flat to him. Flat colour, no glow or fade (calm motion).
+   Each stripe tile is a square whose diagonal holds exactly two stripe
+   periods, so moving it by one tile's width loops without a seam. On a
+   touch screen the barrier shows while the screen is pressed; the caption
+   says "in progress" in words either way. */
+.screenCaption:has(.barrier) { position: relative; overflow: hidden; border-radius: 0 0 20px 20px; }
+.barrier { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(-45deg, #f2c400 0 25%, #141414 25% 50%) 0 0 / 28px 28px; border-top: 2px solid #141414; pointer-events: none; transform: translateX(-101%); transition: transform 700ms cubic-bezier(.65, 0, .35, 1); }
+.barrierPlate { padding: 3px 10px; border: 2px solid #141414; background: #f2c400; color: #141414; font-size: 11px; font-weight: 800; letter-spacing: .08em; line-height: 1.2; text-transform: uppercase; white-space: nowrap; }
+.screenFigure:hover .barrier, .screenFigure:focus-within .barrier { transform: none; animation: barrier-drift 2.8s linear infinite; }
+@media (hover: none) { .screenFigure:active .barrier { transform: none; } }
+@keyframes barrier-drift { to { background-position: 28px 0; } }
+.link[data-in-progress] { border: 3px solid transparent; background: linear-gradient(var(--text-primary), var(--text-primary)) padding-box, linear-gradient(var(--text-primary), var(--text-primary)) border-box; }
+.link[data-in-progress]:hover, .link[data-in-progress]:focus-visible { background: linear-gradient(var(--text-primary), var(--text-primary)) padding-box, repeating-linear-gradient(-45deg, #f2c400 0 25%, #141414 25% 50%) 0 0 / 17px 17px border-box; animation: link-stripes 1.4s linear infinite; }
+@keyframes link-stripes { to { background-position: 0 0, 17px 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .barrier { transition: none; }
+  .screenFigure:hover .barrier, .screenFigure:focus-within .barrier, .link[data-in-progress]:hover, .link[data-in-progress]:focus-visible { animation: none; }
+}
+.screenCaption { display: grid; align-items: start; min-height: 48px; padding: 0 var(--stage-padding) 12px; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+.mobileActions, .autoplayControl { display: none; }
+
+/* The Easter egg (Rahul, 21 November 2026): a product with its own colour
+   (`accent`: Trade Lab's yellow, AgentUX's blue) fills its link with it on
+   hover, in the text colour picked for it (`--project-accent-ink`), and the
+   cards below catch it along their top edges, a reflection of the button
+   above them. The light comes from the button: each card's wash centres on
+   the point of its top edge nearest it (`--light-x`), and is strongest on
+   the nearest card, fainter on each one farther along (`--light`, both set
+   by lightCards in ProjectShowcase.tsx as the pointer comes in). The tint
+   sits on the card's surface, under the device, so the screens keep their
+   own colours. Pointer hover only, so a tap on a phone goes straight to the
+   page; slow, on the site's calm beat. */
+.screenFigure { position: relative; isolation: isolate; }
+.screenFigure::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(85% 45% at var(--light-x, 50%) 0%, color-mix(in srgb, var(--project-accent, transparent) 30%, transparent), transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--project-accent, transparent) 70%, transparent);
+  opacity: 0; transition: opacity 450ms ease;
+}
+/* On Dark's near-black cards the same mix turns olive, so it is lighter. */
+:global(html[data-theme="night"]) .screenFigure::before {
+  background: radial-gradient(85% 40% at var(--light-x, 50%) 0%, color-mix(in srgb, var(--project-accent, transparent) 17%, transparent), transparent);
+}
+@media (hover: hover) {
+  .link[data-accent] { transition: background-color 300ms ease, color 300ms ease; }
+  .link[data-accent]:hover { background: var(--project-accent); color: var(--project-accent-ink); }
+  .panel:has(.link[data-accent]:hover) .screenFigure::before { opacity: var(--light, 1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screenFigure::before, .link[data-accent] { transition: none; }
+}
+@media (max-width: 599px) {
+  .showcase { margin-top: 8px; }
+  .foot { gap: 8px; margin-bottom: 8px; }
+  .copy { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; gap: 12px; padding: 12px 0; }
+  .copyBlock { grid-area: 1 / 1 / 3 / 2; align-items: start; }
+  .productHeading { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .builtWith { white-space: nowrap; }
+  .desktopLabel { display: none; }
+  .mobileLabel { display: inline; }
+  .builtWith li { gap: 5px; margin-right: 8px; font-size: 11px; }
+  .copy .link { display: none; }
+  .mobileActions { display: grid; margin-top: 12px; }
+  .mobileLink { grid-area: 1 / 1; width: 100%; justify-content: center; opacity: 1; filter: blur(0); transform: scale(1); transition: opacity 250ms ease, filter 250ms ease, transform 250ms cubic-bezier(.22, 1, .36, 1); }
+  .mobileLink:not([data-shown]) { opacity: 0; filter: blur(4px); transform: scale(.97); pointer-events: none; }
+
+  .screenRail { --stage-height: 320px; --stage-padding: 12px; }
+  .screenTrack { gap: 12px; }
+  .screenTrack > .screenFigure { flex-basis: 86cqw; }
+  .screenFigure { border-radius: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .copyBlock, .tab, .projectIcon { transition: none; }
+  .screenTrack > .screenFigure { transition: none; }
+  .screenContent, .mobileLink { transition: none; }
+  .mobileLink, .mobileLink:not([data-shown]) { filter: none; transform: none; }
+  .screenContent, .screenContent:not([data-shown]) { filter: none; transform: none; }
+  .copyBlock, .copyBlock:not([data-shown]) { filter: none; transform: none; }
+}
+
+
+@media (max-width: 599px) and (prefers-reduced-motion: no-preference) {
+  /* One place, in the bottom row (Rahul, 18 November 2026): the 52px slot
+     (44px and an 8px gap) after Ask and WhatsApp, the three centred as one
+     group. The group is Ask, 8px, WhatsApp (7.5rem), 8px and this 44px
+     button, so its left edge is the group's right edge less 44px. It never
+     scrolls with the card or rests beside "Read about …", so it never moves
+     sideways; it only fades in and out where it is. */
+  .autoplayControl { position: fixed; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); left: calc(50% + (var(--ask-dock-width, 116px) + 7.5rem - 28px) / 2); z-index: 10001; display: grid; place-items: center; width: 44px; min-height: 44px; border: 1px solid var(--border-color); border-radius: 50%; background: var(--surface-color); color: var(--text-primary); box-shadow: 0 4px 16px rgb(0 0 0 / .12); font-size: 16px; cursor: pointer; }
+  .autoplayControl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+}
+
+@media (max-width: 599px) and (prefers-reduced-motion: no-preference) {
+  /* While the showcase is on screen (data-rotation-dock, set by
+     ProjectShowcase.tsx), globals.css moves Ask and WhatsApp left by the slot
+     and the button shows in it. Ask and WhatsApp glide in 160ms, so the
+     button fades and grows in on the same beat; leaving, it fades first and
+     then stops taking taps. Its press stays as every button's. */
+  :global(body:has([data-rotation-dock])) { --dock-pause-slot: 52px; }
+  .autoplayControl { opacity: 0; scale: .9; visibility: hidden; pointer-events: none; transition: opacity 160ms var(--ease-out), scale 160ms var(--ease-out), visibility 0s linear 160ms, transform 120ms var(--ease-out); }
+  [data-rotation-dock] .autoplayControl { opacity: 1; scale: 1; visibility: visible; pointer-events: auto; transition: opacity 160ms var(--ease-out), scale 160ms var(--ease-out), visibility 0s, transform 120ms var(--ease-out); }
+  :global(body[data-lightbox-open]) .autoplayControl,
+  :global(body:has([role="dialog"][aria-modal="true"]:not([aria-hidden="true"]):not([hidden]))) .autoplayControl { visibility: hidden; }
+}
+
+@media (max-width: 349px) {
+  .builtWith li { gap: 4px; margin-right: 6px; font-size: 10px; }
+  .builtWith .logoMark, .builtWith .logoImage { width: 14px; height: 14px; }
+}

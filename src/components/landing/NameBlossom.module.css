@@ -1,0 +1,86 @@
+/*
+ * The slot right of the name. Closed, it takes no room: zero wide, and a
+ * negative margin cancels the row's 8px gap, so the name sits exactly where
+ * it always has. Open, it is the tree's width, and the row, centred, moves
+ * the name left by half of it.
+ *
+ * The tree is 64 by 54 tree pixels, 2 screen pixels each (1.5 on a phone,
+ * where the name sits closer to the top). It stands on the slot's foot, the
+ * photo's bottom edge, and grows up past the top of the row.
+ */
+.slot {
+  --tree-scale: 2;
+
+  position: relative;
+  display: block;
+  flex: none;
+  width: 0;
+  height: 44px;
+  margin-left: -8px;
+  transition:
+    width 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-left 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 639px) {
+  .slot {
+    --tree-scale: 1.5;
+  }
+}
+
+.slot[data-up] {
+  width: calc(64px * var(--tree-scale) * 0.82);
+  margin-left: 0;
+}
+
+/* The tree's grid has 3 pixels of ground under its foot; the offset sets
+   the foot on the photo's bottom edge. */
+.tree {
+  position: absolute;
+  bottom: calc(-3px * var(--tree-scale));
+  left: calc(-64px * var(--tree-scale) * 0.09);
+  width: calc(64px * var(--tree-scale));
+  height: calc(54px * var(--tree-scale));
+  image-rendering: pixelated;
+  cursor: pointer;
+  touch-action: manipulation;
+  visibility: hidden;
+}
+
+.slot[data-up] .tree {
+  visibility: visible;
+}
+
+/* From md up the tree moves to the hero's right corner (Rahul, 19 November
+   2026): it stands left of the QR, its foot on the line the QR's bottom edge
+   sits on, and at 108px tall it matches the QR's height. Here it takes no
+   room, so nothing slides when it opens. The frame is the hero row
+   (`relative` in the landing page). 132px is the QR's 108px plus the row's
+   24px gap. The row's bottom edge is where the QR's foot sits: its `pb-1`
+   computes to 0 here (measured), so `bottom: 0` is that line; if the row
+   ever gains bottom padding, add it here too. Below md the column is too
+   narrow to hold the tree beside the intro's second line, so it stays right
+   of the name. */
+@media (min-width: 768px) {
+  .slot,
+  .slot[data-up] {
+    position: absolute;
+    right: 132px;
+    bottom: 0;
+    width: calc(64px * var(--tree-scale) * 0.82);
+    height: 0;
+    margin-left: 0;
+    transition: none;
+    pointer-events: none;
+  }
+
+  .slot[data-up] .tree {
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot {
+    transition: none;
+  }
+}

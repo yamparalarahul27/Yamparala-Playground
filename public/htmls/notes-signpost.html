@@ -1,0 +1,1053 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Notes signpost playground</title>
+<!--
+  Design playground for the /notes signpost, following the repo's HTML-first flow
+  (public/htmls prototype now, native port later, same as agentux-branching-map.html).
+
+  This is a vanilla three.js transcription of src/components/notes-signpost/SignpostScene.tsx:
+  same constants, same geometry, same material values, so what gets tuned here can be carried
+  back number for number. The right-hand panel exposes the dials worth arguing about; Copy
+  values puts the current numbers on the clipboard as JSON for the handoff.
+
+  Reads ?theme=light|dark on load, per the repo convention for files in this folder.
+  three is pinned to 0.185.1 to match package.json, so materials behave identically.
+-->
+<style>
+  :root {
+    --bg: #101010;
+    --panel: #171717;
+    --line: #2c2c2c;
+    --ink: #ececec;
+    --ink-dim: #9a9a9a;
+    --accent: #22d3ee;
+  }
+  [data-theme="light"] {
+    --bg: #f4f2ec;
+    --panel: #ffffff;
+    --line: #ddd8cd;
+    --ink: #171512;
+    --ink-dim: #6f695e;
+    --accent: #0891b2;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    display: flex;
+    background: var(--bg);
+    color: var(--ink);
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    overflow: hidden;
+  }
+  #stage { position: relative; flex: 1; min-width: 0; }
+  #stage canvas { display: block; }
+  #hint {
+    position: absolute;
+    left: 16px;
+    bottom: 12px;
+    color: var(--ink-dim);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+  #tag {
+    position: absolute;
+    display: none;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--ink);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 3;
+  }
+  #tag.copied { border-color: var(--accent); color: var(--accent); }
+  #fail {
+    display: none;
+    position: absolute;
+    inset: 0;
+    place-items: center;
+    text-align: center;
+    padding: 2rem;
+    color: var(--ink-dim);
+  }
+  #panel {
+    width: 280px;
+    flex: none;
+    height: 100%;
+    overflow-y: auto;
+    padding: 14px 16px 24px;
+    border-left: 1px solid var(--line);
+    background: var(--panel);
+  }
+  #panel h1 {
+    margin: 0 0 2px;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  #panel p.sub { margin: 0 0 14px; color: var(--ink-dim); font-size: 11px; }
+  .row { margin: 0 0 10px; }
+  .row label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 3px;
+    color: var(--ink-dim);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .row label output { color: var(--ink); }
+  .row input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .seg { display: flex; gap: 6px; }
+  .seg button {
+    flex: 1;
+    padding: 6px 0;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: none;
+    color: var(--ink-dim);
+    font: inherit;
+    cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] {
+    color: var(--ink);
+    border-color: var(--accent);
+  }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+  .actions { display: flex; gap: 8px; }
+  .actions button {
+    flex: 1;
+    padding: 8px 0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+  }
+  .actions button:hover { border-color: var(--accent); color: var(--accent); }
+  @media (max-width: 640px) {
+    body { flex-direction: column; }
+    #stage { flex: none; height: 58dvh; min-height: 280px; }
+    #panel { width: 100%; flex: 1; min-height: 0; border-left: 0; border-top: 1px solid var(--line); }
+    #hint { font-size: 9px; max-width: calc(100% - 32px); }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hint">drag to orbit · scroll to zoom · click a part to copy its name</div>
+  <div id="tag"></div>
+  <div id="fail"><div>WebGL is not available in this browser, so the scene cannot draw.<br />Open this file in a regular desktop browser.</div></div>
+</div>
+<aside id="panel">
+  <h1>Signpost playground</h1>
+  <p class="sub">The archived Notes index. Explore the signs, light and movement. Articles remain archived.</p>
+  <div class="row">
+    <label>theme</label>
+    <div class="seg" id="themeSeg">
+      <button type="button" data-theme-pick="dark">dark</button>
+      <button type="button" data-theme-pick="light">light</button>
+    </div>
+  </div>
+  <div class="row">
+    <label>pointer</label>
+    <div class="seg" id="pointerSeg">
+      <button type="button" data-pointer-pick="on" aria-pressed="true">on</button>
+      <button type="button" data-pointer-pick="off">off</button>
+    </div>
+  </div>
+  <hr />
+  <div id="dials"></div>
+  <div class="row">
+    <label>left curl</label>
+    <div class="seg" data-curl-side="curlFlipL">
+      <button type="button" data-flip="none">as is</button>
+      <button type="button" data-flip="x">x</button>
+      <button type="button" data-flip="y">y</button>
+      <button type="button" data-flip="xy" aria-pressed="true">xy</button>
+    </div>
+  </div>
+  <div class="row">
+    <label>right curl</label>
+    <div class="seg" data-curl-side="curlFlipR">
+      <button type="button" data-flip="none" aria-pressed="true">as is</button>
+      <button type="button" data-flip="x">x</button>
+      <button type="button" data-flip="y">y</button>
+      <button type="button" data-flip="xy">xy</button>
+    </div>
+  </div>
+  <hr />
+  <div class="actions">
+    <button type="button" id="reset">Reset</button>
+    <button type="button" id="copy">Copy values</button>
+  </div>
+</aside>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+/* ---------- constants transcribed from SignpostScene.tsx ---------- */
+
+const SIGN_STYLES = [
+  { kind: "arrow",   width: 3.08, height: 1.08, face: "#171613", ink: "#f2e7cf", accent: "#c78f32", titleSize: 0.18, titleWidth: 2.36 },
+  { kind: "disc",    width: 1.72, height: 1.72, face: "#9f4634", ink: "#f5ead3", accent: "#d9a24a", titleSize: 0.18, titleWidth: 1.18 },
+  { kind: "capsule", width: 2.72, height: 0.9,  face: "#d0a33a", ink: "#181713", accent: "#efe2c4", titleSize: 0.21, titleWidth: 2.1  },
+  { kind: "plaque",  width: 2.72, height: 1.08, face: "#d7ccb3", ink: "#181713", accent: "#8f4938", titleSize: 0.2,  titleWidth: 2.18 },
+  { kind: "diamond", width: 2.02, height: 1.78, face: "#356b63", ink: "#f3e8d2", accent: "#d2a23d", titleSize: 0.15, titleWidth: 1.12 },
+];
+
+const HARDWARE = "#151514";
+const HARDWARE_EDGE = "#3b3832";
+const FRAME = "#24231f";
+const CAMERA_TARGET = new THREE.Vector3(0, 0.78, 0);
+const LOWER_STEM_LENGTH = 2.32;
+
+/* The real rail, in order, so tuning happens against the boards that actually
+   ship. These are the four notes /notes shows: `publishedBlogPosts` in
+   src/lib/blog.ts, which is `published && !ndaProtected`. Shape per board is
+   positional, SIGN_STYLES[index % 5], so the order here matters as much as the
+   text: change it and every board downstream changes shape.
+ *
+ * NDA-gated notes are deliberately absent. This playground is served from
+ * public/, so anything listed here is world-readable, and gated titles must not
+ * appear. Only ever mirror publishedBlogPosts, never blogPosts.
+ *
+ * Entries past the fourth are filler, kept purely so the `signs` dial still
+ * reaches 7 for stress-testing spacing and fan angles. Anything at index 4 or
+ * beyond is not a real note. */
+const POSTS = [
+  { title: "Voice to Ticket",                            category: "Process",   readTime: "2 min read" },
+  { title: "Building the Safari Extension",              category: "Technical", readTime: "3 min read" },
+  /* Prints "Live Prototypes", the note's signLabel, not its full title. The full
+     title wrapped to three lines here and collided with the read time. */
+  { title: "Live Prototypes",                            category: "Process",   readTime: "3 min read" },
+  { title: "Indexing Product Knowledge",                 category: "Product",   readTime: "4 min read" },
+];
+
+const signStep = (total) => (total > 5 ? 0.72 : 0.82);
+const signTop = (total) => Math.max(1.4, ((total - 1) * (total > 5 ? 0.98 : 1.16)) / 2);
+
+/* ---------- dials ---------- */
+
+const DIAL_DEFS = [
+  /* Defaults to 4, the live count on /notes, so the playground opens showing
+     what the site shows. Still reaches 7 for testing spacing and fan angles,
+     using the filler entries in POSTS. */
+  ["count",        "signs",          1,    4,    1,     4],
+  ["lanternPower", "lantern power",  0,    1,    0.01,  1],
+  ["lanternLight", "lantern light",  0,    16,   0.1,   8],
+  ["keyLight",     "key light",      0,    3,    0.01,  1.45],
+  ["ambient",      "ambient",        0,    2,    0.01,  0.72],
+  ["envIntensity", "environment",    0,    3,    0.01,  1.49],
+  ["armReach",     "arm reach",      0.3,  1.4,  0.01,  0.47],
+  ["baseRound",    "base roundness", 0,    1,    0.01,  1],
+  ["curlSpiral",   "curl spiral",    0,    1,    0.01,  1],
+  ["haloSize",     "halo size",      0.2,  3.2,  0.01,  2.4],
+  ["haloStrength", "halo strength",  0,    0.6,  0.01,  0.49],
+  ["fan1",         "fan · sign 1",   -30,  30,   1,     -21],
+  ["fan2",         "fan · sign 2",   -30,  30,   1,     17],
+  ["fan3",         "fan · sign 3",   -30,  30,   1,     3],
+  ["fan4",         "fan · sign 4",   -30,  30,   1,     4],
+  ["fan5",         "fan · sign 5",   -30,  30,   1,     -13],
+  ["fan6",         "fan · sign 6",   -30,  30,   1,     11],
+  ["fan7",         "fan · sign 7",   -30,  30,   1,     9],
+  ["stepScale",    "spacing",        0.6,  1.6,  0.01,  1.09],
+  ["tilt",         "sign tilt",      0,    0.06, 0.001, 0.018],
+  ["sway",         "sway amount",    0,    0.05, 0.001, 0.019],
+  ["swaySpeed",    "sway speed",     0,    2,    0.01,  0.6],
+  ["fov",          "camera fov",     25,   60,   1,     39],
+  /* Board solidity. Neither existed before, because both were hardcoded per
+     shape in buildPanel exactly as they are in SignpostScene.tsx.
+
+     boardDepth is a multiplier, not an absolute, because each shape has its own
+     depth AND its own z-offsets holding the face against the backing plate. A
+     single absolute depth would flatten five deliberately different boards into
+     one. Scaling keeps their relationship and moves them together.
+
+     frameInset is the visible border ring, the +0.14 every board adds around its
+     face. Worth trying before reaching for thickness: a board can read as bulky
+     because of a wide ring rather than because of depth. */
+  ["boardDepth",   "board thickness", 0.3, 1.6,  0.01,  1],
+  ["frameInset",   "frame inset",    0.04, 0.24, 0.005, 0.14],
+];
+const STRUCTURAL = new Set([
+  "count", "armReach", "stepScale", "tilt", "baseRound", "curlSpiral",
+  "fan1", "fan2", "fan3", "fan4", "fan5", "fan6", "fan7",
+  // Both change geometry, so the scene has to rebuild rather than re-render.
+  "boardDepth", "frameInset",
+]);
+
+const params = {};
+const url = new URL(location.href);
+if (url.searchParams.get("controls") === "0") {
+  document.getElementById("panel").style.display = "none";
+  document.getElementById("hint").style.display = "none";
+  document.getElementById("stage").style.height = "100%";
+}
+const startTheme = url.searchParams.get("theme") === "light" ? "light" : "dark";
+let theme = startTheme;
+
+const dialsEl = document.getElementById("dials");
+for (const [key, label, min, max, step, def] of DIAL_DEFS) {
+  params[key] = def;
+  const row = document.createElement("div");
+  row.className = "row";
+  row.innerHTML = `<label for="dial-${key}">${label}<output>${def}</output></label>
+    <input id="dial-${key}" type="range" min="${min}" max="${max}" step="${step}" value="${def}" data-key="${key}" />`;
+  dialsEl.appendChild(row);
+}
+dialsEl.addEventListener("input", (e) => {
+  const key = e.target.dataset.key;
+  if (!key) return;
+  params[key] = Number(e.target.value);
+  e.target.closest(".row").querySelector("output").textContent = e.target.value;
+  if (STRUCTURAL.has(key)) rebuild();
+  else applyLive();
+});
+
+document.getElementById("reset").addEventListener("click", () => {
+  for (const [key, , , , , def] of DIAL_DEFS) {
+    params[key] = def;
+    const input = dialsEl.querySelector(`[data-key="${key}"]`);
+    input.value = def;
+    input.closest(".row").querySelector("output").textContent = def;
+  }
+  rebuild();
+  applyLive();
+});
+
+document.getElementById("copy").addEventListener("click", async (e) => {
+  const dump = JSON.stringify({ theme, ...params }, null, 2);
+  try {
+    await navigator.clipboard.writeText(dump);
+    e.target.textContent = "Copied";
+  } catch {
+    console.log(dump);
+    e.target.textContent = "In console";
+  }
+  setTimeout(() => (e.target.textContent = "Copy values"), 1400);
+});
+
+params.curlFlipL = "xy";
+params.curlFlipR = "none";
+for (const seg of document.querySelectorAll("[data-curl-side]")) {
+  seg.addEventListener("click", (e) => {
+    const flip = e.target.dataset.flip;
+    if (!flip) return;
+    params[seg.dataset.curlSide] = flip;
+    for (const b of seg.querySelectorAll("button")) {
+      b.setAttribute("aria-pressed", String(b.dataset.flip === flip));
+    }
+    rebuild();
+  });
+}
+
+const themeSeg = document.getElementById("themeSeg");
+function setTheme(next) {
+  theme = next;
+  document.documentElement.dataset.theme = next;
+  for (const b of themeSeg.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String(b.dataset.themePick === next));
+  }
+  applyLive();
+}
+themeSeg.addEventListener("click", (e) => {
+  const pick = e.target.dataset.themePick;
+  if (pick) setTheme(pick);
+});
+
+/* ---------- renderer ---------- */
+
+const stage = document.getElementById("stage");
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+} catch {
+  document.getElementById("fail").style.display = "grid";
+  throw new Error("no webgl");
+}
+renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(39, 1, 0.1, 100);
+camera.position.set(3.05, 0.78, 13.8);
+camera.lookAt(CAMERA_TARGET);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enablePan = false;
+controls.enableDamping = true;
+controls.dampingFactor = 0.09;
+controls.minDistance = 6.5;
+controls.maxDistance = 30;
+controls.minPolarAngle = Math.PI * 0.34;
+controls.maxPolarAngle = Math.PI * 0.61;
+controls.target.copy(CAMERA_TARGET);
+
+/* ---------- part picker ----------
+   The canvas is one opaque element to any DOM annotation tool, so the playground names its
+   own parts. Every mesh carries the name of the thing it is in the source; hovering shows
+   the full path, clicking copies "[signpost] <path>" for pasting into a change request.
+   Click is distinguished from an orbit drag by pointer travel, same trick the site's
+   carousels use. */
+const raycaster = new THREE.Raycaster();
+const pointerNdc = new THREE.Vector2();
+const tag = document.getElementById("tag");
+let pointerMode = true;
+let hovered = null;
+const savedMat = new Map();
+let pointerPx = { x: 0, y: 0 };
+let pickDirty = false;
+let downAt = null;
+
+function partPath(object) {
+  const names = [];
+  let node = object;
+  while (node && node !== root) {
+    if (node.name) names.unshift(node.name);
+    node = node.parent;
+  }
+  return names.join(" · ");
+}
+
+function clearHover() {
+  if (!hovered) return;
+  const saved = savedMat.get(hovered);
+  if (saved && hovered.material) {
+    if (saved.emissive !== undefined) {
+      hovered.material.emissive.setHex(saved.emissive);
+      hovered.material.emissiveIntensity = saved.emissiveIntensity;
+    } else if (saved.color !== undefined) {
+      hovered.material.color.setHex(saved.color);
+    }
+  }
+  savedMat.delete(hovered);
+  hovered = null;
+  tag.style.display = "none";
+  tag.classList.remove("copied");
+  renderer.domElement.style.cursor = "";
+}
+
+function setHover(meshObj) {
+  if (meshObj === hovered) return;
+  clearHover();
+  if (!meshObj) return;
+  hovered = meshObj;
+  const mat = meshObj.material;
+  const accent = theme === "dark" ? 0x22d3ee : 0x0891b2;
+  if (mat.emissive) {
+    savedMat.set(meshObj, { emissive: mat.emissive.getHex(), emissiveIntensity: mat.emissiveIntensity });
+    mat.emissive.setHex(accent);
+    mat.emissiveIntensity = 0.55;
+  } else if (mat.color) {
+    savedMat.set(meshObj, { color: mat.color.getHex() });
+    mat.color.setHex(accent);
+  }
+  renderer.domElement.style.cursor = "crosshair";
+}
+
+function placeTag(text) {
+  tag.textContent = text;
+  tag.style.display = "block";
+  const stageBox = stage.getBoundingClientRect();
+  let x = pointerPx.x + 14;
+  let y = pointerPx.y + 14;
+  const box = tag.getBoundingClientRect();
+  if (x + box.width > stageBox.width - 8) x = pointerPx.x - box.width - 10;
+  if (y + box.height > stageBox.height - 8) y = pointerPx.y - box.height - 10;
+  tag.style.left = `${x}px`;
+  tag.style.top = `${y}px`;
+}
+
+function pickUpdate() {
+  if (!pointerMode || !root || !pickDirty) return;
+  pickDirty = false;
+  raycaster.setFromCamera(pointerNdc, camera);
+  const hits = raycaster.intersectObject(root, true);
+  const hit = hits.find((h) => (h.object.isMesh || h.object.isSprite) && partPath(h.object));
+  if (!hit) { clearHover(); return; }
+  const keepCopied = hovered === hit.object && tag.classList.contains("copied");
+  setHover(hit.object);
+  if (!keepCopied) placeTag(partPath(hit.object));
+}
+
+renderer.domElement.addEventListener("pointermove", (e) => {
+  const box = renderer.domElement.getBoundingClientRect();
+  pointerPx = { x: e.clientX - box.left, y: e.clientY - box.top };
+  pointerNdc.set((pointerPx.x / box.width) * 2 - 1, -(pointerPx.y / box.height) * 2 + 1);
+  pickDirty = true;
+});
+renderer.domElement.addEventListener("pointerleave", clearHover);
+renderer.domElement.addEventListener("pointerdown", (e) => { downAt = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener("pointerup", async (e) => {
+  if (!pointerMode || !hovered || !downAt) return;
+  const travel = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
+  downAt = null;
+  if (travel > 6) return;
+  const ref = `[signpost] ${partPath(hovered)}`;
+  try {
+    await navigator.clipboard.writeText(ref);
+    tag.classList.add("copied");
+    placeTag(`copied: ${ref}`);
+  } catch {
+    console.log(ref);
+    tag.classList.add("copied");
+    placeTag("clipboard blocked, see console");
+  }
+});
+
+const pointerSeg = document.getElementById("pointerSeg");
+pointerSeg.addEventListener("click", (e) => {
+  const pick = e.target.dataset.pointerPick;
+  if (!pick) return;
+  pointerMode = pick === "on";
+  if (!pointerMode) clearHover();
+  for (const b of pointerSeg.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String(b.dataset.pointerPick === pick));
+  }
+});
+
+/* Environment: the four Lightformers from the scene, baked through PMREM. */
+{
+  const envScene = new THREE.Scene();
+  const formers = [
+    [2.4,  [0, 4, 4],  [8, 4], "#fff2d7"],
+    [1.3,  [-4, 1, 3], [3, 5], "#d79d52"],
+    [1.15, [4, 0, 3],  [3, 4], "#b8c7bb"],
+    [0.7,  [0, -4, 2], [7, 3], "#f2dfb9"],
+  ];
+  for (const [intensity, pos, size, color] of formers) {
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(size[0], size[1]),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(color).multiplyScalar(intensity),
+        side: THREE.DoubleSide,
+      }),
+    );
+    mesh.position.set(...pos);
+    mesh.lookAt(0, 0, 0);
+    envScene.add(mesh);
+  }
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(envScene, 0, 0.1, 100).texture;
+  pmrem.dispose();
+}
+
+const ambient = new THREE.AmbientLight(0xffffff, 0.72);
+scene.add(ambient);
+const key = new THREE.DirectionalLight("#fff0d4", 1.45);
+key.position.set(5, 8, 6);
+key.castShadow = true;
+key.shadow.mapSize.set(512, 512);
+scene.add(key);
+const fill = new THREE.DirectionalLight("#9fb9ae", 0.62);
+fill.position.set(-4, 2, 4);
+scene.add(fill);
+
+/* ---------- materials, matching the scene's values ---------- */
+
+const frameMat = () =>
+  new THREE.MeshStandardMaterial({ color: FRAME, metalness: 0.78, roughness: 0.42, envMapIntensity: 1.25 });
+const hardwareMat = (color = HARDWARE) =>
+  new THREE.MeshPhysicalMaterial({
+    color, metalness: 0.76, roughness: 0.4, clearcoat: 0.24, clearcoatRoughness: 0.5, envMapIntensity: 1.15,
+  });
+const faceMat = (color) =>
+  new THREE.MeshPhysicalMaterial({
+    color, metalness: 0.08, roughness: 0.62, clearcoat: 0.2, clearcoatRoughness: 0.58, envMapIntensity: 0.72,
+  });
+
+/* ---------- geometry helpers, transcribed ---------- */
+
+const EXTRUDE = { bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 2 };
+
+function arrowGeometry(width, height, side, depth) {
+  const tip = Math.min(0.42, width * 0.16);
+  const hw = width / 2, hh = height / 2;
+  const shape = new THREE.Shape();
+  if (side > 0) {
+    shape.moveTo(-hw, -hh); shape.lineTo(hw - tip, -hh); shape.lineTo(hw, 0);
+    shape.lineTo(hw - tip, hh); shape.lineTo(-hw, hh);
+  } else {
+    shape.moveTo(hw, -hh); shape.lineTo(-hw + tip, -hh); shape.lineTo(-hw, 0);
+    shape.lineTo(-hw + tip, hh); shape.lineTo(hw, hh);
+  }
+  shape.closePath();
+  return new THREE.ExtrudeGeometry(shape, { depth, ...EXTRUDE });
+}
+
+function diamondGeometry(width, height, depth) {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, height / 2); shape.lineTo(width / 2, 0);
+  shape.lineTo(0, -height / 2); shape.lineTo(-width / 2, 0);
+  shape.closePath();
+  return new THREE.ExtrudeGeometry(shape, { depth, ...EXTRUDE });
+}
+
+/* Stand-in for drei's RoundedBox: a rounded-rect shape extruded with a small bevel.
+   Centered on z like drei, so the scene's z positions transfer unchanged. */
+function roundedRectGeometry(width, height, radius, depth) {
+  const hw = width / 2, hh = height / 2;
+  const r = Math.min(radius, hw, hh);
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw + r, -hh);
+  shape.lineTo(hw - r, -hh);
+  shape.absarc(hw - r, -hh + r, r, -Math.PI / 2, 0);
+  shape.lineTo(hw, hh - r);
+  shape.absarc(hw - r, hh - r, r, 0, Math.PI / 2);
+  shape.lineTo(-hw + r, hh);
+  shape.absarc(-hw + r, hh - r, r, Math.PI / 2, Math.PI);
+  shape.lineTo(-hw, -hh + r);
+  shape.absarc(-hw + r, -hh + r, r, Math.PI, Math.PI * 1.5);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 3,
+  });
+  geo.translate(0, 0, -depth / 2);
+  return geo;
+}
+
+function mesh(geo, mat, pos = [0, 0, 0], rot = [0, 0, 0], castShadow = true, name = "") {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(...pos);
+  m.rotation.set(...rot);
+  m.castShadow = castShadow;
+  if (name) m.name = name;
+  return m;
+}
+
+/* ---------- board text, canvas textures in the real board font ---------- */
+
+const PX_PER_UNIT = 220;
+let fontReady = false;
+const boardFont = new FontFace("BoardSans", "url(/fonts/board-sans.ttf)");
+boardFont.load().then((f) => { document.fonts.add(f); fontReady = true; rebuild(); }).catch(() => { fontReady = true; rebuild(); });
+
+function labelTexture(post, style) {
+  const w = Math.ceil(style.width * PX_PER_UNIT);
+  const h = Math.ceil(style.height * PX_PER_UNIT);
+  const canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  const family = fontReady ? "BoardSans" : "sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = style.ink;
+
+  const toY = (worldY) => h / 2 - worldY * PX_PER_UNIT;
+
+  /* category: fontSize 0.075, letterSpacing 0.12em, y = height * 0.28, 82% opacity */
+  ctx.globalAlpha = 0.82;
+  ctx.font = `600 ${0.075 * PX_PER_UNIT}px ${family}`;
+  ctx.letterSpacing = `${0.12 * 0.075 * PX_PER_UNIT}px`;
+  ctx.fillText(post.category.toUpperCase(), w / 2, toY(style.height * 0.28));
+
+  /* title: style.titleSize, lineHeight 0.96, wrapped to titleWidth, y ~ 0.01 */
+  ctx.globalAlpha = 1;
+  ctx.letterSpacing = `${0.005 * style.titleSize * PX_PER_UNIT}px`;
+  ctx.font = `600 ${style.titleSize * PX_PER_UNIT}px ${family}`;
+  const maxPx = style.titleWidth * PX_PER_UNIT;
+  const words = post.title.split(" ");
+  const lines = [];
+  let line = "";
+  for (const word of words) {
+    const probe = line ? `${line} ${word}` : word;
+    if (ctx.measureText(probe).width > maxPx && line) { lines.push(line); line = word; }
+    else line = probe;
+  }
+  lines.push(line);
+  const lineH = style.titleSize * 0.96 * PX_PER_UNIT;
+  const startY = toY(0.01) - ((lines.length - 1) * lineH) / 2;
+  lines.forEach((l, i) => ctx.fillText(l, w / 2, startY + i * lineH));
+
+  /* read time: fontSize 0.07, letterSpacing 0.08em, y = -height * 0.34, 76% opacity */
+  ctx.globalAlpha = 0.76;
+  ctx.font = `500 ${0.07 * PX_PER_UNIT}px ${family}`;
+  ctx.letterSpacing = `${0.08 * 0.07 * PX_PER_UNIT}px`;
+  ctx.fillText(post.readTime.toUpperCase(), w / 2, toY(-style.height * 0.34));
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 4;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/* ---------- the signpost ---------- */
+
+function rivets(parent, width, height, color, z = 0.135) {
+  const ix = width / 2 - 0.13, iy = height / 2 - 0.13;
+  for (const [x, y] of [[-ix, iy], [ix, iy], [-ix, -iy], [ix, -iy]]) {
+    parent.add(mesh(
+      new THREE.SphereGeometry(0.035, 12, 12),
+      new THREE.MeshStandardMaterial({ color, metalness: 0.72, roughness: 0.38 }),
+      [x, y, z], [0, 0, 0], true, "rivet",
+    ));
+  }
+}
+
+function buildPanel(group, style, side) {
+  /* T scales every depth and every z-offset together. Scaling the depths alone
+     would leave the face hovering off its backing plate, or sunk inside it.
+     F is the border ring, replacing the literal 0.14 each board used. */
+  const T = params.boardDepth;
+  const F = params.frameInset;
+
+  if (style.kind === "arrow") {
+    group.add(mesh(arrowGeometry(style.width + F, style.height + F, side, 0.09 * T), frameMat(), [0, 0, -0.06 * T], [0, 0, 0], true, "frame"));
+    group.add(mesh(arrowGeometry(style.width, style.height, side, 0.055 * T), faceMat(style.face), [0, 0, 0.035 * T], [0, 0, 0], true, "face"));
+    rivets(group, style.width - 0.15, style.height, style.accent);
+  } else if (style.kind === "disc") {
+    const r = style.width / 2;
+    // The disc ring is a radius, not a box inset, so it tracks F by the same
+    // ratio it had to 0.14 rather than taking F directly.
+    const ring = F * (0.08 / 0.14);
+    group.add(mesh(new THREE.CylinderGeometry(r + ring, r + ring, 0.12 * T, 56), frameMat(), [0, 0, -0.04 * T], [Math.PI / 2, 0, 0], true, "frame"));
+    group.add(mesh(new THREE.CylinderGeometry(r, r, 0.06 * T, 56), faceMat(style.face), [0, 0, 0.045 * T], [Math.PI / 2, 0, 0], true, "face"));
+    group.add(mesh(
+      new THREE.TorusGeometry(r - 0.085, 0.022, 10, 56),
+      new THREE.MeshStandardMaterial({ color: style.accent, metalness: 0.35, roughness: 0.52 }),
+      [0, 0, 0.105 * T], [0, 0, 0], true, "accent ring",
+    ));
+  } else if (style.kind === "capsule") {
+    group.add(mesh(roundedRectGeometry(style.width + F, style.height + F, (style.height + F) * 0.48, 0.065 * T), frameMat(), [0, 0, -0.032 * T], [0, 0, 0], true, "frame"));
+    group.add(mesh(roundedRectGeometry(style.width, style.height, style.height * 0.46, 0.032 * T), faceMat(style.face), [0, 0, 0.024 * T], [0, 0, 0], true, "face"));
+    rivets(group, style.width - 0.12, style.height - 0.1, style.ink, 0.055);
+  } else if (style.kind === "plaque") {
+    group.add(mesh(roundedRectGeometry(style.width + F, style.height + F, 0.055, 0.11 * T), frameMat(), [0, 0, -0.05 * T], [0, 0, 0], true, "frame"));
+    group.add(mesh(roundedRectGeometry(style.width, style.height, 0.035, 0.055 * T), faceMat(style.face), [0, 0, 0.045 * T], [0, 0, 0], true, "face"));
+    group.add(mesh(
+      new THREE.BoxGeometry(0.055, style.height - 0.12, 0.025),
+      new THREE.MeshStandardMaterial({ color: style.accent, roughness: 0.55 }),
+      [-style.width / 2 + 0.075, 0, 0.12 * T], [0, 0, 0], true, "accent bar",
+    ));
+    rivets(group, style.width - 0.12, style.height - 0.1, FRAME);
+  } else {
+    group.add(mesh(diamondGeometry(style.width + F, style.height + F, 0.1 * T), frameMat(), [0, 0, -0.06 * T], [0, 0, 0], true, "frame"));
+    group.add(mesh(diamondGeometry(style.width, style.height, 0.055 * T), faceMat(style.face), [0, 0, 0.035 * T], [0, 0, 0], true, "face"));
+    const dot = () => new THREE.MeshStandardMaterial({ color: style.accent, metalness: 0.55, roughness: 0.45 });
+    group.add(mesh(new THREE.SphereGeometry(0.04, 12, 12), dot(), [0, style.height / 2 - 0.12, 0.13 * T], [0, 0, 0], true, "accent dot"));
+    group.add(mesh(new THREE.SphereGeometry(0.04, 12, 12), dot(), [0, -style.height / 2 + 0.12, 0.13 * T], [0, 0, 0], true, "accent dot"));
+  }
+}
+
+/* A wrought-iron curl is a volute: a spiral that tightens toward its own centre, not a
+   constant-radius arc. r(theta) = R * decay^(theta/sweep) is a true log spiral, and at
+   decay = 1 it degenerates to exactly the arc the scene shipped with, so the dial's zero
+   position IS the original shape, point for point. As the dial rises the sweep grows from
+   266 degrees toward 1.75 turns and the inner radius tightens to about a third, which is
+   what makes it read as scrollwork instead of a squashed ring. Both ends get a small cap
+   sphere, the rolled tip a real scroll has. */
+function curlGeometry(t, mirrorX = 1, mirrorY = 1) {
+  const sweep = Math.PI * (1.48 + 2.02 * t);
+  const decay = 1 - 0.68 * t;
+  const pts = [];
+  for (let i = 0; i <= 72; i++) {
+    const th = (i / 72) * sweep;
+    const r = 0.13 * Math.pow(decay, th / sweep);
+    pts.push(new THREE.Vector3(Math.cos(th) * r * mirrorX, Math.sin(th) * r * mirrorY, 0));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  return { tube: new THREE.TubeGeometry(curve, 96, 0.018, 8, false), root: pts[0], tip: pts[pts.length - 1] };
+}
+
+function lanternCurl(pos, rotation = 0, scale = 1, mirrorX = 1, mirrorY = 1) {
+  const g = new THREE.Group();
+  g.name = "iron curl";
+  const { tube, root, tip } = curlGeometry(params.curlSpiral, mirrorX, mirrorY);
+  const tubeMesh = new THREE.Mesh(tube, hardwareMat(HARDWARE_EDGE));
+  tubeMesh.castShadow = true;
+  const cap = (p, r) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 10), hardwareMat(HARDWARE_EDGE));
+    m.position.copy(p);
+    m.castShadow = true;
+    return m;
+  };
+  g.add(tubeMesh, cap(root, 0.019), cap(tip, 0.024));
+  g.position.set(...pos);
+  g.rotation.set(0, 0, rotation);
+  g.scale.setScalar(scale);
+  return g;
+}
+
+function haloTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const x = c.getContext("2d");
+  const grad = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, "rgba(255, 208, 120, 1)");
+  grad.addColorStop(0.25, "rgba(255, 190, 90, 0.5)");
+  grad.addColorStop(0.6, "rgba(255, 170, 60, 0.14)");
+  grad.addColorStop(1, "rgba(255, 160, 40, 0)");
+  x.fillStyle = grad;
+  x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const lantern = { glass: null, bulb: null, bulbMesh: null, halo: null, haloSprite: null, light: null };
+
+function buildLantern(y) {
+  const g = new THREE.Group();
+  g.name = "lantern";
+  g.position.y = y;
+  g.add(mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.16, 28), hardwareMat(), [0, 0.08, 0], [0, 0, 0], true, "foot collar"));
+  g.add(mesh(new THREE.CylinderGeometry(0.29, 0.13, 0.18, 4), hardwareMat("#201f1c"), [0, 0.22, 0], [0, 0, 0], true, "flared foot"));
+  g.add(mesh(new THREE.TorusGeometry(0.29, 0.035, 10, 36), hardwareMat(HARDWARE_EDGE), [0, 0.31, 0], [Math.PI / 2, 0, 0], true, "foot ring"));
+
+  lantern.glass = new THREE.MeshPhysicalMaterial({
+    color: "#b9b8aa", emissive: "#7c4a12", emissiveIntensity: 0.62, metalness: 0.02, roughness: 0.34,
+    transmission: 0.48, thickness: 0.08, ior: 1.3, transparent: true, opacity: 0.34,
+    depthWrite: false, side: THREE.DoubleSide,
+  });
+  g.add(mesh(new THREE.CylinderGeometry(0.34, 0.25, 0.86, 4, 1, true), lantern.glass, [0, 0.78, 0], [0, Math.PI / 4, 0], false, "glass panes"));
+
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + i * (Math.PI / 2);
+    g.add(mesh(
+      new THREE.CylinderGeometry(0.018, 0.023, 0.88, 10),
+      hardwareMat(i % 2 === 0 ? HARDWARE : HARDWARE_EDGE),
+      [Math.cos(a) * 0.285, 0.78, Math.sin(a) * 0.285],
+      [0, 0, 0], true, "corner rail",
+    ));
+  }
+
+  lantern.bulb = new THREE.MeshStandardMaterial({ color: "#b8aa8d", emissive: "#ffc55c", emissiveIntensity: 4.6, roughness: 0.36 });
+  lantern.bulbMesh = mesh(new THREE.SphereGeometry(0.105, 20, 20), lantern.bulb, [0, 0.73, 0], [0, 0, 0], false, "bulb");
+  g.add(lantern.bulbMesh);
+  g.add(mesh(new THREE.CylinderGeometry(0.026, 0.034, 0.28, 12), hardwareMat("#2b2924"), [0, 0.56, 0], [0, 0, 0], true, "bulb stem"));
+
+  /* Glow, not a ball. The old halo was a solid sphere with additive blending, which has a
+     hard silhouette: a crisp-edged orange sphere around the bulb instead of light falling
+     off into the dark. A sprite with a radial-gradient texture has no silhouette at all,
+     and it faces the camera from every orbit angle. */
+  lantern.halo = new THREE.SpriteMaterial({
+    map: haloTexture(), color: "#ffca69", transparent: true, opacity: 0.2,
+    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+  });
+  lantern.haloSprite = new THREE.Sprite(lantern.halo);
+  lantern.haloSprite.name = "halo glow";
+  lantern.haloSprite.position.set(0, 0.73, 0);
+  lantern.haloSprite.scale.setScalar(1.1);
+  g.add(lantern.haloSprite);
+
+  lantern.light = new THREE.PointLight("#ffc66b", 8, 5.2, 2);
+  lantern.light.position.set(0, 0.72, 0.08);
+  g.add(lantern.light);
+
+  g.add(mesh(new THREE.CylinderGeometry(0.32, 0.43, 0.14, 4), hardwareMat("#201f1c"), [0, 1.25, 0], [0, Math.PI / 4, 0], true, "cap"));
+  g.add(mesh(new THREE.ConeGeometry(0.37, 0.22, 4), hardwareMat(), [0, 1.38, 0], [0, Math.PI / 4, 0], true, "roof"));
+  g.add(mesh(new THREE.SphereGeometry(0.07, 14, 14), hardwareMat(HARDWARE_EDGE), [0, 1.53, 0], [0, 0, 0], true, "finial ball"));
+  g.add(mesh(new THREE.ConeGeometry(0.055, 0.22, 12), hardwareMat(), [0, 1.67, 0], [0, 0, 0], true, "finial spike"));
+  /* Per the reference lamp: no curls at the cap, and the foot pair curves UPWARD.
+     Rotation -PI/2 puts each spiral's outer mount at its lowest point, so the arc rises
+     from the foot and scrolls over the top; the mirrored winding makes the left one rise
+     outward to the left and the right one outward to the right. */
+  /* Flips are relative to the upward-curving pair as built. x swaps which side a curl
+     rises toward, y turns it to curve downward, xy does both. Applied in the vertex data
+     like the base mirror, so normals stay correct in every state. */
+  const fl = params.curlFlipL;
+  const fr = params.curlFlipR;
+  g.add(lanternCurl([-0.36, 0.28, 0.03], -Math.PI / 2, 1,
+    (fl.includes("x") ? 1 : -1), (fl.includes("y") ? -1 : 1)));
+  g.add(lanternCurl([0.36, 0.28, 0.03], -Math.PI / 2, 1,
+    (fr.includes("x") ? -1 : 1), (fr.includes("y") ? -1 : 1)));
+  return g;
+}
+
+function buildBase(y) {
+  const g = new THREE.Group();
+  g.name = "base";
+  g.position.y = y;
+  /* The scene ships these squashed: skirt scaled [1.25, 1, 0.78] and collar [1.08, 1, 0.84],
+     a 1.6:1 ellipse under a ring and cap that are true circles. The dial interpolates both
+     toward circular; at 1 the skirt keeps its widest radius so presence is not lost. */
+  const round = params.baseRound;
+  const lerp = (from, to) => from + (to - from) * round;
+  const a = mesh(new THREE.CylinderGeometry(0.72, 0.9, 0.18, 48), hardwareMat(), [0, 0.06, 0], [0, 0, 0], true, "skirt");
+  a.scale.set(lerp(1.25, 1.25), 1, lerp(0.78, 1.25));
+  const b = mesh(new THREE.CylinderGeometry(0.38, 0.62, 0.26, 40), hardwareMat("#23211e"), [0, 0.22, 0], [0, 0, 0], true, "collar");
+  b.scale.set(lerp(1.08, 1.08), 1, lerp(0.84, 1.08));
+  g.add(a, b);
+  g.add(mesh(new THREE.TorusGeometry(0.25, 0.055, 14, 36), hardwareMat(HARDWARE_EDGE), [0, 0.39, 0], [Math.PI / 2, 0, 0], true, "ring"));
+  g.add(mesh(new THREE.CylinderGeometry(0.13, 0.18, 0.2, 28), hardwareMat(), [0, 0.42, 0], [0, 0, 0], true, "cap"));
+  return g;
+}
+
+/* Contact shadow, faked with a radial gradient plane where drei composites one. */
+function buildContactShadow(y) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const ctx = c.getContext("2d");
+  const grad = ctx.createRadialGradient(128, 128, 8, 128, 128, 120);
+  grad.addColorStop(0, "rgba(0,0,0,0.85)");
+  grad.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(10, 10),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.58, depthWrite: false }),
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = y;
+  m.scale.set(1, 0.5, 1);
+  return m;
+}
+
+let root = null;
+let contactShadow = null;
+const signGroups = [];
+
+function rebuild() {
+  clearHover();
+  savedMat.clear();
+  if (root) { scene.remove(root); root = null; }
+  if (contactShadow) { scene.remove(contactShadow); contactShadow = null; }
+  signGroups.length = 0;
+
+  const posts = POSTS.slice(0, params.count);
+  const total = posts.length;
+  const step = signStep(total) * params.stepScale;
+  const top = signTop(total);
+  const bottom = top - (total - 1) * step;
+  const baseY = bottom - LOWER_STEM_LENGTH;
+  const poleTop = top + 0.94;
+  const poleBottom = baseY + 0.42;
+
+  root = new THREE.Group();
+  root.position.y = -0.08;
+
+  root.add(mesh(
+    new THREE.CylinderGeometry(0.075, 0.075, poleTop - poleBottom, 28),
+    hardwareMat(),
+    [0, (poleTop + poleBottom) / 2, 0],
+    [0, 0, 0], true, "pole",
+  ));
+  root.add(buildLantern(poleTop - 0.02));
+  root.add(buildBase(baseY));
+
+  posts.forEach((post, index) => {
+    const style = SIGN_STYLES[index % SIGN_STYLES.length];
+    const side = index % 2 === 0 ? 1 : -1;
+    const y = top - index * step;
+    const x = side * (params.armReach + style.width / 2);
+    const tilt = side * params.tilt;
+
+    const signName = `sign ${index + 1}/${total} (${style.kind}, "${post.title}")`;
+
+    /* Fan: every sign assembly (arm, hub, board) hangs from a pivot on the pole's own
+       axis, with its own dial. Negative swings a board toward the camera, positive away,
+       so the forward/backward mix is defined per sign rather than by a fixed pattern.
+       The pivot is the pole's centre, so the arm still meets the pole and the hub still
+       wraps it at any angle, which a plain z offset would have broken. */
+    const pivot = new THREE.Group();
+    pivot.rotation.y = THREE.MathUtils.degToRad(params[`fan${index + 1}`] ?? 0);
+
+    pivot.add(mesh(
+      new THREE.CylinderGeometry(0.035, 0.035, params.armReach, 16),
+      hardwareMat(HARDWARE_EDGE),
+      [side * (params.armReach / 2), y, -0.035],
+      [0, 0, Math.PI / 2], true, `${signName} · arm`,
+    ));
+    pivot.add(mesh(new THREE.TorusGeometry(0.105, 0.032, 12, 28), hardwareMat(style.accent), [0, y, -0.03], [Math.PI / 2, 0, 0], true, `${signName} · hub ring`));
+
+    const sign = new THREE.Group();
+    sign.name = signName;
+    sign.position.set(x, y, 0);
+    sign.rotation.set(0, side * -0.075, tilt);
+    sign.userData = { baseTilt: tilt, phase: index * 1.7 };
+    buildPanel(sign, style, side);
+
+    const textShift = style.kind === "arrow" ? side * -0.09 : 0;
+    const label = new THREE.Mesh(
+      new THREE.PlaneGeometry(style.width, style.height),
+      new THREE.MeshBasicMaterial({ map: labelTexture(post, style), transparent: true, toneMapped: false }),
+    );
+    // Scales with board thickness, or a thinner face leaves the text floating
+    // in front of it at low values and buried inside it at high ones.
+    label.position.set(textShift, 0, 0.146 * params.boardDepth);
+    label.name = "label text";
+    sign.add(label);
+
+    signGroups.push(sign);
+    pivot.add(sign);
+    root.add(pivot);
+  });
+
+  contactShadow = buildContactShadow(baseY - 0.12 - 0.08);
+  scene.add(contactShadow, root);
+  applyLive();
+}
+
+function applyLive() {
+  const dark = theme === "dark";
+  const power = params.lanternPower * (dark ? 1 : 0);
+  ambient.intensity = params.ambient + (dark ? 0 : 0.12);
+  key.intensity = params.keyLight + (dark ? 0 : 0.25);
+  scene.environmentIntensity = params.envIntensity;
+  camera.fov = params.fov;
+  camera.updateProjectionMatrix();
+  if (contactShadow) contactShadow.material.opacity = dark ? 0.58 : 0.36;
+  if (lantern.bulb) {
+    lantern.bulb.emissiveIntensity = 4.6 * power;
+    lantern.glass.emissiveIntensity = 0.62 * power;
+    lantern.glass.opacity = 0.22 + 0.12 * power;
+    lantern.halo.opacity = params.haloStrength * power;
+    lantern.haloSprite.scale.setScalar(params.haloSize);
+    lantern.light.intensity = params.lanternLight * power;
+    lantern.bulbMesh.scale.setScalar(0.9 + 0.1 * power);
+  }
+}
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+
+const clock = new THREE.Clock();
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function tick() {
+  const t = clock.getElapsedTime();
+  if (params.sway > 0 && !reduceMotion.matches) {
+    for (const g of signGroups) {
+      g.rotation.z = g.userData.baseTilt + Math.sin(t * params.swaySpeed + g.userData.phase) * params.sway;
+    }
+  }
+  pickUpdate();
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+setTheme(startTheme);
+rebuild();
+resize();
+tick();
+</script>
+</body>
+</html>

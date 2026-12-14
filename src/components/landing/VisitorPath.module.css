@@ -1,0 +1,825 @@
+/**
+ * The visitor-path modal.
+ * See src/lib/visitor-path.ts for what the choice changes.
+ */
+
+/* ── The modal ───────────────────────────────────────────────────────────── */
+
+/**
+ * A native <dialog> opened with showModal(), so the browser gives it the top
+ * layer (above Settings and the Ask bar), makes the page behind it
+ * inert, and sends Escape to it as a cancel. The element itself is a clear
+ * full-screen box; the frost and the panel are its children.
+ */
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  /* `clip`, not `hidden` or `auto`: a clipped box is not a scroll container,
+     so nothing can scroll it. iOS Safari scrolled it to show the focused panel
+     while the halves were still sliding in, and it stayed scrolled. */
+  overflow: clip;
+  /* `--shade` is the colour over the top of the scene, behind the question,
+     and of a half before its picture loads. `--foot` is the shade at the foot
+     of each half, behind the role, and `--foot-text` the words on it. On Dark
+     all three are the page's own colours. Light first had the page's cool
+     white at the foot too, which laid a pale veil over the warm wood and
+     looked weak beside Dark (Rahul, 2 November 2026). So on Light the top is
+     the cream of the scene's wall, and the foot goes the way Dark does: the
+     wood deepens to a dark brown under cream words, so both themes end on the
+     same rich foot. */
+  --shade: var(--bg-color);
+  --foot: var(--bg-color);
+  --foot-text: var(--text-primary);
+  /* The hover veil's shade (see `.optionShot::before`). The day scene is
+     bright, so Light takes a deeper one for the same effect (Rahul asked for
+     it darker there). */
+  --veil: rgb(22 13 7 / 0.2);
+}
+
+:global(html:not([data-theme="night"]):not([data-theme="dark"])) .dialog {
+  --shade: #f3e8d7;
+  --foot: #24150c;
+  --foot-text: #fbf2e6;
+  --veil: rgb(22 13 7 / 0.34);
+}
+
+.dialog[open] {
+  display: flex;
+  align-items: stretch;
+}
+
+/* The frost is a child and not ::backdrop. Older browsers do not let
+   ::backdrop read the theme's custom properties, and this one needs
+   --bg-color in both themes. */
+.dialog::backdrop {
+  background: transparent;
+}
+
+/**
+ * The glass. It shows through the seam between the halves and while they
+ * slide in. Opacity animates on this element, never on the dialog: opacity
+ * below 1 on an ancestor makes it a backdrop root, and the blur would then see
+ * only the empty dialog and vanish for the whole fade.
+ */
+.frost {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg-color) 42%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+  animation: frost-in 420ms var(--ease-out) both;
+}
+
+.dialog[data-closing] .frost {
+  animation: frost-out 440ms var(--ease-in-out) forwards;
+}
+
+/**
+ * Two halves side by side, one role each, the whole half the button.
+ *
+ * A full-screen choice reads as an app's first screen, where a card of two
+ * list rows read as a web form. Each half is an illustration of that visitor
+ * at work (VisitorPathModal.tsx says why they are drawn from behind), full
+ * bleed from the top of the screen to the bottom and from the edge to a
+ * blurred middle, so the choice is between two scenes rather than two labels.
+ * The question lies over the plain wall at the top and never takes a click
+ * from the halves.
+ *
+ * The base sizes are a phone's: a half is about 187px wide on a 375px phone,
+ * so it holds a role name over two lines, a short hint and nothing else. From
+ * 640px up the halves are wide enough for larger type on one line (the block
+ * after this one). Until 2 November 2026 screens from 640px up had a centered
+ * card instead; Rahul asked for the split at every size.
+ */
+.panel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  /* Clear, so the frost shows through the seam and while the halves slide
+     in. The parts enter one by one below; the layer itself only fades out. */
+  background: transparent;
+  overflow: hidden;
+}
+
+.panel:focus {
+  /* The panel takes focus on open so Tab starts at the first option. A ring
+     round the whole screen is noise; the options have their own. */
+  outline: none;
+}
+
+/* The exit dissolves into the page rather than just fading: a little larger,
+   blurring, clearing. It runs after the chosen half has filled the screen. */
+.dialog[data-closing] .panel {
+  animation: scene-out 440ms var(--ease-in-out) forwards;
+}
+
+/* Over the top of both images, where each illustration is plain wall: cream
+   by day, navy by night, so the theme's text colour reads on it as it is. The
+   shade of the page colour is only light, for the window frame and the
+   picture on the wall. */
+.header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  align-items: center;
+  padding: max(24px, calc(env(safe-area-inset-top) + 12px)) 24px 72px;
+  text-align: center;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--shade) 55%, transparent) 0%,
+    color-mix(in srgb, var(--shade) 30%, transparent) 55%,
+    transparent
+  );
+  pointer-events: none;
+  animation: split-header-in 420ms var(--ease-out) 320ms backwards;
+}
+
+.header h2 {
+  font-size: 22px;
+}
+
+.header p {
+  max-width: 300px;
+}
+
+.options {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  transition:
+    grid-template-columns 620ms var(--ease-smooth),
+    grid-template-rows 620ms var(--ease-smooth);
+  /* So the wide scene can size itself to the whole screen from inside one
+     half (100cqw, in the wide block below). */
+  container-type: inline-size;
+}
+
+/**
+ * The middle. The two illustrations are one room cut in two, so the cut is
+ * blurred rather than drawn as a line: the halves blend into one scene (Rahul
+ * asked for this, 2 November 2026), and the soft band still shows where one
+ * choice ends and the other starts. A blur of what is behind it, masked to
+ * fade out at both edges, so it has no hard side of its own. It fades in
+ * once the halves have met, and out when a choice starts to move the middle.
+ */
+.options::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 50%;
+  z-index: 1;
+  width: clamp(48px, 10vw, 160px);
+  translate: -50% 0;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 35%, #000 65%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 35%, #000 65%, transparent);
+  pointer-events: none;
+  transition: opacity 200ms var(--ease-smooth);
+  animation: seam-in 420ms var(--ease-out) 560ms backwards;
+}
+
+.options[data-chosen]::after {
+  opacity: 0;
+}
+
+/**
+ * A pick. The chosen half grows to fill the screen while the scene in it
+ * zooms gently in toward that person; the other half blurs away as it folds;
+ * and the words on both halves fade, so for a moment there is only the
+ * chosen scene. Then the layer dissolves (`scene-out`). Rahul liked the fold
+ * but asked for more care in it (2 November 2026): before, the other half
+ * dropped out in 200ms and the layer only faded.
+ */
+.options[data-chosen="hiring"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0fr);
+}
+
+.options[data-chosen="designer"] {
+  grid-template-columns: minmax(0, 0fr) minmax(0, 1fr);
+}
+
+.options[data-chosen] {
+  pointer-events: none;
+}
+
+.options[data-chosen="hiring"] .option[data-path="designer"],
+.options[data-chosen="designer"] .option[data-path="hiring"] {
+  opacity: 0;
+  filter: blur(10px);
+}
+
+.options[data-chosen] .optionIcon,
+.options[data-chosen] .optionText {
+  opacity: 0;
+  translate: 0 6px;
+  filter: blur(4px);
+  transition:
+    opacity 320ms var(--ease-smooth),
+    translate 320ms var(--ease-smooth),
+    filter 320ms var(--ease-smooth);
+}
+
+.option {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 16px calc(28px + env(safe-area-inset-bottom));
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: var(--shade);
+  color: var(--foot-text);
+  text-align: center;
+  /* The site's buttons keep the arrow; a half is the whole choice, so it
+     says so. With a mouse the finger below replaces it. */
+  cursor: pointer;
+  transition:
+    opacity 420ms var(--ease-smooth),
+    filter 420ms var(--ease-smooth);
+}
+
+/* Inside the half: it meets the screen edge, where an outer ring is cut. */
+.option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+/* The opening, from the centre. The scene opens up out of a small rounded
+   window in the middle of the screen and comes into focus as it settles,
+   from a little larger, blurred and clear, to still; then the question and
+   the roles rise in; and Shaina's signature writes itself in last. Until 2
+   November 2026 the halves slid in from the two edges like doors, which
+   Rahul did not like: it split the one picture before it was ever whole. */
+.options {
+  animation: scene-in 1000ms var(--ease-out) 40ms backwards;
+}
+
+.optionIcon,
+.optionText {
+  animation: rise-in 560ms var(--ease-out) 560ms backwards;
+}
+
+/**
+ * Shaina's signature (VisitorPathModal.tsx), small in the top-left corner,
+ * on the wall above the scene. Centred at the foot it read as the whole site's
+ * signature; small in a corner it credits the illustration and nothing more
+ * (Rahul, 2 November 2026: first bottom centre, then bottom right, then here).
+ * The mark is the image's alpha, filled with the page's text colour, so it
+ * reads on the cream wall by day and the navy wall by night. It writes itself
+ * in from left to right, the order her hand made it. It is a button: her card,
+ * with her face, drops below it. Gone with the words on a pick.
+ */
+.credit {
+  position: absolute;
+  top: calc(20px + env(safe-area-inset-top));
+  left: 22px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  transition: opacity 320ms var(--ease-smooth);
+}
+
+.options[data-chosen] ~ .credit {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.signature {
+  width: 84px;
+  aspect-ratio: 2012 / 438;
+  border-radius: 6px;
+  background: var(--text-primary);
+  opacity: 0.6;
+  -webkit-mask: var(--signature) center / contain no-repeat;
+  mask: var(--signature) center / contain no-repeat;
+  cursor: pointer;
+  transition: opacity 200ms var(--ease-smooth);
+  animation: sign-in 1300ms var(--ease-in-out) 1100ms backwards;
+}
+
+/* The global press scale would squash the mark; the card is the response. */
+.signature:active {
+  transform: none;
+}
+
+.credit[data-open] .signature,
+.signature:hover {
+  opacity: 1;
+}
+
+.signature:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+
+/* Her photo on top, her name and role under it, all centred. It drops from
+   the corner, its left edge on the signature's, so it stays on screen. */
+.creditCard {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: -8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 32px));
+  padding: 14px 18px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  corner-shape: squircle;
+  background: color-mix(in srgb, var(--surface-color) 90%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 18px 50px -20px rgb(0 0 0 / 0.45);
+  color: var(--text-primary);
+  text-align: center;
+  opacity: 0;
+  translate: 0 -8px;
+  scale: 0.96;
+  transform-origin: top left;
+  filter: blur(4px);
+  pointer-events: none;
+  transition:
+    opacity 260ms var(--ease-smooth),
+    translate 260ms var(--ease-smooth),
+    scale 260ms var(--ease-smooth),
+    filter 260ms var(--ease-smooth);
+}
+
+.credit[data-open] .creditCard,
+.credit:has(.signature:focus-visible) .creditCard {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  filter: none;
+  pointer-events: auto;
+}
+
+.creditPhoto {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  object-fit: cover;
+}
+
+/* Press: the image under the thumb leans in and the other half dims, so the
+   visitor sees which way they are about to go. The global button press
+   scales the whole button, which pulls a full-bleed half off the screen
+   edge, so it is switched off here. */
+.option:active {
+  transform: none;
+}
+
+.option:active .optionShot img {
+  scale: 1.04;
+}
+
+.options:has(.option:active) .option:not(:active) {
+  opacity: 0.45;
+}
+
+.optionShot {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.optionShot picture {
+  display: contents;
+}
+
+.optionShot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--shot-position, 50% 50%);
+  transition:
+    opacity 460ms var(--ease-smooth),
+    scale 460ms var(--ease-smooth);
+}
+
+/* The foot shade under the words, about as tall as they are (a fifth of the
+   half), so the desk above it keeps its colour. The image stays clear above
+   it. */
+.optionShot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--foot) 92%, transparent) 0%,
+    color-mix(in srgb, var(--foot) 78%, transparent) 20%,
+    color-mix(in srgb, var(--foot) 36%, transparent) 34%,
+    transparent 48%
+  );
+}
+
+/* The zoom into the chosen person. It eases in over the whole fold, from a
+   point on that person (`--pick-origin`, set per half for the wide scene),
+   and goes past the hover's lean, so it reads as going in, not as hover. */
+.options[data-chosen] .option .optionShot img {
+  opacity: 1;
+  scale: 1.07;
+  transform-origin: var(--pick-origin, 50% 50%);
+  transition:
+    opacity 460ms var(--ease-smooth),
+    scale 900ms var(--ease-smooth);
+}
+
+/**
+ * The hover veil: a soft blur and a warm shade over the half that is not
+ * hovered. It is nothing at the middle of the screen and builds to full a
+ * little past the middle of that half, so the scene goes gently out of focus
+ * away from the pointer instead of splitting into a bright side and a dark one
+ * along a hard line (Rahul, 2 November 2026; the first version dimmed the
+ * whole other image). Kept light on his ask, a hint of focus rather than a
+ * dim. It sits under the foot shade and the words, which stay readable.
+ */
+.optionShot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--veil);
+  -webkit-backdrop-filter: blur(4px) saturate(0.86);
+  backdrop-filter: blur(4px) saturate(0.86);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 640ms var(--ease-smooth);
+}
+
+.option[data-path="hiring"] .optionShot::before {
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 60%);
+  mask-image: linear-gradient(to left, transparent, #000 60%);
+}
+
+.option[data-path="designer"] .optionShot::before {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 60%);
+  mask-image: linear-gradient(to right, transparent, #000 60%);
+}
+
+/* With a mouse, hover gives the cue a press gives on a phone: the other half
+   goes soft behind the veil above. The whole scene leans in, both halves
+   together: with one half alone, the scene broke along the middle where a
+   zoomed side met a still one (Rahul, 2 November 2026). Both copies of the
+   scene scale from the screen's middle, so they stay joined. The lean is
+   barely there, 1.2%, and slow: at 3% it read as a jump. */
+@media (hover: hover) and (pointer: fine) {
+  .options:has(.option:hover) .optionShot img {
+    scale: 1.012;
+    transition-duration: 900ms;
+  }
+
+  .options:has(.option:hover) .option:not(:hover) .optionShot::before {
+    opacity: 1;
+  }
+}
+
+/* The hand-drawn role mark (src/components/HandDrawnIcons.tsx). No tile behind it: the
+   blob is its own ground. It sits on the dark foot in both themes, so its line
+   takes the light foot text and the sage is the deep one, which the light line
+   reads clearly on. */
+.optionIcon {
+  --mark-blob: #55704f;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  color: var(--foot-text);
+  overflow: visible;
+}
+
+/* Centred in the half. A fixed width: as the chosen half grows, its words
+   move with its middle instead of reflowing onto one line halfway through.
+   Half the screen, less the half's own 16px sides. */
+.optionText {
+  width: calc(50vw - 32px);
+  align-items: center;
+  gap: 4px;
+}
+
+/* One word a line, so both names take two lines and the halves match:
+   "Hiring manager" fits on one at this size and "Creative designer" does
+   not. */
+.optionLabel {
+  width: min-content;
+  font-size: 20px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+/* Two lines held for the hint too, so the icons and names of both halves
+   sit on one line even if one hint wraps shorter. */
+.optionHint {
+  min-height: calc(2 * 1.35em);
+  font-size: 13px;
+  line-height: 1.35;
+  text-wrap: balance;
+  /* Over the class's own `--text-secondary`, which is a grey made for the
+     page and does not read on the dark foot of the Light theme. */
+  color: color-mix(in srgb, var(--foot-text) 72%, transparent);
+}
+
+/**
+ * Landscape screens: the wide scene (VisitorPathModal.tsx, SCENE). The
+ * <picture> swaps it in by the same query. Each half's copy is as wide as the
+ * whole screen and pinned to that half's outer edge, so the two halves show
+ * the two sides of one picture and meet in its middle with no cut, which is
+ * why the blurred middle goes. A chosen half grows over the rest of the same
+ * picture. A lean on hover scales from the image's centre, which is the
+ * middle of the screen, so the two sides stay joined along it.
+ *
+ * It applies per theme, to whichever theme has a scene (SCENE in the modal):
+ * a theme without one keeps its portrait pair and the blurred middle.
+ */
+@media (min-width: 640px) and (orientation: landscape) {
+  .optionShot picture[data-wide] img {
+    position: absolute;
+    top: 0;
+    width: 100cqw;
+    max-width: none;
+    height: 100%;
+    object-position: 50% 50%;
+  }
+
+  .option[data-path="hiring"] .optionShot picture[data-wide] img {
+    left: 0;
+    /* The hiring person sits about a fifth of the way in. */
+    --pick-origin: 20% 55%;
+  }
+
+  .option[data-path="designer"] .optionShot picture[data-wide] img {
+    right: 0;
+    --pick-origin: 80% 55%;
+  }
+
+  .options:has(picture[data-wide])::after {
+    display: none;
+  }
+}
+
+/* Tablets and up: each half is at least 320px wide, so the names fit on one
+   line at a larger size, and the words get more room from the edges. */
+@media (min-width: 640px) {
+  .header {
+    padding: 40px 32px 140px;
+  }
+
+  .header h2 {
+    font-size: 34px;
+    letter-spacing: -0.03em;
+  }
+
+  .header p {
+    max-width: 440px;
+    font-size: 15px;
+  }
+
+  .option {
+    gap: 16px;
+    padding: 40px 48px 56px;
+  }
+
+  /* The same fixed width as on a phone, less the wider 48px sides, and no
+     wider than a comfortable line. */
+  .optionText {
+    width: min(calc(50vw - 96px), 440px);
+    gap: 6px;
+  }
+
+  .optionLabel {
+    width: auto;
+    font-size: 34px;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  .optionHint {
+    min-height: 0;
+    font-size: 15px;
+  }
+
+  .optionIcon {
+    width: 72px;
+    height: 72px;
+  }
+}
+
+/**
+ * Phones: the halves stacked, hiring on top and design below, each a band as
+ * wide as the screen. Side by side, a half was a 187px sliver of a picture
+ * (Rahul asked for a better phone layout, 2 November 2026). Stacked, a half is
+ * about the shape of one side of the wide scene, so each shows its side of it
+ * nearly whole: hiring the left of the picture, design the right. The question
+ * gets its own band above them instead of lying over the picture, where it
+ * would cross the window. A chosen half grows down or up to fill the screen.
+ * Without a scene for the theme, the portrait pair fills the bands instead.
+ */
+@media (max-width: 639.98px) {
+  /* Its top leaves room for Shaina's signature above the question. */
+  .header {
+    position: relative;
+    inset: auto;
+    padding: max(40px, calc(env(safe-area-inset-top) + 34px)) 24px 16px;
+    background: var(--shade);
+  }
+
+  .options {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .options[data-chosen="hiring"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 0fr);
+  }
+
+  .options[data-chosen="designer"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 0fr) minmax(0, 1fr);
+  }
+
+  /* The blurred middle, turned to lie across the screen between the bands. */
+  .options::after {
+    inset: 50% 0 auto;
+    width: auto;
+    height: 40px;
+    translate: 0 -50%;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 65%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 65%, transparent);
+  }
+
+  .option {
+    padding-bottom: 20px;
+  }
+
+  .option[data-path="designer"] {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+
+  /* Shaina's signature in the band's top-left corner, with the question
+     moved down a little so the two never meet. */
+  .credit {
+    top: calc(12px + env(safe-area-inset-top));
+    left: 16px;
+  }
+
+  .signature {
+    width: 72px;
+  }
+
+  .option[data-path="hiring"] .optionShot picture[data-wide] img {
+    object-position: 0% 50%;
+  }
+
+  .option[data-path="designer"] .optionShot picture[data-wide] img {
+    object-position: 100% 50%;
+  }
+
+  /* A band is the screen's width, so the words get one line each. */
+  .optionText {
+    width: calc(100vw - 32px);
+  }
+
+  .optionLabel {
+    width: auto;
+  }
+
+  .optionHint {
+    min-height: 0;
+  }
+}
+
+/* The wide scene's window starts about 11% down, so on a landscape screen the
+   question sits tight to the top, on the wall above it, down to a screen
+   720px tall. After the 640px block, which it overrides. */
+@media (min-width: 640px) and (orientation: landscape) {
+  .header {
+    padding-top: max(14px, 2.2vh);
+  }
+
+  .header h2 {
+    font-size: 30px;
+  }
+
+  .header p {
+    font-size: 14px;
+  }
+}
+
+@keyframes frost-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes frost-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes split-header-in {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+
+@keyframes scene-in {
+  from {
+    opacity: 0;
+    scale: 1.06;
+    filter: blur(14px);
+    clip-path: inset(38% 36% round 999px);
+  }
+  to {
+    clip-path: inset(0 round 0);
+  }
+}
+
+@keyframes sign-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+    filter: blur(4px);
+  }
+}
+
+@keyframes scene-out {
+  to {
+    opacity: 0;
+    scale: 1.03;
+    filter: blur(12px);
+  }
+}
+
+@keyframes seam-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frost,
+  .header,
+  .options,
+  .optionIcon,
+  .optionText,
+  .signature,
+  .options::after,
+  .dialog[data-closing] .frost,
+  .dialog[data-closing] .panel {
+    animation: none;
+  }
+
+  .options,
+  .optionShot img {
+    transition: none;
+  }
+}
+
+/* ── The finger, the mouse pointer on this screen ────────────────────────── */
+
+/**
+ * FingerCursor.tsx, whose own styles are in FingerCursor.module.css. The
+ * system pointer goes once the finger has taken over; the finger is a fixed
+ * child of the dialog, above everything in it, and never takes a click.
+ */
+.dialog[data-finger],
+.dialog[data-finger] * {
+  cursor: none;
+}

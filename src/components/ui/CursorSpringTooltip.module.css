@@ -1,0 +1,75 @@
+/**
+ * The single tooltip box. Styles follow docs/patterns/cursor-spring-tooltip.md,
+ * with the repo's theme tokens in place of the doc's fallback literals.
+ *
+ * `overflow: hidden` on the box plus `white-space: nowrap` on the inner span is
+ * what makes the morph work: the new label is clipped while the box grows to
+ * meet it, rather than reflowing inside a box that is still the old size.
+ */
+.box {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 50;
+  overflow: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+  /* Kills the inline strut, and it is load-bearing. The box inherits body's
+     1.6 line-height, so it lays out a 25.6px line box, and the inline-block
+     label sits on that baseline with descender space under it. The box's own
+     height is measured from the label alone, so the label ends up pushed down
+     inside a box too short to hold the line, and `overflow: hidden` crops the
+     difference. At 0 the line box collapses to the label and the two match. */
+  line-height: 0;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-color);
+  background: var(--surface-color);
+  color: var(--text-primary);
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 0.1),
+    0 4px 6px -4px rgb(0 0 0 / 0.1);
+  will-change: transform;
+}
+
+.box[data-visible="false"] {
+  opacity: 0;
+}
+
+.box[data-visible="true"] {
+  opacity: 1;
+}
+
+.inner {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 0.3rem 0.6rem;
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.3;
+
+  /* The text's own entrance, replayed on every content swap by the `key`. */
+  opacity: 0;
+  transform: translateY(8px);
+  filter: blur(2px);
+  animation: cstEnter 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Ends on `none`, not translateY(0)/blur(0). Those are still a transform and a
+   filter, and with `forwards` they persist, making this element a containing
+   block for any fixed-position descendant. */
+@keyframes cstEnter {
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inner {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}

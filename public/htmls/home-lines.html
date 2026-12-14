@@ -1,0 +1,2837 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home in Lines</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0E1736;
+    --ice: #EEF3FF;
+    --ink: #0E1736;
+  }
+  html, body { margin: 0; background: var(--navy); color: var(--ice); }
+  body { font-family: Geist, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { display: block; touch-action: pan-y; }
+  /* One screen, no scroll: you explore by dragging, zooming and clicking. */
+  html, body { height: 100%; overflow: hidden; }
+
+
+  /* Square with soft corners, filled with the gradient; an outline over a card. */
+  .custom-cursor, .custom-cursor * { cursor: none !important; }
+  .cursor {
+    position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; opacity: 0;
+    width: 14px; height: 14px; border-radius: 4px;
+    background: linear-gradient(135deg, #F1F5FF 0%, #6FE3CF 45%, #6C7FE0 100%);
+    box-shadow: 0 0 0 1px rgba(14, 23, 54, 0.35), 0 4px 14px rgba(4, 8, 26, 0.45);
+    transition: background-color 0.2s;
+  }
+  .cursor.open { background: rgba(238, 243, 255, 0.08); box-shadow: inset 0 0 0 1.5px #EEF3FF, 0 4px 14px rgba(4, 8, 26, 0.35); }
+  .cursor.open.go { background: #0E1736; }
+
+  /* Shown while three.js loads: the cursor's square, breathing in the middle. */
+  .loader {
+    position: fixed; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 5px; z-index: 5;
+    background: linear-gradient(135deg, #F1F5FF 0%, #6FE3CF 45%, #6C7FE0 100%);
+    animation: breathe 1.4s ease-in-out infinite; transition: opacity 0.4s;
+  }
+  @keyframes breathe { 0%, 100% { transform: scale(0.8); opacity: 0.55; } 50% { transform: scale(1.15); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .loader { animation: none; } }
+  .cursor.go::after {
+    content: "↗"; position: absolute; inset: 0; display: grid; place-items: center;
+    color: #EEF3FF; font: 600 17px Geist, system-ui, sans-serif;
+  }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sr-only:focus-within { position: fixed; top: 48px; left: 20px; width: auto; height: auto; clip: auto; z-index: 3; background: var(--ice); border-radius: 10px; padding: 10px 14px; }
+  .sr-only a { display: block; color: var(--ink); padding: 4px 0; }
+</style>
+</head>
+<body>
+  <div id="stage" aria-hidden="true"></div>
+  <div class="cursor" id="cursor" aria-hidden="true"></div>
+  <div class="loader" id="loader" aria-hidden="true"></div>
+
+
+  <nav class="sr-only" aria-label="Work" id="workNav"></nav>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
+import { mergeVertices, mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+
+const NAVY = 0x0E1736, LINE = 0xCFE2FF, SCREEN_DARK = 0x050A1C;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* The work on the table. Copy is lifted from the parked home cards and
+   /case-studies, so nothing here is new. */
+const WORK = [
+  { name: "AgentUX", lede: "Every reference, captured.", sub: "136 references, grouped so I find them again.", href: "/agentux" },
+  { name: "Trade Lab", lede: "An exchange, rehearsed.", sub: "I pressure-test terminal patterns in code, before they ship.", href: "/trade-lab" },
+  { name: "Case studies", lede: "What shipped.", sub: "Synclo, Entytle, password creation UX and Pubkey.", href: "/case-studies" },
+  { name: "YamDraw", lede: "Diagrams, by hand.", sub: "", href: "/yamdraw" },
+  { name: "YamDrive", lede: "Every ride, dialled in.", sub: "", href: "/yamdrive" },
+];
+
+// ---------------------------------------------------------------- renderer
+const stage = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+const coarse = matchMedia("(pointer: coarse)").matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.5 : 2));
+renderer.setClearColor(NAVY);
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+// The navy as the scene's background, so three.js colour-manages it through the post passes.
+scene.background = new THREE.Color(NAVY);
+scene.fog = new THREE.Fog(NAVY, 6.5, 15);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 60);
+
+/* three.js post-processing: the scene renders into a multisampled target (so
+   edges stay smooth), the brightest highlights get a soft bloom like the
+   luminous edges in the reference posters, the output pass converts to the
+   screen's colour space, and a last pass lays one even film grain and a soft
+   vignette over the whole frame. */
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.16, 0.2, 0.96);
+bloom.enabled = !coarse;   // phones skip the bloom; it is the costliest pass
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const finish = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1, 1) } },
+  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform vec2 uRes;
+    varying vec2 vUv;
+    float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      vec2 q = (vUv - vec2(0.5, 0.46)) * vec2(uRes.x / uRes.y, 1.0);
+      c.rgb *= mix(0.6, 1.0, smoothstep(0.95, 0.3, length(q)));
+      c.rgb += (hash(floor(vUv * uRes)) - 0.5) * 0.045;
+      gl_FragColor = c;
+    }`,
+});
+composer.addPass(finish);
+
+// ---------------------------------------------------------------- drawing kit
+/* Every object is a solid plus its edges as lines. The scene draws itself in
+   as light lines on navy; then the solids fill with the iridescent gradient
+   and the lines settle back to faint glints. Until then the solids are navy,
+   invisible against the background, but they already hide the lines behind
+   them, so the sketch reads as a drawing rather than a wireframe. */
+const shared = {
+  uReveal: { value: 0 },
+  uNavy: { value: new THREE.Vector3(14 / 255, 23 / 255, 54 / 255) },
+  uFog: { value: new THREE.Vector2(6.5, 15) },
+  uFigInv: { value: new THREE.Matrix4() },   // world to the character's own space
+};
+const IRID_VERT = `
+  varying vec3 vW;
+  varying vec3 vN;
+  varying vec3 vLocal;
+  void main() {
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vW = w.xyz;
+    vN = normalize(mat3(modelMatrix) * normal);
+    vLocal = position;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
+/* The gradient runs white, mint, sky, periwinkle, lavender grey and back,
+   across each element at its own angle, shifted per face so neighbouring faces
+   of a bar never match: that is what makes the reference prisms read. Then a
+   key light, a slight darker rim and the tone (0 is light, 1 is deep indigo).
+   The grain is laid over the whole frame by the last post pass. */
+const IRID_FRAG = `
+  uniform float uReveal, uTone, uSmooth, uPhase, uSpace, uBrush;
+  uniform vec3 uNavy, uDir, uSize;
+  uniform mat4 uFigInv;
+  uniform vec2 uFog;
+  varying vec3 vW;
+  varying vec3 vN;
+  varying vec3 vLocal;
+  vec3 ramp(float t) {
+    vec3 c[6] = vec3[6](
+      vec3(0.940, 0.960, 1.000), vec3(0.300, 0.840, 0.760), vec3(0.260, 0.560, 0.940),
+      vec3(0.330, 0.400, 0.840), vec3(0.600, 0.640, 0.800), vec3(0.940, 0.960, 1.000));
+    float s = fract(t) * 5.0;
+    int i = int(floor(s));
+    return mix(c[i], c[i + 1], smoothstep(0.0, 1.0, fract(s)));
+  }
+  void main() {
+    vec3 V = normalize(cameraPosition - vW);
+    vec3 nF = normalize(cross(dFdx(vW), dFdy(vW)));
+    vec3 n = normalize(mix(nF, normalize(vN), uSmooth));
+    if (dot(n, V) < 0.0) n = -n;
+    // The gradient runs across the element itself, at its own angle, scaled
+    // to its own size, so it holds still on it however the camera moves. His
+    // clothes and skin take theirs across his whole figure instead, so a
+    // garment reads as one piece of cloth however many parts it is built from.
+    vec3 p = mix(vLocal, (uFigInv * vec4(vW, 1.0)).xyz, uSpace);
+    float t = dot(p / uSize, uDir) * 1.1 + uPhase + dot(n, vec3(0.75, 0.3, -0.6)) * 0.45;
+    vec3 col = ramp(t);
+    // Brushed metal, where asked for: fine horizontal streaks of short, uneven length.
+    float streak = fract(sin(floor(vLocal.y * 1400.0) * 91.7 + floor(vLocal.x * 24.0 + fract(vLocal.y * 37.0) * 3.0) * 13.1) * 43758.5);
+    col *= 1.0 + uBrush * (streak - 0.5) * 0.14;
+    col *= 0.58 + 0.5 * max(dot(n, normalize(vec3(-0.35, 0.85, 0.5))), 0.0);
+    float rim = 1.0 - max(dot(n, V), 0.0);
+    col = mix(col, col * 0.6 + vec3(0.02, 0.05, 0.16), pow(rim, 2.0) * 0.3);
+    col = mix(col, col * 0.3 + vec3(0.05, 0.08, 0.24), clamp(uTone, 0.0, 1.0));
+    col *= 1.0 - 0.55 * clamp(uTone - 1.0, 0.0, 1.0);
+    col = mix(uNavy, col, uReveal);
+    col = mix(col, uNavy, smoothstep(uFog.x, uFog.y, length(vW - cameraPosition)));
+    // Designed in sRGB; handed to three.js as linear so the output pass encodes it once.
+    gl_FragColor = vec4(pow(clamp(col, 0.0, 1.0), vec3(2.2)), 1.0);
+    #include <colorspace_fragment>
+  }`;
+function iridMaterial({ tone = 0, smooth = 0, dir = new THREE.Vector3(0.42, 0.78, 0.46).normalize(), phase = 0, size = new THREE.Vector3(1, 1, 1), space = 0, brush = 0 } = {}) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      ...shared, uTone: { value: tone }, uSmooth: { value: smooth }, uSpace: { value: space }, uBrush: { value: brush },
+      uDir: { value: dir }, uPhase: { value: phase }, uSize: { value: size },
+    },
+    vertexShader: IRID_VERT, fragmentShader: IRID_FRAG,
+    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+  });
+}
+const fill = iridMaterial();
+/* The character's lines: his outline and clothing lines are light, like the
+   room's, and settle to a faint glint once the gradients fill in. No hard
+   dark lines; the fill and its shading carry his shape. */
+const INK_REST = 0.24;
+const inkMats = [];
+const lineMats = [];
+const reveals = [];
+
+function lineMaterial(color, width, vertexColors = false) {
+  // Dashed only so the line can draw itself in: dashSize grows from 0 to the
+  // object's total edge length, and the gap is longer than anything here.
+  const m = new LineMaterial({ color: vertexColors ? 0xffffff : color, vertexColors, linewidth: width, dashed: true, dashSize: 0, gapSize: 1e5, fog: true, transparent: true });
+  lineMats.push(m);
+  return m;
+}
+
+/* The same gradient as the solids, for lines: the character is drawn in it.
+   Each stroke's colour runs along the part's length, offset per part so
+   neighbouring limbs differ. */
+const RAMP = ["#F0F5FF", "#4DD6C2", "#428FF0", "#5466D6", "#99A3CC", "#F0F5FF"].map((h) => new THREE.Color(h));
+const rampTmp = new THREE.Color();
+function rampAt(t) {
+  const s = (((t % 1) + 1) % 1) * 5, i = Math.floor(s), f = s - i;
+  return rampTmp.copy(RAMP[i]).lerp(RAMP[i + 1], f * f * (3 - 2 * f));
+}
+function gradientColors(arr, seed) {
+  const out = new Float32Array(arr.length);
+  for (let i = 0; i < arr.length; i += 3) {
+    const c = rampAt((arr[i] * 0.9 + arr[i + 1] * 2.2 + arr[i + 2] * 0.7) * 0.9 + seed);
+    out[i] = c.r; out[i + 1] = c.g; out[i + 2] = c.b;
+  }
+  return out;
+}
+
+function totalLength(arr) {
+  let d = 0;
+  for (let i = 0; i < arr.length; i += 6) d += Math.hypot(arr[i + 3] - arr[i], arr[i + 4] - arr[i + 1], arr[i + 5] - arr[i + 2]);
+  return d;
+}
+
+/* `rest` is how bright a line stays once the gradients are in: edges of solids
+   settle to a faint glint, while detail drawn only in lines (keys, mesh,
+   buttons) stays readable. */
+function segments(arr, { color = LINE, width = 1.5, delay = 0, rest = 0.6, gradient } = {}) {
+  const g = new LineSegmentsGeometry().setPositions(arr);
+  if (gradient !== undefined) g.setColors(gradientColors(arr, gradient));
+  const mat = lineMaterial(color, width, gradient !== undefined);
+  const line = new LineSegments2(g, mat);
+  line.computeLineDistances();
+  reveals.push({ mat, total: totalLength(arr), delay, rest });
+  return line;
+}
+
+/* Each element gets its own gradient: a random direction and phase, scaled to
+   its own size, so no two run the same way. Seeded, so it is the same on
+   every visit. */
+const gradRnd = seeded(2026);
+function ownGradient(geometry, smooth = 0) {
+  geometry.computeBoundingBox();
+  const size = new THREE.Vector3();
+  geometry.boundingBox.getSize(size);
+  size.max(new THREE.Vector3(0.02, 0.02, 0.02));
+  const dir = new THREE.Vector3(gradRnd() - 0.5, gradRnd() - 0.5, gradRnd() - 0.5).normalize();
+  return iridMaterial({ dir, phase: gradRnd(), size, smooth });
+}
+
+function drawn(geometry, { threshold = 30, color = LINE, width = 1.5, delay = 0, material, rest = 0.22, gradient } = {}) {
+  const group = new THREE.Group();
+  const mesh = new THREE.Mesh(geometry, material ?? ownGradient(geometry));
+  group.add(mesh);
+  const edges = new THREE.EdgesGeometry(geometry, threshold);
+  group.add(segments(Array.from(edges.attributes.position.array), { color, width, delay, rest, gradient }));
+  group.userData.mesh = mesh;
+  return group;
+}
+
+function at(obj, x, y, z, ry = 0) { obj.position.set(x, y, z); obj.rotation.y = ry; return obj; }
+
+function rectLines(cx, cy, z, w, h) {
+  const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2;
+  return [x0, y0, z, x1, y0, z, x1, y0, z, x1, y1, z, x1, y1, z, x0, y1, z, x0, y1, z, x0, y0, z];
+}
+
+/* Things you can click to look at closely: each with where the camera goes
+   and what it looks at, in world space. Filled in as the props are built. */
+const PROPS = [];
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+// `href`, if given, is the page a second click opens once you are looking at it closely.
+// `fit`, if given, is how far it reaches from `look`: on a narrow screen the close-up
+// backs off until that much fits across.
+function inspectable(obj, cam, look, href, fit) { PROPS.push({ obj, cam, look, href, fit }); return obj; }
+
+// ---------------------------------------------------------------- the room
+/* The floor: an infinite grid. A plane that follows the camera across the
+   ground, with its lines worked out per pixel from where each pixel is in the
+   world, so the grid never slides and never ends; it fades into the navy with
+   distance in every direction. It fades in as the scene draws itself. */
+const floorGrid = new THREE.Mesh(
+  new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2),
+  new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Vector3(38 / 255, 56 / 255, 111 / 255) }, uCell: { value: 0.5 }, uFade: { value: 0 } },
+    vertexShader: `
+      varying vec3 vW;
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uCell, uFade;
+      varying vec3 vW;
+      void main() {
+        vec2 c = vW.xz / uCell;
+        vec2 g = abs(fract(c - 0.5) - 0.5) / fwidth(c);
+        float line = 1.0 - min(min(g.x, g.y), 1.0);
+        float fade = 1.0 - smoothstep(3.5, 14.0, length(vW.xz - cameraPosition.xz));
+        float a = line * fade * uFade;
+        if (a < 0.003) discard;
+        gl_FragColor = vec4(pow(uColor, vec3(2.2)), a);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true,
+    depthWrite: false,
+  }),
+);
+floorGrid.renderOrder = -1;
+scene.add(floorGrid);
+
+// Soft contact shadows on the floor, so the desk, the chair and his feet sit on it.
+let contactShadow;
+{
+  const [c, x] = canvas2d(128, 128);
+  const g = x.createRadialGradient(64, 64, 4, 64, 64, 64);
+  g.addColorStop(0, "rgba(3, 6, 20, 0.75)");
+  g.addColorStop(1, "rgba(3, 6, 20, 0)");
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const tex = canvasTex(c);
+  // A soft dark oval lying on a surface at height y, turned by ry.
+  contactShadow = (cx, cz, w, d, opacity, y = 0.002, ry = 0) => {
+    const geo = new THREE.PlaneGeometry(w, d);
+    geo.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    m.position.set(cx, y, cz);
+    m.rotation.y = ry;
+    scene.add(m);
+  };
+  const shadow = contactShadow;
+  shadow(0, -0.85, 2.9, 1.3, 0.8);       // desk
+  shadow(0, -0.04, 0.95, 0.95, 0.9);     // chair
+  shadow(0.095, -0.38, 0.21, 0.32, 0.9);   // his feet
+  shadow(-0.095, -0.38, 0.21, 0.32, 0.9);
+}
+
+
+// A polygon with rounded corners, as a Shape: chair frames, the laptops.
+function roundPoly(pts, r) {
+  const s = new THREE.Shape(), n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], a = pts[(i + n - 1) % n], b = pts[(i + 1) % n];
+    const da = Math.hypot(a[0] - p[0], a[1] - p[1]), db = Math.hypot(b[0] - p[0], b[1] - p[1]);
+    const p1 = [p[0] + ((a[0] - p[0]) * r) / da, p[1] + ((a[1] - p[1]) * r) / da];
+    const p2 = [p[0] + ((b[0] - p[0]) * r) / db, p[1] + ((b[1] - p[1]) * r) / db];
+    if (i === 0) s.moveTo(p1[0], p1[1]); else s.lineTo(p1[0], p1[1]);
+    s.quadraticCurveTo(p[0], p[1], p2[0], p2[1]);
+  }
+  s.closePath();
+  return s;
+}
+const rrect = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+
+// Textures drawn on canvases: the mat's map and the two laptop screens.
+function canvas2d(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; }
+function canvasTex(c) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; }
+const texMat = (t) => new THREE.MeshBasicMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+function seeded(s) { return () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function rectXZ(cx, cz, w, d, y) {
+  const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2;
+  return [x0, y, z0, x1, y, z0, x1, y, z0, x1, y, z1, x1, y, z1, x0, y, z1, x0, y, z1, x0, y, z0];
+}
+
+/* Desk: a wide motorised standing desk, set at sitting height. A soft-edged top
+   with rounded corners on a dark frame: three-stage telescoping legs on feet that
+   taper to levelers at both ends, rails under the top, the crossbar with its
+   control box, and the keypad under the front edge, its display reading the
+   desk's height. */
+const DESK = { y: 0.75, z: -0.85, w: 2.4, d: 0.85 };
+const TOP = DESK.y;
+{
+  const toned = (geo, tone) => { const m = ownGradient(geo, 1); m.uniforms.uTone.value = tone; return m; };
+  const put = (geo, tone, delay, o = {}) => { const part = drawn(geo, { material: toned(geo, tone), delay, threshold: 40, ...o }); scene.add(part); return part; };
+  const topGeo = softSlab(roundRect(DESK.w - 0.008, DESK.d - 0.008, 0.035), 0.035, 0.004);
+  topGeo.rotateX(-Math.PI / 2);
+  topGeo.translate(0, TOP - 0.0175, DESK.z);
+  put(topGeo, 0, 0.4);
+  // An upright rounded column, w × d, from y0 to y1 at x.
+  const column = (w, d, y0, y1, x, delay) => {
+    const g = softSlab(roundRect(w - 0.004, d - 0.004, 0.008), y1 - y0, 0.002);
+    g.rotateX(-Math.PI / 2);
+    g.translate(x, (y0 + y1) / 2, DESK.z);
+    put(g, 0.9, delay);
+  };
+  const LEG_X = DESK.w / 2 - 0.18;
+  for (const sx of [-1, 1]) {
+    const x = sx * LEG_X;
+    const foot = softSlab(roundPoly([[-0.36, 0.008], [0.36, 0.008], [0.36, 0.022], [0.1, 0.046], [-0.1, 0.046], [-0.36, 0.022]], 0.008), 0.075, 0.003);
+    foot.rotateY(-Math.PI / 2);
+    foot.translate(x, 0, DESK.z);
+    put(foot, 0.9, 0.42);
+    for (const dz of [-0.33, 0.33]) put(new THREE.CylinderGeometry(0.012, 0.014, 0.008, 16).translate(x, 0.004, DESK.z + dz), 1.3, 0.43, { threshold: 60 });
+    column(0.085, 0.065, 0.044, 0.37, x, 0.44);
+    column(0.074, 0.056, 0.35, 0.555, x, 0.45);
+    column(0.064, 0.047, 0.535, TOP - 0.06, x, 0.46);
+    put(new THREE.BoxGeometry(0.06, 0.03, 0.68).translate(x, TOP - 0.05, DESK.z), 0.9, 0.47);   // rail under the top
+  }
+  put(new THREE.BoxGeometry(LEG_X * 2 - 0.08, 0.045, 0.05).translate(0, TOP - 0.06, DESK.z - 0.05), 0.9, 0.48);   // crossbar
+  const motor = softSlab(roundRect(0.13, 0.044, 0.01), 0.07, 0.004);
+  motor.translate(0.25, TOP - 0.062, DESK.z - 0.05);
+  put(motor, 1.1, 0.5);
+  // The keypad under the front edge: its display reads the height, up and down keys, four presets.
+  const front = DESK.z + DESK.d / 2;
+  const pad = softSlab(roundRect(0.13, 0.024, 0.006), 0.05, 0.003);
+  pad.translate(0.62, TOP - 0.05, front - 0.02);
+  put(pad, 1.1, 0.52);
+  const [dc, dx] = canvas2d(160, 64);
+  const drawPad = () => {
+    dx.fillStyle = "#050A1C"; dx.fillRect(0, 0, 160, 64);
+    dx.fillStyle = "#6FE3CF"; dx.font = '500 40px "Geist Mono", monospace';
+    dx.textAlign = "center"; dx.textBaseline = "middle";
+    dx.fillText((TOP * 100).toFixed(1), 80, 34);
+  };
+  drawPad();
+  const padTex = canvasTex(dc);
+  document.fonts.ready.then(() => { drawPad(); padTex.needsUpdate = true; });
+  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(0.032, 0.0128).translate(0.584, TOP - 0.05, front + 0.0052), texMat(padTex)));
+  const keys = [], kz = front + 0.0053;
+  for (const [cx, up] of [[0.611, 1], [0.627, -1]]) keys.push(cx - 0.004, TOP - 0.05 - up * 0.002, kz, cx, TOP - 0.05 + up * 0.003, kz, cx, TOP - 0.05 + up * 0.003, kz, cx + 0.004, TOP - 0.05 - up * 0.002, kz);
+  for (let k = 0; k < 4; k++) keys.push(...rectLines(0.641 + k * 0.0095, TOP - 0.05, kz, 0.005, 0.005));
+  scene.add(segments(keys, { delay: 0.54, width: 1 }));
+}
+
+/* Work chair in the Herman Miller manner: a graphite frame with pale mesh
+   stretched across it. The seat's front rolls down in a waterfall edge; the
+   tall back curves forward into the small of his back, reclines toward the
+   shoulders and wraps in at the sides, with a lumbar pad; the arms stand on
+   posts from under the seat; a headrest above; a polished five-star base on
+   twin-wheel casters. The seat sits on a swivel above its base, facing the desk. */
+const chairSwivel = new THREE.Group(), chairBase = new THREE.Group();
+{
+  chairSwivel.position.set(0, -0.045, -0.04);   // lowered for his height, pulled in to the desk
+  scene.add(chairSwivel);
+  const base = chairBase;
+  base.position.set(chairSwivel.position.x, 0, chairSwivel.position.z);
+  scene.add(base);
+  const MESH = 0xB9CCFF;
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const toned = (geo, tone, brush = 0) => { const m = ownGradient(geo, 1); m.uniforms.uTone.value = tone; m.uniforms.uBrush.value = brush; return m; };
+  const add = (parent, geo, tone, delay, o = {}, brush = 0) => { const part = drawn(geo, { material: toned(geo, tone, brush), delay, threshold: 40, ...o }); parent.add(part); return part; };
+  // A bar between two points, w × h in section.
+  const bar = (parent, a, b, w, h, tone, delay) => {
+    const g = new THREE.BoxGeometry(w, a.distanceTo(b), h);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()));
+    g.translate(...a.clone().add(b).multiplyScalar(0.5).toArray());
+    return add(parent, g, tone, delay);
+  };
+  // A round rod between two points, tapering from ra to rb.
+  const rod = (parent, a, b, ra, rb, tone, delay, brush = 0) => {
+    const g = new THREE.CylinderGeometry(rb, ra, a.distanceTo(b), 14);
+    g.translate(0, a.distanceTo(b) / 2, 0);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()));
+    g.translate(a.x, a.y, a.z);
+    return add(parent, g, tone, delay, { threshold: 80 }, brush);
+  };
+  // A frame: a rounded outline with a rounded hole, both sampled densely so the frame can bend.
+  const frame = (outer, inner, r, depth) => {
+    const s = new THREE.Shape(roundPoly(outer, r).getSpacedPoints(180));
+    s.holes.push(new THREE.Path(roundPoly(inner, r * 0.7).getSpacedPoints(160)));
+    return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false });
+  };
+  // Move every point of a geometry by fn, then reshade it.
+  const bend = (g, fn) => {
+    const p = g.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); fn(v); p.setXYZ(i, v.x, v.y, v.z); }
+    g.computeVertexNormals();
+    return g;
+  };
+  // Straight strands of mesh, cut into short pieces so they bend with the frame.
+  const strands = (lines, fn, n = 14) => {
+    const out = [], pa = new THREE.Vector3(), pb = new THREE.Vector3();
+    for (const [a, b] of lines) for (let k = 0; k < n; k++) {
+      pa.lerpVectors(a, b, k / n); pb.lerpVectors(a, b, (k + 1) / n);
+      fn(pa); fn(pb);
+      out.push(pa.x, pa.y, pa.z, pb.x, pb.y, pb.z);
+    }
+    return out;
+  };
+
+  // Base: a polished hub and five tapering legs out to twin-wheel casters; the gas lift.
+  add(base, new THREE.CylinderGeometry(0.05, 0.06, 0.05, 24).translate(0, 0.11, 0), 0.15, 0.55, { threshold: 60 }, 1);
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2 + Math.PI / 10, dx = Math.sin(a), dz = Math.cos(a);
+    rod(base, V(dx * 0.045, 0.108, dz * 0.045), V(dx * 0.31, 0.07, dz * 0.31), 0.021, 0.012, 0.15, 0.56, 1);
+    rod(base, V(dx * 0.315, 0.07, dz * 0.315), V(dx * 0.315, 0.05, dz * 0.315), 0.006, 0.006, 1.2, 0.57);
+    // Twin wheels side by side on an axle across the leg, under a hood.
+    const ax = V(dz, 0, -dx);
+    for (const off of [-0.0085, 0.0085]) {
+      const w = new THREE.CylinderGeometry(0.023, 0.023, 0.011, 20);
+      w.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), ax));
+      w.translate(dx * 0.33 + ax.x * off, 0.023, dz * 0.33 + ax.z * off);
+      add(base, w, 1.35, 0.57, { threshold: 60 });
+    }
+    const hood = new THREE.CylinderGeometry(0.026, 0.026, 0.008, 18, 1, true, 0, Math.PI);
+    hood.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), ax));
+    hood.translate(dx * 0.33, 0.026, dz * 0.33);
+    add(base, hood, 1.2, 0.57, { threshold: 60 });
+  }
+  add(base, new THREE.CylinderGeometry(0.036, 0.042, 0.12, 20).translate(0, 0.195, 0), 1.2, 0.58, { threshold: 60 });
+  add(base, new THREE.CylinderGeometry(0.021, 0.021, 0.13, 16).translate(0, 0.315, 0), 0.12, 0.58, { threshold: 60 }, 1);
+
+  // The mechanism under the seat, with its tilt lever.
+  add(chairSwivel, softSlab(roundRect(0.24, 0.05, 0.016), 0.22, 0.006).translate(0, 0.395, 0.02), 1.1, 0.6);
+  rod(chairSwivel, V(0.12, 0.39, -0.02), V(0.235, 0.376, -0.068), 0.005, 0.005, 0.15, 0.61, 1);
+  add(chairSwivel, new THREE.SphereGeometry(0.012, 16, 12).translate(0.243, 0.374, -0.072), 1.2, 0.61, { threshold: 80 });
+
+  // Seat: the frame and its mesh, the front rolling down in a waterfall edge and the middle dished a touch.
+  const seatBend = (v) => {
+    const front = -v.z;
+    v.y -= 0.036 * ss(0.12, 0.24, front) + 0.009 * (1 - Math.min(1, (v.x / 0.23) ** 2)) * (1 - Math.min(1, Math.abs(v.z) / 0.21));
+  };
+  const seatOut = rrect(0.5, 0.46), IN_S = 0.03;
+  const seatIn = [[-0.25 + IN_S, -0.23 + IN_S], [0.25 - IN_S, -0.23 + IN_S], [0.25 - IN_S, 0.23 - IN_S], [-0.25 + IN_S, 0.23 - IN_S]];
+  const seatG = frame(seatOut, seatIn, 0.08, 0.035);
+  seatG.rotateX(-Math.PI / 2);
+  seatG.translate(0, 0.43, 0);
+  add(chairSwivel, bend(seatG, seatBend), 1.0, 0.62);
+  const seatFill = new THREE.PlaneGeometry(0.44, 0.4, 18, 16);
+  seatFill.rotateX(-Math.PI / 2);
+  seatFill.translate(0, 0.452, 0);
+  chairSwivel.add(new THREE.Mesh(bend(seatFill, seatBend), fill));
+  {
+    const lines = [];
+    for (let v = -0.2; v <= 0.2001; v += 0.035) lines.push([V(v, 0.4535, -0.2), V(v, 0.4535, 0.2)], [V(-0.21, 0.4535, v), V(0.21, 0.4535, v)]);
+    chairSwivel.add(segments(strands(lines, seatBend), { color: MESH, width: 0.9, delay: 0.63 }));
+  }
+
+  // Back: tall, wider at the shoulders; curving forward into the small of his back,
+  // reclining toward the shoulders and wrapping in at the sides; mesh across it.
+  const BH = 0.6, HB = 0.2, HT = 0.235, IN = 0.028;
+  const back = new THREE.Group();
+  back.position.set(0, 0.56, 0.26);
+  back.rotation.x = 0.12;
+  chairSwivel.add(back);
+  const hw = (y) => HB + ((HT - HB) * y) / BH;
+  const backBend = (v) => {
+    v.z += -0.024 * Math.exp(-(((v.y - 0.17) / 0.11) ** 2)) + 0.035 * (v.y / BH) ** 2 - 0.045 * (v.x / hw(v.y)) ** 2;
+  };
+  const backOut = [[-HB, 0], [HB, 0], [HT, BH], [-HT, BH]];
+  const backIn = [[-HB + IN, IN], [HB - IN, IN], [HT - IN, BH - IN], [-HT + IN, BH - IN]];
+  const backG = frame(backOut, backIn, 0.07, 0.028);
+  backG.translate(0, 0, -0.014);
+  add(back, bend(backG, backBend), 1.0, 0.64);
+  const backFill = new THREE.PlaneGeometry(1, 1, 20, 30);
+  {
+    const p = backFill.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const y = IN + (p.getY(i) + 0.5) * (BH - IN * 2);
+      p.setXYZ(i, p.getX(i) * 2 * (hw(y) - IN), y, 0);
+    }
+  }
+  back.add(new THREE.Mesh(bend(backFill, backBend), fill));
+  {
+    const lines = [];
+    for (let y = 0.06; y <= BH - 0.05; y += 0.035) lines.push([V(-(hw(y) - IN - 0.006), y, -0.001), V(hw(y) - IN - 0.006, y, -0.001)]);
+    for (let x = -0.19; x <= 0.1901; x += 0.035) {
+      const ax = Math.abs(x), y0 = ax <= HB - IN ? 0.045 : IN + ((ax - (HB - IN)) / (HT - HB)) * BH + 0.02;
+      if (y0 < BH - 0.05) lines.push([V(x, y0, -0.001), V(x, BH - 0.045, -0.001)]);
+    }
+    back.add(segments(strands(lines, backBend, 18), { color: MESH, width: 0.9, delay: 0.65 }));
+  }
+  // The lumbar pad, curved with the back.
+  const pad = softSlab(roundRect(0.3, 0.07, 0.03), 0.02, 0.006);
+  pad.translate(0, 0.16, -0.02);
+  add(back, bend(pad, backBend), 1.15, 0.66);
+  for (const s of [-1, 1]) bar(chairSwivel, V(s * 0.1, 0.395, 0.12), V(s * 0.19, 0.58, 0.27), 0.03, 0.035, 1.0, 0.66);
+
+  // Arms: a post up from under each side of the seat to a soft pad.
+  for (const s of [-1, 1]) {
+    bar(chairSwivel, V(s * 0.12, 0.392, 0.07), V(s * 0.245, 0.4, 0.075), 0.03, 0.022, 1.0, 0.66);
+    bar(chairSwivel, V(s * 0.245, 0.39, 0.075), V(s * 0.262, 0.645, 0.055), 0.03, 0.04, 1.0, 0.66);
+    const armPad = softSlab(roundRect(0.075, 0.25, 0.032), 0.026, 0.008);
+    armPad.rotateX(-Math.PI / 2);
+    armPad.translate(s * 0.27, 0.66, 0.04);
+    add(chairSwivel, armPad, 1.2, 0.67);
+  }
+
+  // Headrest: a small mesh frame on a post above the back, wrapping in at its sides.
+  const head = new THREE.Group();
+  head.position.set(0, 1.25, 0.37);
+  head.rotation.x = 0.12;
+  chairSwivel.add(head);
+  const headBend = (v) => { v.z -= 0.03 * (v.x / 0.15) ** 2; };
+  const inset = (pts, d) => pts.map(([x, y]) => [x - Math.sign(x) * d, y - Math.sign(y) * d]);
+  const headOut = rrect(0.3, 0.13), headIn = inset(headOut, 0.022);
+  const headG = frame(headOut, headIn, 0.05, 0.026);
+  headG.translate(0, 0, -0.013);
+  add(head, bend(headG, headBend), 1.0, 0.68);
+  const headFill = new THREE.PlaneGeometry(0.256, 0.086, 12, 4);
+  head.add(new THREE.Mesh(bend(headFill, headBend), fill));
+  {
+    const lines = [];
+    for (let y = -0.035; y <= 0.0351; y += 0.0175) lines.push([V(-0.12, y, -0.001), V(0.12, y, -0.001)]);
+    head.add(segments(strands(lines, headBend), { color: MESH, width: 0.9, delay: 0.69 }));
+  }
+  bar(chairSwivel, V(0, 1.13, 0.345), V(0, 1.2, 0.375), 0.03, 0.02, 1.0, 0.68);
+}
+
+// Desk mat with a world map. Rough coastlines as [lon, lat] rings, enough to read as the world.
+const MAT = { w: 1.2, d: 0.46, h: 0.004, z: -0.69 };
+{
+  const LAND = [
+    [[-166,68],[-156,71],[-140,70],[-128,70],[-115,68],[-95,72],[-85,69],[-80,63],[-94,59],[-90,57],[-82,53],[-79,55],[-77,60],[-70,59],[-64,60],[-60,55],[-56,51],[-66,45],[-70,43],[-74,40],[-76,37],[-76,35],[-81,31],[-80,26],[-81,25],[-83,28],[-85,30],[-90,29],[-94,29],[-97,27],[-97,22],[-95,19],[-91,19],[-90,21],[-87,21],[-88,16],[-84,15],[-83,11],[-80,9],[-78,9],[-80,7],[-83,8],[-86,12],[-91,14],[-97,16],[-105,20],[-106,23],[-112,29],[-110,23],[-115,30],[-117,33],[-121,35],[-124,40],[-124,46],[-125,49],[-131,54],[-136,58],[-141,60],[-147,61],[-153,59],[-158,57],[-164,55],[-158,58],[-162,60],[-165,62],[-163,64],[-166,66],[-166,68]],
+    [[-52,60],[-44,60],[-40,65],[-32,68],[-22,70],[-20,75],[-18,80],[-30,83],[-45,83],[-60,82],[-68,80],[-72,77],[-66,76],[-58,75],[-55,71],[-52,67],[-52,60]],
+    [[-80,9],[-75,11],[-72,12],[-64,10],[-60,9],[-55,6],[-51,4],[-50,0],[-44,-2],[-38,-4],[-35,-7],[-37,-12],[-39,-16],[-40,-22],[-44,-23],[-48,-26],[-49,-29],[-53,-33],[-57,-35],[-58,-38],[-62,-39],[-65,-41],[-64,-44],[-67,-46],[-66,-48],[-69,-51],[-68,-54],[-72,-54],[-75,-50],[-74,-44],[-73,-37],[-71,-30],[-70,-23],[-70,-18],[-75,-15],[-77,-12],[-79,-8],[-81,-5],[-80,-1],[-80,1],[-78,4],[-77,7],[-80,9]],
+    [[-17,21],[-16,24],[-13,27.5],[-10,29],[-10,31],[-6,35.8],[-2,35.2],[3,36.8],[10,37.3],[11,35],[10,34],[11,33],[15,32.5],[20,30.5],[20,32],[25,31.8],[29,31],[32,31.3],[34,31],[34.5,28],[33,28],[35,24],[37,21],[38,18],[39.5,15.5],[42,13],[43.5,11.5],[45,10.5],[51,11.8],[51,10],[48,5],[45,2],[42,-1],[40,-3],[39,-7],[40,-10],[40,-15],[37,-17],[35,-20],[35,-24],[33,-26],[32.5,-29],[30,-31],[27,-33.5],[22,-34],[20,-34.8],[18.5,-34],[18,-32],[16,-28.5],[14.5,-23],[12,-18],[12,-13],[13.5,-11],[12,-6],[12,-5],[9,-1],[9.5,2],[9.5,4],[8,4.5],[5,6],[2,6.3],[-2,5],[-4.5,5.2],[-7.5,4.4],[-10,6],[-13,8],[-15,11],[-17,14.5],[-17,21]],
+    [[-9,37],[-9,39],[-9,43],[-2,43.5],[-1,46],[-4,48],[-1,49.5],[2,51],[4,52],[5,53],[8,53.5],[9,55],[8,57],[10,57.5],[11,56],[12,54.5],[14,54],[18,54.5],[21,55],[21,57],[24,57.5],[22,59],[24,60],[30,60],[23,60.5],[21,61],[21,63],[25,65],[22,66],[17,62],[19,60],[18,59],[16,56],[13,55.5],[11,59],[8,58],[5,59],[5,61],[7,63],[12,66],[15,68],[19,70],[24,71],[28,71],[31,70],[34,69],[41,67],[36,66],[40,64],[44,66],[44,68],[53,68],[60,69],[68,69],[69,73],[73,72],[80,73],[87,75],[100,77],[106,77],[113,74],[120,73],[130,71],[140,72],[150,71],[160,70],[170,70],[180,69],[180,65],[178,63],[173,61],[163,60],[160,57],[156,51],[156,57],[160,61],[155,59],[150,59],[142,59],[136,54],[140,52],[140,48],[135,43],[131,43],[129,41],[129,38],[126,35],[126,37],[125,39],[122,39],[121,41],[118,39],[119,37],[122,37],[120,35],[121,32],[122,30],[120,27],[117,23],[113,22],[110,21],[108,22],[106,20],[106,18],[108,15],[109,12],[107,10],[105,9],[103,10],[100,13],[99,10],[100,7],[101,6],[103,4],[104,1.5],[101,3],[100,5],[98,8],[98,10],[98,15],[97,17],[94,17],[94,19],[92,21],[90,22],[88,22],[87,21],[85,19],[82,17],[80,15],[80,13],[79,10],[77,8],[76,10],[75,12],[73,16],[73,19],[72,21],[70,22],[67,24],[62,25],[58,25],[57,27],[56,26],[54,24],[52,24],[51,25],[50,27],[48,29],[48,30],[50,30],[52,28],[54,27],[57,26],[57,24],[59,22],[58,20],[56,18],[52,16],[45,13],[43,13],[42,16],[39,21],[38,24],[35,28],[34,28],[33,31],[35,33],[36,35],[36,36.5],[32,36.5],[30,36.5],[28,37],[26,38],[27,40],[26,41],[24,40.5],[23,40],[23,38],[22,37],[21,38],[20,40],[19,42],[16,43.5],[13,45.5],[12,44],[14,42],[16,41],[18,40],[17,39],[16,38],[15,40],[13,41.5],[11,42.5],[10,44],[8,44],[5,43],[3,43],[3,42],[1,41],[0,40],[0,38.5],[-1,37.5],[-2,36.7],[-5,36],[-6,36],[-7,37],[-9,37]],
+    [[44,-25],[47,-25],[49.5,-17],[50,-15],[49.3,-12],[47,-14],[44,-17],[43.5,-21],[44,-25]],
+    [[114,-22],[114,-26],[115,-33.5],[118,-35],[123,-34],[126,-32],[131,-31.5],[134,-32.5],[136,-35],[138,-34.5],[140,-37.5],[144,-38.3],[147,-38],[150,-37.5],[151,-34],[153,-31],[153.5,-28],[153,-25],[150,-22],[148,-20],[146,-18.5],[145.5,-15],[143.5,-12.5],[142.5,-10.8],[141.5,-13],[141.5,-17],[140,-17.5],[137,-16],[136,-14],[136.5,-12],[132,-11.5],[130,-13],[128,-15],[126,-14],[125,-16],[122,-17.5],[121,-19.5],[118,-20.3],[114,-22]],
+    [[145,-40.8],[148,-40.8],[148,-43],[146,-43.5],[145,-42],[145,-40.8]],
+    [[173,-35],[174.5,-36.5],[176,-37.5],[178.5,-37.7],[177,-39.5],[176,-41.3],[175,-41.5],[174.6,-39.8],[173.8,-39.2],[174.6,-38],[173,-35]],
+    [[172.7,-40.5],[174,-41.3],[173,-43],[171,-44.5],[170.5,-46],[168,-46.6],[166.5,-45.5],[168,-44],[170.5,-42.8],[172,-41.5],[172.7,-40.5]],
+    [[-5.7,50],[-3,50.6],[1.3,51.2],[1.7,52.7],[0,53.5],[-0.5,54.5],[-1.6,55.6],[-2.1,57],[-1.8,57.6],[-3.3,58.6],[-5,58.6],[-5.6,57],[-6.2,56.3],[-5.1,55.5],[-4.8,54.8],[-3.2,54.7],[-3,53.7],[-4.5,53.3],[-4.2,52.5],[-5.1,51.8],[-3.2,51.4],[-5.7,50]],
+    [[-6,52],[-6,54],[-7.5,55.2],[-8.5,54.5],[-10,54],[-10,52],[-8,51.5],[-6,52]],
+    [[-22,64],[-20,63.5],[-14,64.5],[-13.5,65.5],[-15,66.5],[-20,66.3],[-24,66],[-24,64.8],[-22,64]],
+    [[130,31],[131.5,31.5],[132,33.8],[135,33.5],[137,34.5],[139.5,35],[140.8,35.7],[141,38],[142,40],[141.5,41.5],[140,40.5],[139.8,38],[137,37],[136,35.7],[133,35.5],[131,34.3],[130,33],[130,31]],
+    [[140,41.8],[141,41.8],[143.5,42.5],[145.5,43.3],[144,44],[142,45.4],[141.5,44],[140,42.5],[140,41.8]],
+    [[80,6],[81.8,7],[81.3,8.5],[80,9.8],[79.8,8],[80,6]],
+    [[95.3,5.5],[97.5,5.2],[100,2.5],[103.8,-1],[106,-3],[106,-5.8],[104.5,-5.9],[102,-4],[100.3,-1],[98.6,1.7],[95.3,5.5]],
+    [[105.2,-6.8],[108,-6.2],[111,-6.5],[114.5,-7.7],[114.4,-8.7],[108,-7.8],[105.2,-6.8]],
+    [[109,1.5],[110,1.7],[111,2.8],[113,3.2],[115.5,5],[117,7],[119,5],[118,4],[118.5,1],[117.8,0.8],[117,-1],[116.5,-3.5],[114.5,-4],[111,-3],[110,-1.5],[109,0],[109,1.5]],
+    [[131,-1],[134,-0.8],[138,-1.5],[141,-2.6],[145,-4],[147,-6],[148,-8],[150.5,-10.5],[147,-10],[144,-7.8],[141,-9],[139,-8],[137.5,-5],[134,-4],[132,-2.5],[131,-1]],
+    [[120,18.5],[122,18.5],[122.3,16.5],[121.5,14],[124,12.5],[125.5,10],[126.5,7],[125.5,6],[123.5,7.5],[122,7],[123,9],[121.5,13.5],[120,15],[120,18.5]],
+    [[-85,21.8],[-82,23.1],[-77.5,21.7],[-74.2,20.2],[-77.7,19.9],[-80.5,21.8],[-85,21.8]],
+    [[-74.4,18.4],[-72.7,19.9],[-69.9,19.6],[-68.4,18.5],[-71.4,17.6],[-74.4,18.4]],
+    [[120.2,22.5],[121.9,25],[121.5,25.3],[120.7,24.4],[120.2,22.5]],
+  ];
+  const [c, ctx] = canvas2d(2048, 785);
+  const m = 46, N = 80, S = -58;
+  const px = (lon) => m + ((lon + 180) / 360) * (c.width - 2 * m);
+  const py = (lat) => m + ((N - lat) / (N - S)) * (c.height - 2 * m);
+  const drawMap = () => {
+  ctx.fillStyle = "#121D48"; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.strokeStyle = "#22316A"; ctx.lineWidth = 1.5;
+  for (let lon = -180; lon <= 180; lon += 30) { ctx.beginPath(); ctx.moveTo(px(lon), py(N)); ctx.lineTo(px(lon), py(S)); ctx.stroke(); }
+  for (let lat = -30; lat <= 60; lat += 30) { ctx.beginPath(); ctx.moveTo(px(-180), py(lat)); ctx.lineTo(px(180), py(lat)); ctx.stroke(); }
+  ctx.fillStyle = "#1A2A63"; ctx.strokeStyle = "#6FE3CF"; ctx.lineWidth = 3; ctx.lineJoin = "round";
+  for (const ring of LAND) {
+    ctx.beginPath();
+    ring.forEach(([lon, lat], i) => (i ? ctx.lineTo(px(lon), py(lat)) : ctx.moveTo(px(lon), py(lat))));
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  // Bangalore, where the desk is.
+  const bx = px(77.6), by = py(12.97);
+  ctx.strokeStyle = "#F1F5FF"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bx, by, 14, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "#F1F5FF"; ctx.beginPath(); ctx.arc(bx, by, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.font = '500 26px "Geist Mono", monospace'; ctx.fillText("BLR", bx + 22, by + 9);
+  ctx.strokeStyle = "#3A4F9A"; ctx.lineWidth = 4; ctx.strokeRect(12, 12, c.width - 24, c.height - 24);
+  };
+  drawMap();
+  const tex = canvasTex(c);
+  const side = new THREE.MeshBasicMaterial({ color: 0x121D48, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const mat = drawn(new THREE.BoxGeometry(MAT.w, MAT.h, MAT.d), { material: [side, side, texMat(tex), side, side, side], delay: 0.7, width: 1.2 });
+  scene.add(inspectable(at(mat, 0, TOP + MAT.h / 2, MAT.z), V3(0.02, 1.42, -0.28), V3(0, TOP, -0.72)));
+  document.fonts.ready.then(() => { drawMap(); tex.needsUpdate = true; });
+}
+
+// Two laptops on the map in front of him, screens toward the chair: design on the left, a trading chart on the right.
+// The left MacBook opens AgentUX, so its screen is AgentUX: a catalogue of
+// captured screens with a search field, filter chips and a grid of captures.
+// While he types, a search spells itself out in the field, and once it is
+// complete the capture it found lights up; then the next search.
+function designScreen() {
+  const [c, x] = canvas2d(1024, 672);
+  const r = seeded(11);
+  // Each capture's sketch stays the same from frame to frame.
+  const cards = Array.from({ length: 12 }, () => ({ blocks: [0, 1, 2].map(() => [Math.min(40 + r() * 60, 58), 34 + r() * 40]), cap: [120 + r() * 80, 60 + r() * 50] }));
+  const words = ["checkout flows", "empty states", "onboarding", "pricing tables", "settings"];
+  const st = { word: 0, chars: 0, hold: 0, time: 0 };
+  const update = (dt, typing) => {
+    st.time += dt;
+    const len = words[st.word].length;
+    if (st.chars < len) st.chars = Math.min(len, st.chars + dt * 10 * typing);
+    else if ((st.hold += dt) > 2.4 && typing > 0.3) { st.word = (st.word + 1) % words.length; st.chars = 0; st.hold = 0; }
+  };
+  const draw = () => {
+    const word = words[st.word], done = st.chars >= word.length, sel = (st.word * 5 + 2) % 12;
+    x.fillStyle = "#0B1433"; x.fillRect(0, 0, 1024, 672);
+    x.strokeStyle = "#8FB4FF"; x.lineWidth = 3;
+    x.strokeRect(18, 18, 988, 636);
+    x.beginPath(); x.moveTo(18, 74); x.lineTo(1006, 74); x.stroke();
+    // Mark, then the search field with the query being typed and its caret.
+    x.fillStyle = "#6FE3CF"; x.beginPath(); x.roundRect(40, 32, 26, 26, 7); x.fill();
+    x.lineWidth = 2; x.beginPath(); x.roundRect(300, 30, 420, 30, 15); x.stroke();
+    x.beginPath(); x.arc(320, 45, 7, 0, Math.PI * 2); x.stroke();
+    x.font = '400 19px Geist, sans-serif'; x.textBaseline = "middle"; x.fillStyle = "#DCE6FF";
+    const typed = word.slice(0, Math.floor(st.chars));
+    x.fillText(typed, 338, 46);
+    if (!done || Math.floor(st.time * 2) % 2 === 0) { const w = x.measureText(typed).width; x.fillRect(340 + w, 36, 2, 20); }
+    // Filter chips, the second one on.
+    let cx = 40;
+    [70, 92, 64, 110, 80, 72].forEach((w, i) => {
+      x.strokeStyle = i === 1 ? "#6FE3CF" : "#8FB4FF";
+      x.beginPath(); x.roundRect(cx, 92, w, 28, 14); x.stroke();
+      if (i === 1) { x.fillStyle = "rgba(111, 227, 207, 0.18)"; x.fill(); }
+      cx += w + 14;
+    });
+    // The grid: four across, three down, each a capture with two caption lines; the found one lit.
+    cards.forEach((card, i) => {
+      const col = i % 4, row = Math.floor(i / 4), tx = 40 + col * 240, ty = 142 + row * 168, lit = done && i === sel;
+      x.strokeStyle = lit ? "#6FE3CF" : "#8FB4FF";
+      x.lineWidth = lit ? 3.5 : 2;
+      x.beginPath(); x.roundRect(tx, ty, 220, 118, 10); x.stroke();
+      if (lit) { x.fillStyle = "rgba(111, 227, 207, 0.14)"; x.fill(); }
+      x.lineWidth = 1.5;
+      x.beginPath(); x.moveTo(tx + 12, ty + 22); x.lineTo(tx + 208, ty + 22); x.stroke();
+      card.blocks.forEach(([bw, bh], k) => x.strokeRect(tx + 12 + k * 66, ty + 34, bw, bh));
+      x.lineWidth = 2;
+      x.beginPath(); x.moveTo(tx, ty + 134); x.lineTo(tx + card.cap[0], ty + 134); x.stroke();
+      x.beginPath(); x.moveTo(tx, ty + 150); x.lineTo(tx + card.cap[1], ty + 150); x.stroke();
+    });
+  };
+  draw();
+  return { c, update, draw };
+}
+// The right MacBook opens Trade Lab: a candlestick chart with volume below and
+// the order book beside it. It is live: the forming candle's close wanders, a
+// new candle opens every second and a half and the chart moves along, the
+// last price rides a dashed line with its tag, and the book's depth flickers.
+function chartScreen() {
+  const [c, x] = canvas2d(1024, 672);
+  const r = seeded(7);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const candle = (o) => { const cl = clamp(o + (r() - 0.48) * 60, 110, 490); return { o, c: cl, hi: Math.min(o, cl) - r() * 30, lo: Math.max(o, cl) + r() * 30, v: r() * 90 }; };
+  const candles = [];
+  let p = 300;
+  for (let i = 0; i < 34; i++) { const k = candle(p); candles.push(k); p = k.c; }
+  const book = Array.from({ length: 12 }, () => 40 + r() * 140);
+  const st = { tick: 0 };
+  const update = (dt) => {
+    const last = candles[candles.length - 1];
+    // A random walk with a little momentum, so each candle grows a real body, drawn
+    // gently back toward the middle so the price never pins to the chart's edge.
+    st.drift = clamp((st.drift || 0) + (Math.random() - 0.5) * 900 * dt + (300 - last.c) * 1.2 * dt, -40, 40);
+    last.c = clamp(last.c + (st.drift + (Math.random() - 0.5) * 120) * dt * 2.2, 110, 490);
+    last.hi = Math.min(last.hi, last.c, last.o); last.lo = Math.max(last.lo, last.c, last.o);
+    last.v = Math.min(90, last.v + dt * 70 * Math.random());
+    if ((st.tick += dt) > 1.5) {
+      st.tick = 0;
+      candles.shift();
+      candles.push({ o: last.c, c: last.c, hi: last.c - 2, lo: last.c + 2, v: 4 });
+    }
+    for (let i = 0; i < book.length; i++) book[i] = clamp(book[i] + (Math.random() - 0.5) * 160 * dt, 30, 190);
+  };
+  const draw = () => {
+    x.fillStyle = "#0B1433"; x.fillRect(0, 0, 1024, 672);
+    x.strokeStyle = "#8FB4FF"; x.lineWidth = 3;
+    x.strokeRect(18, 18, 988, 636);
+    x.beginPath(); x.moveTo(18, 70); x.lineTo(1006, 70); x.moveTo(780, 70); x.lineTo(780, 654); x.moveTo(18, 520); x.lineTo(780, 520); x.stroke();
+    x.strokeStyle = "#1E2C5E"; x.lineWidth = 1.5;
+    for (let i = 1; i < 5; i++) { x.beginPath(); x.moveTo(18, 70 + i * 90); x.lineTo(780, 70 + i * 90); x.stroke(); }
+    x.lineWidth = 2;
+    candles.forEach((k, i) => {
+      const cx = 44 + i * 21.5, up = k.c < k.o;
+      x.strokeStyle = x.fillStyle = up ? "#6FE3CF" : "#8FA2F0";
+      x.beginPath(); x.moveTo(cx, k.hi); x.lineTo(cx, k.lo); x.stroke();
+      if (up) x.strokeRect(cx - 6, k.c, 12, Math.max(2, k.o - k.c));
+      else x.fillRect(cx - 6, k.o, 12, Math.max(2, k.c - k.o));
+      x.fillRect(cx - 6, 640 - k.v, 12, 4);
+    });
+    // The last price: a dashed line across the chart and its tag at the axis.
+    const last = candles[candles.length - 1];
+    x.strokeStyle = "#6FE3CF"; x.lineWidth = 1.5; x.setLineDash([6, 6]);
+    x.beginPath(); x.moveTo(18, last.c); x.lineTo(708, last.c); x.stroke();
+    x.setLineDash([]);
+    x.fillStyle = "#6FE3CF"; x.beginPath(); x.roundRect(708, last.c - 14, 68, 28, 6); x.fill();
+    x.fillStyle = "#0B1433"; x.font = '500 16px "Geist Mono", monospace'; x.textBaseline = "middle"; x.textAlign = "center";
+    x.fillText((24600 - last.c * 1.7).toFixed(1), 742, last.c + 1);
+    x.textAlign = "left";
+    x.strokeStyle = "#8FB4FF"; x.lineWidth = 2;
+    book.forEach((w, i) => { const y = 100 + i * 34; x.beginPath(); x.moveTo(800, y); x.lineTo(800 + w, y); x.stroke(); });
+  };
+  draw();
+  return { c, update, draw };
+}
+/* A 14-inch MacBook: thin rounded slabs, the keyboard, the wide trackpad,
+   and the screen with its black bezel and notch (drawn on the screen texture
+   by `bezel`). */
+function bezel(c) {
+  const x = c.getContext("2d");
+  x.strokeStyle = "#050A1C"; x.lineWidth = 36; x.strokeRect(0, 0, c.width, c.height);
+  x.fillStyle = "#050A1C"; x.beginPath(); x.roundRect(c.width / 2 - 62, 0, 124, 34, 10); x.fill();
+  return c;
+}
+function macbook(screen, delay) {
+  const g = new THREE.Group();
+  const W = 0.312, D = 0.221, T = 0.0115, L = 0.0055;
+  const baseG = new THREE.ExtrudeGeometry(roundPoly(rrect(W, D), 0.012), { depth: T, bevelEnabled: false, curveSegments: 4 });
+  baseG.rotateX(-Math.PI / 2);
+  g.add(drawn(baseG, { delay, threshold: 30, rest: 0.5 }));
+  /* The keyboard, laid out like a 14-inch MacBook's on a 19.2 mm pitch: a
+     shorter function row ending in Touch ID, the number, tab, caps and shift
+     rows, and the bottom row with the long space bar and the inverted-T
+     arrows. Dark, slightly raised caps, as on the real thing. Key centres are
+     kept by name in userData.keys, so his fingers can find the home row. */
+  const P = 0.0192, GAP = 0.0028, KH = 0.0012, caps = [], named = {};
+  const cap = (x, z, w, d, name) => {
+    const geo = new THREE.ExtrudeGeometry(roundPoly(rrect(w, d), 0.0017), { depth: KH, bevelEnabled: false, curveSegments: 2 });
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(x, T, z);
+    caps.push(geo);
+    if (name) named[name] = new THREE.Vector3(x, T + KH, z);
+  };
+  // A row: [units, name?] per key, left to right, every row 14.5 units wide.
+  let z0 = -0.099;
+  const row = (height, keys) => {
+    let x = -14.5 * P / 2;
+    for (const [n, name] of keys) { cap(x + (n * P) / 2, z0 + (height * P) / 2, n * P - GAP, height * P - GAP, name); x += n * P; }
+    z0 += height * P;
+  };
+  const ones = (n, names = []) => Array.from({ length: n }, (_, i) => [1, names[i]]);
+  row(0.62, [[1.5], ...ones(12), [1]]);
+  row(1, [...ones(13), [1.5]]);
+  row(1, [[1.5], ...ones(13)]);
+  row(1, [[1.75], ...ones(11, ["a", "s", "d", "f", "g", "h", "j", "k", "l", ";"]), [1.75]]);
+  row(1, [[2.25], ...ones(10), [2.25]]);
+  {
+    // Bottom row: fn, control, option, command, space, command, option, then the arrows in half-height keys.
+    let x = -14.5 * P / 2;
+    for (const [n, name] of [[1], [1], [1], [1.25], [5, "space"], [1.25], [1]]) { cap(x + (n * P) / 2, z0 + P / 2, n * P - GAP, P - GAP, name); x += n * P; }
+    const half = P / 2 - GAP * 0.6;
+    cap(x + P / 2, z0 + P * 0.74, P - GAP, half);                 // left
+    cap(x + P * 1.5, z0 + P * 0.26, P - GAP, half);               // up
+    cap(x + P * 1.5, z0 + P * 0.74, P - GAP, half);               // down
+    cap(x + P * 2.5, z0 + P * 0.74, P - GAP, half);               // right
+  }
+  const capsGeo = mergeGeometries(caps);
+  const capsMat = ownGradient(capsGeo);
+  capsMat.uniforms.uTone.value = 1.75;
+  g.add(drawn(capsGeo, { material: capsMat, delay: delay + 0.04, threshold: 40, width: 0.7, rest: 0.22 }));
+  g.userData.keys = named;
+  // The trackpad: a wide glassy inset below the keys.
+  const padGeo = new THREE.ExtrudeGeometry(roundPoly(rrect(0.13, 0.081), 0.006), { depth: 0.0003, bevelEnabled: false, curveSegments: 4 });
+  padGeo.rotateX(-Math.PI / 2);
+  padGeo.translate(0, T, 0.061);
+  const padMat = ownGradient(padGeo);
+  padMat.uniforms.uTone.value = 0.3;
+  g.add(drawn(padGeo, { material: padMat, delay: delay + 0.05, threshold: 40, width: 0.8, rest: 0.45 }));
+
+  const hinge = new THREE.Group();
+  hinge.position.set(0, T, -D / 2 + 0.004);
+  hinge.rotation.x = -0.32;
+  g.add(hinge);
+  const LH = D - 0.008;
+  const lidG = new THREE.ExtrudeGeometry(roundPoly(rrect(W, LH), 0.012), { depth: L, bevelEnabled: false, curveSegments: 4 });
+  lidG.translate(0, LH / 2, -L);
+  hinge.add(drawn(lidG, { delay, threshold: 30, rest: 0.5 }));
+  const screenG = new THREE.PlaneGeometry(W - 0.01, LH - 0.012);
+  screenG.translate(0, LH / 2, 0.0008);
+  const screenTex = canvasTex(bezel(screen.c));
+  hinge.add(new THREE.Mesh(screenG, texMat(screenTex)));
+  screen.tex = screenTex;
+  return g;
+}
+// Both screens redraw from live state a few times a second (see the frame loop).
+const screens = [designScreen(), chartScreen()];
+const macL = at(macbook(screens[0], 0.74), -0.33, TOP + MAT.h, -0.58, 0.22);
+const macR = at(macbook(screens[1], 0.78), 0.33, TOP + MAT.h, -0.58, -0.22);
+// Close-ups look over his hands at the screens.
+scene.add(inspectable(macL, V3(-0.29, 1.08, -0.36), V3(-0.356, 0.874, -0.697), "/agentux", 0.16));
+scene.add(inspectable(macR, V3(0.29, 1.08, -0.36), V3(0.356, 0.874, -0.697), "/trade-lab", 0.16));
+
+/* Soft surfaces: his clothes and the Hunter's tank, seat and silencer. A shape is a tube of
+   rings stacked along an axis (`loft`), each an ellipse squared off a little,
+   fine enough that folds have somewhere to sit. `at(y)` gives a ring's half-width `w`, its depth to the front `f`
+   and back `b`, and optionally a shift `x` or `z` of the whole ring. Then `drape` pushes the cloth in and out along its surface
+   into folds: rounded ridges with soft creases between, wandering a little
+   so no two are alike. */
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const zone = (y, a, b) => sstep(a, a + (b - a) * 0.3, y) * (1 - sstep(b - (b - a) * 0.3, b, y));
+const fold = (t) => Math.sqrt(Math.sin(t) ** 2 + 0.05) - 0.6;
+const hash = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+const noise = (x, y, z) => {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const u = sstep(0, 1, x - xi), v = sstep(0, 1, y - yi), w = sstep(0, 1, z - zi);
+  let out = 0;
+  for (let i = 0; i < 8; i++) {
+    const dx = i & 1, dy = (i >> 1) & 1, dz = i >> 2;
+    out += hash(xi + dx, yi + dy, zi + dz) * (dx ? u : 1 - u) * (dy ? v : 1 - v) * (dz ? w : 1 - w);
+  }
+  return out * 2 - 1;
+};
+// A smooth curve through [y, value] keys, for a garment's profile.
+const spline = (keys) => (y) => {
+  const n = keys.length;
+  if (y <= keys[0][0]) return keys[0][1];
+  if (y >= keys[n - 1][0]) return keys[n - 1][1];
+  let i = 0;
+  while (y > keys[i + 1][0]) i++;
+  const tan = (j) => { const a = keys[Math.max(j - 1, 0)], b = keys[Math.min(j + 1, n - 1)]; return (b[1] - a[1]) / (b[0] - a[0]); };
+  const [y0, v0] = keys[i], [y1, v1] = keys[i + 1], h = y1 - y0, t = (y - y0) / h, t2 = t * t, t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * v0 + (t3 - 2 * t2 + t) * h * tan(i) + (-2 * t3 + 3 * t2) * v1 + (t3 - t2) * h * tan(i + 1);
+};
+// Ring heights: even from y0 to y1, then by angle round any rounded end so the dome stays round.
+const rowsOf = (y0, y1, n, domeLo = 0, domeHi = 0, nd = 9) => {
+  const ys = [];
+  if (domeLo) for (let k = nd; k > 0; k--) ys.push(y0 - domeLo * Math.sin((k / nd) * 0.47 * Math.PI));
+  for (let k = 0; k <= n; k++) ys.push(y0 + (y1 - y0) * (k / n));
+  if (domeHi) for (let k = 1; k <= nd; k++) ys.push(y1 + domeHi * Math.sin((k / nd) * 0.47 * Math.PI));
+  return ys;
+};
+// How much of a limb's width is left across a rounded end.
+const dome = (y, y0, y1, domeLo, domeHi) =>
+  y > y1 ? Math.sqrt(Math.max(0, 1 - ((y - y1) / domeHi) ** 2)) : y < y0 ? Math.sqrt(Math.max(0, 1 - ((y0 - y) / domeLo) ** 2)) : 1;
+const loft = (ys, at, { cols = 48, sq = 0.9, capLo = true, capHi = true, tipLo, tipHi } = {}) => {
+  const pos = [], idx = [], rows = ys.length;
+  for (const y of ys) {
+    const { w, f, b = f, sq: e = sq, x = 0, z = 0 } = at(y);
+    for (let c = 0; c < cols; c++) {
+      const a = (c / cols) * Math.PI * 2, s = Math.sin(a), co = Math.cos(a);
+      pos.push(Math.sign(s) * Math.abs(s) ** e * w + x, y, Math.sign(co) * Math.abs(co) ** e * (co > 0 ? f : b) + z);
+    }
+  }
+  for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols; c++) {
+    const a = r * cols + c, b = r * cols + ((c + 1) % cols);
+    idx.push(a, b, a + cols, b, b + cols, a + cols);
+  }
+  // Close an end with a fan to a point at its centre, or at the limb's tip.
+  const cap = (r, y, up) => {
+    const centre = pos.length / 3;
+    let cx = 0, cz = 0;
+    for (let c = 0; c < cols; c++) { cx += pos[(r * cols + c) * 3] / cols; cz += pos[(r * cols + c) * 3 + 2] / cols; }
+    pos.push(cx, y, cz);
+    for (let c = 0; c < cols; c++) {
+      const a = r * cols + c, b = r * cols + ((c + 1) % cols);
+      idx.push(...(up ? [centre, a, b] : [centre, b, a]));
+    }
+  };
+  if (capLo) cap(0, tipLo ?? ys[0], false);
+  if (capHi) cap(rows - 1, tipHi ?? ys[rows - 1], true);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  g.userData = { cols, ys };
+  return g;
+};
+// Push the cloth out (or in) along its surface by fn(x, y, z), then reshade it.
+const drape = (g, fn) => {
+  const p = g.attributes.position, n = g.attributes.normal;
+  for (let i = 0; i < p.count; i++) {
+    const d = fn(p.getX(i), p.getY(i), p.getZ(i));
+    p.setXYZ(i, p.getX(i) + n.getX(i) * d, p.getY(i) + n.getY(i) * d, p.getZ(i) + n.getZ(i) * d);
+  }
+  g.computeVertexNormals();
+  return g;
+};
+
+/* A Royal Enfield Hunter 350 (the 2023 Metro Rebel), parked on its side
+   stand at the back corner of the desk and leaning onto it, right side to
+   the room so the exhaust shows. Its proportions are taken from Royal
+   Enfield's side view of the bike, scaled to its 1370 mm wheelbase: a
+   teardrop tank sitting low over the finned single, a long flat seat rising
+   to a rounded hump at its tail, a small round tail lamp at the seat's end
+   with a long black number-plate arm sweeping down below it, a rounded side
+   panel with the round Hunter badge, a black exhaust curling under the engine
+   to a long low silencer, forward-leaning twin shocks, gaitered forks, a
+   short black hugger over the front tyre, a small round headlamp under a
+   single round pod, a flat bar with bar-end mirrors hanging down (as on
+   Rahul's), and ten-spoke cast wheels on 17-inch rims with discs. Built at
+   1:10 and shown a touch larger. The paint is one gradient on the tank; the
+   rest of the bike is black in deep tones, with brushed metal only on the
+   discs, clutch cover and fork stanchions. In its close-up the headlamp and
+   tail lamp come on. Local +z is the front, +x its right side. */
+const bike = new THREE.Group();
+const bikeLamps = [];
+{
+  const DL = 0.82;
+  const mat = (tone, brush = 0, dir = V3(0.4, 0.8, 0.45), phase = 0.6) => {
+    const m = iridMaterial({ dir: dir.normalize(), phase, size: V3(0.06, 0.08, 0.2), smooth: 1, brush });
+    m.uniforms.uTone.value = tone;
+    return m;
+  };
+  const paint = mat(0.05, 0, V3(0.25, 0.6, 0.76), 0.35);
+  const seatMat = mat(1.6), tyreMat = mat(1.75), darkMat = mat(1.25), finMat = mat(1.0), rimMat = mat(1.05);
+  const metal = mat(0.12, 1), blackMetal = mat(1.2, 0.6);
+  const glass = new THREE.MeshBasicMaterial({ color: SCREEN_DARK, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const pale = new THREE.MeshBasicMaterial({ color: 0xdfe8ff, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const add = (geo, material, o = {}) => {
+    const part = drawn(geo, { material, delay: DL, width: 1, threshold: 40, rest: 0.4, ...o });
+    bike.add(part);
+    return part;
+  };
+  const tube = (pts, r, material) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => V3(...p))), 48, r, 8), material, { threshold: 80 });
+  const UP = V3(0, 1, 0);
+  const rodGeo = (a, b, r, radial = 10) => {
+    const A = V3(...a), d = V3(...b).sub(A);
+    const g = new THREE.CylinderGeometry(r, r, d.length(), radial);
+    g.translate(0, d.length() / 2, 0);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize()));
+    g.translate(A.x, A.y, A.z);
+    return g;
+  };
+  const rod = (a, b, r, material) => add(rodGeo(a, b, r), material, { threshold: 80 });
+  // Lofted along the bike: rings across it from tail to nose, each with a half-width,
+  // heights above and below its centre line, that line's height and a sideways shift.
+  const body = (zs, at, sq, o = {}) => {
+    const g = loft(zs, (u) => { const r = at(u); return { w: r.w, f: r.below, b: r.above, z: -r.y, x: r.x ?? 0, sq }; }, { cols: 36, ...o });
+    g.rotateX(Math.PI / 2);
+    return g;
+  };
+  // A slab in the side view, from [z, y] points with rounded corners, `t` thick, centred on x.
+  const sideSlab = (pts, r, t, x) => {
+    const g = softSlab(roundPoly(pts, r), t, Math.min(0.0006, t / 3));
+    g.rotateY(-Math.PI / 2);
+    g.translate(x, 0, 0);
+    return g;
+  };
+  // An open arc of cylinder round the x axis at (y, z): the front hugger.
+  const arc = (y, z, r, w, from, len) => {
+    const g = new THREE.CylinderGeometry(r, r, w, 28, 1, true, from, len);
+    g.rotateZ(Math.PI / 2);
+    g.translate(0, y, z);
+    return g;
+  };
+  // A flat disc facing ±x at (x, y, z).
+  const disc = (r, x, y, z, material) => {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24).rotateY(Math.sign(x) * Math.PI / 2).translate(x, y, z), material);
+    bike.add(m);
+    return m;
+  };
+  // A bullet indicator pointing out along x from (x, y, z): a black body and a pale lens.
+  const lensMat = new THREE.MeshBasicMaterial({ color: 0xcfdcf5 });
+  const indicator = (x, y, z, sx) => {
+    add(new THREE.CylinderGeometry(0.0017, 0.0012, 0.0034, 14).rotateZ(-sx * Math.PI / 2).translate(x + sx * 0.0017, y, z), blackMetal, { threshold: 60 });
+    bike.add(new THREE.Mesh(new THREE.SphereGeometry(0.0017, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateZ(-sx * Math.PI / 2).translate(x + sx * 0.0034, y, z), lensMat));
+  };
+  const S = spline;
+
+  /* Wheels: round-shouldered tyres with a slanting tread, on 17-inch cast rims with ten
+     flat spokes tapering from the hub and a mint stripe round each rim edge; on the right a
+     drilled disc carried on short arms from the hub, with its caliper at `calA` (radians
+     from the front, up being positive). */
+  const FR = 0.0285, RR = 0.0295, FZ = 0.0685, RZ = -0.0685;
+  const wheel = (z, r, w, discR, calA) => {
+    const rim = 0.0216, prof = [[rim, -w * 0.4]];
+    for (let k = 0; k <= 12; k++) { const a = -Math.PI / 2 + (k / 12) * Math.PI; prof.push([r - w / 2 + Math.cos(a) * (w / 2), Math.sin(a) * (w / 2)]); }
+    prof.push([rim, w * 0.4]);
+    const tyre = new THREE.LatheGeometry(prof.map(([pr, py]) => new THREE.Vector2(pr, py)), 48);
+    tyre.rotateZ(Math.PI / 2);
+    tyre.translate(0, r, z);
+    add(tyre, tyreMat, { threshold: 80 });
+    // A point on the wheel: `x` across it, at radius `rr`, angle `a` from the front.
+    const at = (x, rr, a) => [x, r + Math.sin(a) * rr, z + Math.cos(a) * rr];
+    const crown = (x) => r - w / 2 + Math.sqrt(Math.max(0, (w / 2) ** 2 - x * x)) + 0.00018;
+    const tread = [];
+    for (let k = 0; k < 60; k++) {
+      const a = (k / 60) * Math.PI * 2, sd = k % 2 ? 1 : -1;
+      for (let j = 0; j < 4; j++) {
+        const t0 = j / 4, t1 = (j + 1) / 4, x0 = sd * w * (0.06 + t0 * 0.32), x1 = sd * w * (0.06 + t1 * 0.32);
+        tread.push(...at(x0, crown(x0), a + t0 * 0.09), ...at(x1, crown(x1), a + t1 * 0.09));
+      }
+    }
+    bike.add(segments(tread, { color: 0x4f60a0, delay: DL + 0.03, width: 0.8, rest: 0.5 }));
+    add(new THREE.CylinderGeometry(rim, rim, w * 0.78, 48, 1, true).rotateZ(Math.PI / 2).translate(0, r, z), rimMat, { threshold: 80 });
+    const stripe = [];
+    for (const sx of [-1, 1]) for (let k = 0; k < 48; k++) stripe.push(...at(sx * (w * 0.39 + 0.0002), rim - 0.0007, (k / 48) * Math.PI * 2), ...at(sx * (w * 0.39 + 0.0002), rim - 0.0007, ((k + 1) / 48) * Math.PI * 2));
+    bike.add(segments(stripe, { color: 0x6fe3cf, delay: DL + 0.03, width: 1, rest: 0.85 }));
+    // Ten flat spokes, wider at the hub, narrowing to the rim.
+    const spokeShape = new THREE.Shape([new THREE.Vector2(-0.0013, 0.0052), new THREE.Vector2(0.0013, 0.0052), new THREE.Vector2(0.0007, rim - 0.0003), new THREE.Vector2(-0.0007, rim - 0.0003)]);
+    const spokes = [];
+    for (let k = 0; k < 10; k++) {
+      const g = new THREE.ExtrudeGeometry(spokeShape, { depth: 0.0012, bevelEnabled: false });
+      g.rotateY(Math.PI / 2);
+      g.translate(-0.0006, 0, 0);
+      g.rotateX((k / 10) * Math.PI * 2);
+      g.translate(0, r, z);
+      spokes.push(g);
+    }
+    add(mergeGeometries(spokes), rimMat, { threshold: 50, rest: 0.3 });
+    add(new THREE.CylinderGeometry(0.0056, 0.0056, w * 0.9, 20).rotateZ(Math.PI / 2).translate(0, r, z), blackMetal, { threshold: 60 });
+    // The disc: a drilled ring on five carrier arms.
+    const dx = w * 0.45 + 0.0013;
+    const ring = new THREE.Shape().absarc(0, 0, discR, 0, Math.PI * 2);
+    ring.holes.push(new THREE.Path().absarc(0, 0, discR - 0.0042, 0, Math.PI * 2, true));
+    const discGeo = new THREE.ExtrudeGeometry(ring, { depth: 0.0006, bevelEnabled: false, curveSegments: 40 });
+    discGeo.rotateY(Math.PI / 2);
+    discGeo.translate(dx, r, z);
+    add(discGeo, metal, { threshold: 60, rest: 0.5 });
+    const holes = [];
+    for (let k = 0; k < 20; k++) holes.push(new THREE.CircleGeometry(0.00042, 8).rotateY(Math.PI / 2).translate(...at(dx + 0.0007, discR - 0.0021, (k / 20) * Math.PI * 2)));
+    bike.add(new THREE.Mesh(mergeGeometries(holes), glass));
+    const arms = [];
+    for (let k = 0; k < 5; k++) {
+      const g = new THREE.BoxGeometry(0.0007, discR - 0.0042 - 0.0045 + 0.001, 0.0018);
+      g.translate(0, 0.0045 + (discR - 0.0042 - 0.0045) / 2, 0);
+      g.rotateX((k / 5) * Math.PI * 2 + 0.3);
+      g.translate(dx + 0.0001, r, z);
+      arms.push(g);
+    }
+    add(mergeGeometries(arms), metal, { threshold: 60, rest: 0.4 });
+    const cal = softSlab(roundRect(0.0078, 0.0046, 0.0016), 0.0036, 0.0006);
+    cal.rotateY(Math.PI / 2);
+    cal.rotateX(-calA + Math.PI / 2);
+    cal.translate(...at(dx + 0.0003, discR - 0.0021, calA));
+    add(cal, darkMat, { threshold: 60 });
+  };
+  wheel(FZ, FR, 0.011, 0.015, Math.PI - 0.7);
+  wheel(RZ, RR, 0.014, 0.0135, Math.PI + 0.45);
+
+  // Forks, raked 25 degrees: black sliders, gaiters over the stanchions, then the triple clamps.
+  const rake = [-Math.sin(0.44), Math.cos(0.44)];
+  const onFork = (l, x = 0) => [x, FR + rake[1] * l, FZ + rake[0] * l];
+  const toFork = (geo, l, x) => {
+    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, V3(0, rake[1], rake[0])));
+    const [px, py, pz] = onFork(l, x);
+    geo.translate(px, py, pz);
+    return geo;
+  };
+  const gaiterProf = [];
+  for (let k = 0; k <= 16; k++) gaiterProf.push(new THREE.Vector2(k % 2 ? 0.0031 : 0.0025, (k / 16) * 0.021));
+  for (const sx of [-1, 1]) {
+    rod(onFork(-0.003, sx * 0.0085), onFork(0.029, sx * 0.0085), 0.0027, darkMat);
+    add(toFork(new THREE.LatheGeometry(gaiterProf, 14), 0.029, sx * 0.0085), darkMat, { threshold: 80 });
+    rod(onFork(0.05, sx * 0.0085), onFork(0.068, sx * 0.0085), 0.002, metal);
+  }
+  for (const l of [0.057, 0.066]) {
+    const clamp = new THREE.BoxGeometry(0.024, 0.0026, 0.007);
+    clamp.rotateX(-0.44);
+    const [, cy, cz] = onFork(l);
+    clamp.translate(0, cy, cz - 0.0015);
+    add(clamp, blackMetal);
+  }
+  rod(onFork(0.057), onFork(0.066), 0.0032, darkMat);
+  for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(0.0021, 0.0021, 0.0012, 14).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, V3(0, rake[1], rake[0]))).translate(...onFork(0.0688, sx * 0.0085)), metal, { threshold: 60 });   // fork caps
+  add(new THREE.CylinderGeometry(0.0019, 0.0019, 0.0016, 12).rotateZ(Math.PI / 2).translate(0.0118, FR, FZ), blackMetal, { threshold: 60 });   // axle nut
+  // The short black hugger over the front tyre, on a stay to each slider.
+  add(arc(FR, FZ, FR + 0.0027, 0.012, 0.35, 1.45), blackMetal, { threshold: 60 });
+  for (const sx of [-1, 1]) rod(onFork(0.006, sx * 0.0085), [sx * 0.0062, FR + 0.022, FZ - 0.016], 0.0007, blackMetal);
+
+  // Headlamp: a small round black bucket ahead of the forks on ears; the round pod above it.
+  {
+    const [, hy, hz] = onFork(0.049);
+    const cy = hy + 0.0012, cz = hz + 0.0088;
+    const bucket = new THREE.LatheGeometry([[0.0001, -0.006], [0.0052, -0.0055], [0.0071, -0.0024], [0.0075, 0.0016], [0.0073, 0.0037]].map(([a, b]) => new THREE.Vector2(a, b)), 32);
+    bucket.rotateX(Math.PI / 2 + 0.06);
+    bucket.translate(0, cy, cz);
+    add(bucket, blackMetal, { threshold: 60 });
+    const bezel = new THREE.TorusGeometry(0.0069, 0.0007, 8, 40);
+    bezel.rotateX(0.06);
+    bezel.translate(0, cy - 0.0002, cz + 0.0038);
+    add(bezel, blackMetal, { threshold: 80 });
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.0063, 32).rotateX(0.06).translate(0, cy - 0.0003, cz + 0.0043), new THREE.MeshBasicMaterial({ color: 0xeef3ff }));
+    lens.userData.base = new THREE.Color(0xeef3ff);
+    bike.add(lens);
+    bikeLamps.push(lens);
+    // The reflector behind the glass: two rings and the bulb's cap.
+    const rings = [];
+    for (const rr of [0.0047, 0.0029]) for (let k = 0; k < 32; k++) {
+      const a0 = (k / 32) * Math.PI * 2, a1 = ((k + 1) / 32) * Math.PI * 2;
+      rings.push(Math.cos(a0) * rr, cy - 0.0003 + Math.sin(a0) * rr, cz + 0.0045, Math.cos(a1) * rr, cy - 0.0003 + Math.sin(a1) * rr, cz + 0.0045);
+    }
+    bike.add(segments(rings, { color: 0x9fb4e8, delay: DL + 0.03, width: 0.8, rest: 0.6 }));
+    bike.add(new THREE.Mesh(new THREE.CircleGeometry(0.0013, 16).rotateX(0.06).translate(0, cy - 0.0003, cz + 0.0046), glass));
+    for (const sx of [-1, 1]) {
+      rod(onFork(0.05, sx * 0.0085), [sx * 0.0078, cy, cz - 0.0012], 0.0012, blackMetal);                     // ears
+      rod([sx * 0.0095, cy - 0.003, cz - 0.003], [sx * 0.0122, cy - 0.0035, cz - 0.001], 0.0006, blackMetal);
+      indicator(sx * 0.0122, cy - 0.0035, cz - 0.001, sx);
+    }
+    // The horn, a round disc under the headlamp on a bracket from the lower clamp.
+    add(new THREE.CylinderGeometry(0.0032, 0.0032, 0.0016, 20).rotateX(Math.PI / 2).translate(0, cy - 0.0098, cz - 0.0038), blackMetal, { threshold: 60 });
+    rod([0, cy - 0.0088, cz - 0.0048], onFork(0.057), 0.0007, blackMetal);
+    const pod = new THREE.CylinderGeometry(0.0046, 0.005, 0.0034, 28);
+    pod.rotateX(-0.55);
+    const [, py, pz] = onFork(0.07);
+    pod.translate(-0.0045, py + 0.0025, pz + 0.0035);
+    add(pod, blackMetal, { threshold: 60 });
+    const face = new THREE.CircleGeometry(0.0039, 24);
+    face.rotateX(-Math.PI / 2 - 0.55);
+    const fy = py + 0.0025 + Math.cos(0.55) * 0.0018, fz = pz + 0.0035 - Math.sin(0.55) * 0.0018;
+    face.translate(-0.0045, fy, fz);
+    bike.add(new THREE.Mesh(face, glass));
+    // Its speedo: a dial arc and the needle, drawn on the face.
+    const dial = [], up = V3(0, Math.sin(0.55), Math.cos(0.55)), across = V3(1, 0, 0), o = V3(-0.0045, fy + 0.0002, fz + 0.0001);
+    const onFace = (a, r) => o.clone().addScaledVector(across, Math.cos(a) * r).addScaledVector(up, -Math.sin(a) * r).toArray();
+    for (let k = 0; k < 20; k++) dial.push(...onFace(-0.6 - (k / 20) * 1.9 * Math.PI * 0.55, 0.003), ...onFace(-0.6 - ((k + 1) / 20) * 1.9 * Math.PI * 0.55, 0.003));
+    dial.push(...onFace(0, 0), ...onFace(-2.2, 0.0026));
+    bike.add(segments(dial, { color: 0x9fb4e8, delay: DL + 0.03, width: 0.8, rest: 0.7 }));
+  }
+
+  // Handlebar on short risers, grips, levers and round bar-end mirrors hanging down.
+  {
+    const [, by, bz] = onFork(0.066);
+    // The front brake line, from the caliper up the right fork to the reservoir.
+    tube([[0.0122, FR + 0.0105, FZ - 0.0112], onFork(0.02, 0.0118), onFork(0.045, 0.0121), onFork(0.06, 0.013), [0.0175, by + 0.0035, bz + 0.0012], [0.0185, by + 0.0068, bz - 0.0004]], 0.0005, blackMetal);
+    for (const sx of [-1, 1]) rod([sx * 0.005, by, bz], [sx * 0.005, by + 0.0045, bz - 0.0005], 0.0013, blackMetal);
+    const barY = by + 0.0047, barZ = bz - 0.0008;
+    /* Cables and hoses, looping forward past the headlamp and back under the tank: two
+       throttle cables from the right switch to the throttle body, the clutch cable from the
+       left lever down the left downtube, and the loom from the pod into the frame. */
+    const [, ly, lz] = onFork(0.049);
+    const cable = (pts, r = 0.00045) => tube(pts, r, seatMat);
+    for (const off of [0, 0.0012]) cable([[0.0265 - off, barY + 0.0004, barZ - 0.0016], [0.0235 - off, barY - 0.0045, barZ + 0.0068], [0.0155 - off, ly + 0.006, lz + 0.006], [0.011 - off, 0.0705, 0.041], [0.0092, 0.0645, 0.031], [0.011, 0.0605, 0.012], [0.0115, 0.0565, -0.002]]);
+    cable([[-0.0245, barY + 0.0008, barZ - 0.0012], [-0.0222, barY - 0.0048, barZ + 0.0078], [-0.0148, ly + 0.0055, lz + 0.0065], [-0.011, 0.068, 0.0432], [-0.0098, 0.055, 0.0455], [-0.0108, 0.0455, 0.0372]]);
+    cable([[-0.0045, by + 0.006, bz + 0.002], [-0.0032, by - 0.0035, bz + 0.0042], [-0.002, 0.0705, 0.0405]], 0.0007);
+    tube([[-0.04, barY + 0.0025, barZ - 0.008], [-0.026, barY + 0.0018, barZ - 0.003], [-0.012, barY + 0.0004, barZ], [0, barY, barZ + 0.0005], [0.012, barY + 0.0004, barZ], [0.026, barY + 0.0018, barZ - 0.003], [0.04, barY + 0.0025, barZ - 0.008]], 0.0011, blackMetal);
+    // Switch cubes inboard of the grips, the front brake's reservoir by the right clamp.
+    add(new THREE.BoxGeometry(0.004, 0.0028, 0.0035).translate(0.0185, barY + 0.003, barZ - 0.0008), blackMetal);
+    for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.0046, 0.0042, 0.0042).rotateY(sx * -0.3).translate(sx * 0.0272, barY + 0.0016, barZ - 0.0033), blackMetal);
+    for (const sx of [-1, 1]) {
+      rod([sx * 0.0295, barY + 0.0021, barZ - 0.0045], [sx * 0.0405, barY + 0.0026, barZ - 0.0085], 0.0018, seatMat);
+      rod([sx * 0.025, barY + 0.0016, barZ - 0.001], [sx * 0.036, barY - 0.0012, barZ + 0.007], 0.0006, metal);
+      const end = [sx * 0.0408, barY + 0.0026, barZ - 0.0086];
+      tube([end, [sx * 0.0442, barY - 0.0012, barZ - 0.009], [sx * 0.0462, barY - 0.0058, barZ - 0.0094]], 0.0007, blackMetal);
+      const head = new THREE.CylinderGeometry(0.0043, 0.0043, 0.0015, 24).rotateX(Math.PI / 2);
+      head.translate(sx * 0.0478, barY - 0.0094, barZ - 0.0098);
+      add(head, blackMetal, { threshold: 60 });
+      bike.add(new THREE.Mesh(new THREE.CircleGeometry(0.0037, 20).rotateY(Math.PI).translate(sx * 0.0478, barY - 0.0094, barZ - 0.0107), glass));
+    }
+  }
+
+  // The tank: a full teardrop sitting low over the cylinder, deepest at its front third,
+  // tapering back into the seat, with knee recesses, a badge each side and a cap on top.
+  const tankW = S([[-0.014, 0.0085], [-0.006, 0.0122], [0.004, 0.0152], [0.014, 0.0166], [0.026, 0.0156], [0.034, 0.011]]);
+  const tankA = S([[-0.014, 0.0022], [-0.006, 0.0052], [0.004, 0.008], [0.014, 0.0096], [0.028, 0.0088], [0.034, 0.0068]]);
+  const tankB = S([[-0.014, 0.0045], [0.008, 0.009], [0.03, 0.0098], [0.034, 0.008]]);
+  const tankY = S([[-0.014, 0.0728], [0, 0.0745], [0.012, 0.0752], [0.034, 0.0785]]);
+  const tank = body(rowsOf(-0.014, 0.034, 32, 0.0045, 0.004), (u) => {
+    const k = dome(u, -0.014, 0.034, 0.0045, 0.004);
+    return { w: tankW(u) * k, above: tankA(u) * (0.6 + 0.4 * k), below: tankB(u) * (0.6 + 0.4 * k), y: tankY(u) };
+  }, 0.85, { tipLo: -0.0188, tipHi: 0.0385 });
+  drape(tank, (x, y, z) => -0.0017 * sstep(0.45, 0.9, Math.abs(x) / 0.0165) * zone(z, -0.013, 0.007) * zone(y, 0.065, 0.079));
+  add(tank, paint);
+  for (const sx of [-1, 1]) bike.add(new THREE.Mesh(new THREE.CircleGeometry(0.0036, 24).scale(1.5, 0.75, 1).rotateY(sx * Math.PI / 2).translate(sx * 0.0168, 0.0755, 0.013), pale));
+  add(new THREE.TorusGeometry(0.0034, 0.0005, 8, 28).rotateX(Math.PI / 2).translate(0, 0.0848, 0.016), metal, { threshold: 80 });
+  add(new THREE.CylinderGeometry(0.0031, 0.0031, 0.0009, 24).translate(0, 0.0849, 0.016), blackMetal, { threshold: 60 });
+  add(new THREE.BoxGeometry(0.003, 0.0008, 0.0016).translate(0, 0.0852, 0.0197), metal);   // the cap's hinge
+
+  // The seat: long and flat, tucked under the tank's tail and rising to a rounded hump at its end.
+  const seatW = S([[-0.082, 0.0085], [-0.07, 0.0118], [-0.04, 0.013], [-0.016, 0.011], [-0.008, 0.0085]]);
+  const seatY = S([[-0.082, 0.0742], [-0.06, 0.0736], [-0.035, 0.0728], [-0.016, 0.0722], [-0.008, 0.0724]]);
+  const seatA = S([[-0.082, 0.0042], [-0.071, 0.0072], [-0.058, 0.0058], [-0.035, 0.0042], [-0.008, 0.0036]]);
+  add(body(rowsOf(-0.082, -0.008, 32, 0.0045, 0.003), (u) => ({ w: seatW(u) * dome(u, -0.082, -0.008, 0.0045, 0.003), above: seatA(u), below: 0.0066, y: seatY(u) }), 0.45, { tipLo: -0.0865, tipHi: -0.005 }), seatMat);
+  {
+    // The stitched seam running round the seat's top edge.
+    const seam = [], n = 40, pt = (u, sx) => {
+      const k = Math.max(dome(u, -0.082, -0.008, 0.0045, 0.003), 0.25);
+      return [sx * seatW(u) * 0.9 * k, seatY(u) + seatA(u) * 0.62, u];
+    };
+    for (const sx of [-1, 1]) for (let i = 0; i < n; i++) {
+      const u0 = -0.084 + (0.075 * i) / n, u1 = -0.084 + (0.075 * (i + 1)) / n;
+      seam.push(...pt(u0, sx), ...pt(u1, sx));
+    }
+    bike.add(segments(seam, { delay: DL + 0.03, width: 0.8, rest: 0.35 }));
+  }
+
+  // Side panels: rounded and black under the seat's nose, each with the round Hunter badge.
+  for (const sx of [-1, 1]) {
+    add(sideSlab([[-0.009, 0.0628], [-0.0405, 0.0634], [-0.037, 0.0478], [-0.014, 0.046]], 0.0052, 0.0016, sx * 0.0136), blackMetal);
+    disc(0.0045, sx * 0.0146, 0.0552, -0.0245, pale);
+    disc(0.0031, sx * 0.0147, 0.0552, -0.0245, glass);
+  }
+
+  // The tail: the round lamp at the seat's end, indicators on short stalks either side, and the long
+  // black number-plate arm sweeping down and back below them to a blank plate.
+  {
+    add(new THREE.BoxGeometry(0.014, 0.006, 0.02).translate(0, 0.0675, -0.072), blackMetal);
+    add(new THREE.CylinderGeometry(0.0037, 0.0037, 0.0032, 24).rotateX(Math.PI / 2).translate(0, 0.0692, -0.0836), blackMetal, { threshold: 60 });
+    const tail = new THREE.Mesh(new THREE.CircleGeometry(0.0031, 24).rotateY(Math.PI).translate(0, 0.0692, -0.0853), new THREE.MeshBasicMaterial({ color: 0x6fe3cf }));
+    tail.userData.base = new THREE.Color(0x6fe3cf);
+    bike.add(tail);
+    bikeLamps.push(tail);
+    // The LED's ring and centre behind the lens.
+    const led = [];
+    for (let k = 0; k < 24; k++) {
+      const a0 = (k / 24) * Math.PI * 2, a1 = ((k + 1) / 24) * Math.PI * 2;
+      led.push(Math.cos(a0) * 0.0021, 0.0692 + Math.sin(a0) * 0.0021, -0.0855, Math.cos(a1) * 0.0021, 0.0692 + Math.sin(a1) * 0.0021, -0.0855);
+    }
+    bike.add(segments(led, { color: 0xdff8f3, delay: DL + 0.03, width: 0.8, rest: 0.8 }));
+    bike.add(new THREE.Mesh(new THREE.CircleGeometry(0.0008, 12).rotateY(Math.PI).translate(0, 0.0692, -0.0856), glass));
+    for (const sx of [-1, 1]) {
+      rod([sx * 0.004, 0.0685, -0.08], [sx * 0.0098, 0.0685, -0.0815], 0.0006, blackMetal);
+      indicator(sx * 0.0098, 0.0685, -0.0815, sx);
+    }
+    add(sideSlab([[-0.066, 0.0655], [-0.08, 0.0618], [-0.093, 0.0548], [-0.1015, 0.0458], [-0.0985, 0.0442], [-0.0905, 0.0525], [-0.0785, 0.0592], [-0.065, 0.0628]], 0.0012, 0.006, 0), blackMetal);
+    const plate = new THREE.BoxGeometry(0.018, 0.011, 0.0008);
+    plate.rotateX(-0.55);
+    plate.translate(0, 0.0418, -0.1035);
+    add(plate, blackMetal);
+    // A reflector on the arm, and the pillion footrests on black hangers either side.
+    add(new THREE.BoxGeometry(0.0062, 0.0022, 0.0006).rotateX(-0.75).translate(0, 0.0532, -0.0928), mat(0.25));
+    for (const sx of [-1, 1]) {
+      add(sideSlab([[-0.034, 0.047], [-0.051, 0.0345], [-0.048, 0.031], [-0.031, 0.043]], 0.002, 0.0018, sx * 0.0128), blackMetal);
+      rod([sx * 0.0128, 0.0325, -0.0495], [sx * 0.0215, 0.0322, -0.0505], 0.0011, seatMat);
+    }
+  }
+
+  /* The engine, the 349 cc J-series single: a crankcase taller under the cylinder and
+     stepping down to the gearbox, the cylinder standing almost upright with closely set
+     fins and a deeper-finned head under a rocker cover, the throttle body behind it; on the
+     right the long oval clutch cover with its raised centre and a round oil-filter cover low
+     at the front; on the left the round alternator cover and the sprocket cover. */
+  {
+    add(sideSlab([[0.031, 0.0175], [0.0325, 0.042], [0.022, 0.0465], [0.004, 0.0458], [-0.009, 0.0405], [-0.0095, 0.0215], [0.004, 0.0152]], 0.006, 0.024, 0), darkMat);
+    const lean = 0.12, ax = [Math.sin(lean), Math.cos(lean)];
+    const at = (l) => [0.0145 + ax[0] * l, 0.0445 + ax[1] * l];
+    rod([0, ...at(-0.002).reverse()], [0, ...at(0.0185).reverse()], 0.0074, darkMat);
+    const fin = (w, d, l, t) => {
+      const g = softSlab(roundRect(w, d, 0.0035), t, t / 3);
+      g.rotateX(-Math.PI / 2 + lean);
+      const [fz, fy] = at(l);
+      g.translate(0, fy, fz);
+      add(g, finMat, { threshold: 60, rest: 0.25 });
+    };
+    for (let k = 0; k < 6; k++) fin(0.0232, 0.0198, 0.0015 + k * 0.0021, 0.0008);   // barrel
+    for (const l of [0.0146, 0.0167]) fin(0.0252, 0.0215, l, 0.0009);                 // head
+    const [hz, hy] = at(0.0193);
+    add(softSlab(roundRect(0.019, 0.0145, 0.0045), 0.0024, 0.0008).rotateX(-Math.PI / 2 + lean).translate(0, hy, hz), blackMetal);
+    rod([0.006, 0.0575, 0.006], [0.0115, 0.0555, -0.005], 0.0024, blackMetal);         // throttle body
+    const clutch = softSlab(roundRect(0.025, 0.017, 0.008), 0.0026, 0.0008);
+    clutch.rotateY(-Math.PI / 2);
+    clutch.translate(0.0131, 0.029, 0.008);
+    add(clutch, metal, { threshold: 60, rest: 0.5 });
+    const boss = softSlab(roundRect(0.012, 0.0075, 0.0035), 0.0012, 0.0004);
+    boss.rotateY(-Math.PI / 2);
+    boss.translate(0.0148, 0.0292, 0.0055);
+    add(boss, blackMetal, { threshold: 60 });
+    add(new THREE.CylinderGeometry(0.0032, 0.0032, 0.0022, 18).rotateZ(Math.PI / 2).translate(0.0133, 0.0213, 0.025), blackMetal, { threshold: 60 });
+    add(new THREE.CylinderGeometry(0.0078, 0.0082, 0.0028, 36).rotateZ(Math.PI / 2).translate(-0.0132, 0.0305, 0.014), blackMetal, { threshold: 60, rest: 0.5 });
+    const sprocket = softSlab(roundRect(0.012, 0.0095, 0.004), 0.0018, 0.0006);
+    sprocket.rotateY(-Math.PI / 2);
+    sprocket.translate(-0.0128, 0.0285, -0.004);
+    add(sprocket, blackMetal, { threshold: 60 });
+  }
+
+  // Exhaust, all black: the header curling round the front of the crankcase and under it,
+  // back to a long silencer running low along the right side, just short of the rear axle.
+  tube([[0.004, 0.058, 0.026], [0.01, 0.052, 0.034], [0.0145, 0.04, 0.039], [0.0165, 0.025, 0.036], [0.017, 0.0145, 0.022], [0.0175, 0.0135, 0], [0.0185, 0.018, -0.012], [0.019, 0.0235, -0.018]], 0.0021, blackMetal);
+  const sR = S([[-0.06, 0.0045], [-0.054, 0.0057], [-0.026, 0.0058], [-0.018, 0.0036]]);
+  const sY = S([[-0.06, 0.0355], [-0.04, 0.0305], [-0.018, 0.0245]]);
+  add(body(rowsOf(-0.06, -0.018, 24), (u) => ({ w: sR(u), above: sR(u), below: sR(u), y: sY(u), x: 0.0195 }), 1, { tipLo: -0.0603 }), blackMetal);
+  bike.add(new THREE.Mesh(new THREE.CircleGeometry(0.0032, 20).rotateY(Math.PI).translate(0.0195, 0.0355, -0.0607), glass));
+  {
+    // A heat shield sleeving the header where it drops past the front of the engine.
+    tube([[0.0118, 0.0475, 0.037], [0.0142, 0.041, 0.0392], [0.0158, 0.032, 0.0385], [0.0165, 0.026, 0.0365]], 0.0029, blackMetal);
+    // Along the silencer, a shield over its outer top, and a brushed flare at its tail.
+    const A = V3(0.0195, 0.0262, -0.021), B = V3(0.0195, 0.0335, -0.052), d = B.clone().sub(A);
+    const q = new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize());
+    const shield = new THREE.CylinderGeometry(0.0067, 0.0067, d.length(), 18, 1, true, -0.3, 2.3);
+    shield.applyQuaternion(q);
+    shield.translate(...A.clone().add(B).multiplyScalar(0.5).toArray());
+    add(shield, blackMetal, { threshold: 60 });
+    const flare = new THREE.CylinderGeometry(0.0043, 0.0049, 0.0028, 20, 1, true);
+    flare.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, V3(0, 0.27, -0.96).normalize()));
+    flare.translate(0.0195, 0.0352, -0.0593);
+    add(flare, metal, { threshold: 60, rest: 0.5 });
+    // The catalyst box beside the crankcase's underside on the right, the header running into it.
+    const cat = softSlab(roundRect(0.026, 0.006, 0.0025), 0.008, 0.001);
+    cat.rotateY(-Math.PI / 2);
+    cat.translate(0.0148, 0.0165, 0.008);
+    add(cat, blackMetal);
+  }
+
+  // Frame: the backbone under the tank, twin downtubes cradling the engine, rails under the seat.
+  tube([[0, 0.0815, 0.038], [0, 0.0745, 0.012], [0, 0.0695, -0.02], [0, 0.068, -0.032]], 0.0017, darkMat);
+  for (const sx of [-1, 1]) {
+    tube([[sx * 0.003, 0.078, 0.039], [sx * 0.008, 0.056, 0.0455], [sx * 0.0115, 0.03, 0.0435], [sx * 0.012, 0.0152, 0.03], [sx * 0.012, 0.0142, -0.012], [sx * 0.012, 0.032, -0.02], [sx * 0.0095, 0.055, -0.024], [sx * 0.008, 0.067, -0.03]], 0.0015, darkMat);
+    tube([[sx * 0.008, 0.067, -0.03], [sx * 0.0088, 0.0668, -0.06], [sx * 0.0085, 0.0662, -0.078]], 0.0014, darkMat);
+    // The rear subframe's lower rail, from behind the gearbox up to the seat rail's end.
+    tube([[sx * 0.0115, 0.034, -0.02], [sx * 0.0105, 0.05, -0.045], [sx * 0.009, 0.0645, -0.072]], 0.0012, darkMat);
+    // A box-section swingarm from the pivot to the rear axle, with a chain adjuster at its end.
+    const P0 = V3(sx * 0.0115, 0.031, -0.014), P1 = V3(sx * 0.0095, RR, RZ);
+    const arm = softSlab(roundRect(0.0032, 0.0058, 0.0012), P0.distanceTo(P1), 0.0006);
+    arm.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), P1.clone().sub(P0).normalize()));
+    arm.translate(...P0.clone().add(P1).multiplyScalar(0.5).toArray());
+    add(arm, darkMat);
+    add(new THREE.BoxGeometry(0.0014, 0.0044, 0.0064).translate(sx * 0.0117, RR, RZ + 0.0018), blackMetal);
+    // A twin shock leaning forward, eyes at both ends on brackets, with its spring.
+    const lo = [sx * 0.0112, 0.0298, -0.0605], hi = [sx * 0.0112, 0.0635, -0.0515];
+    rod(lo, hi, 0.0013, blackMetal);
+    for (const e of [lo, hi]) add(new THREE.CylinderGeometry(0.0018, 0.0018, 0.0036, 14).rotateZ(Math.PI / 2).translate(...e), blackMetal, { threshold: 60 });
+    add(new THREE.BoxGeometry(0.0016, 0.0046, 0.0046).translate(sx * 0.0102, 0.0657, -0.0515), darkMat);
+    const coil = [];
+    const turns = 9, n = turns * 16, A = V3(...lo), d = V3(...hi).sub(A);
+    for (let k = 0; k < n; k++) {
+      const p = (t) => { const a = t * turns * Math.PI * 2, s = 0.14 + t * 0.6; return [A.x + Math.cos(a) * 0.0027, A.y + d.y * s, A.z + d.z * s + Math.sin(a) * 0.0027]; };
+      coil.push(...p(k / n), ...p((k + 1) / n));
+    }
+    bike.add(segments(coil, { delay: DL + 0.02, width: 1, rest: 0.6 }));
+    // Footpegs, and the brake pedal (right) and gear lever (left) reaching forward from them.
+    rod([sx * 0.012, 0.028, -0.016], [sx * 0.0225, 0.0278, -0.0175], 0.0012, seatMat);
+    rod([sx * 0.0145, 0.0255, -0.013], [sx * 0.0172, 0.0215, 0.008], 0.0008, blackMetal);
+  }
+  // Chain on the left, from the gearbox sprocket to the rear one.
+  {
+    const x = -0.0112, a = [0.0285, -0.004, 0.0045], b = [RR, RZ, 0.0095], line = [];
+    const ring = (cy, cz, r, from, to) => { for (let k = 0; k < 16; k++) { const t0 = from + ((to - from) * k) / 16, t1 = from + ((to - from) * (k + 1)) / 16; line.push(x, cy + Math.cos(t0) * r, cz + Math.sin(t0) * r, x, cy + Math.cos(t1) * r, cz + Math.sin(t1) * r); } };
+    ring(a[0], a[1], a[2], -0.4, Math.PI + 0.25);
+    ring(b[0], b[1], b[2], Math.PI + 0.25, Math.PI * 2 - 0.4);
+    line.push(x, a[0] + Math.cos(-0.4) * a[2], a[1] + Math.sin(-0.4) * a[2], x, b[0] + Math.cos(-0.4) * b[2], b[1] + Math.sin(-0.4) * b[2]);
+    line.push(x, a[0] + Math.cos(Math.PI + 0.25) * a[2], a[1] + Math.sin(Math.PI + 0.25) * a[2], x, b[0] + Math.cos(Math.PI + 0.25) * b[2], b[1] + Math.sin(Math.PI + 0.25) * b[2]);
+    bike.add(segments(line, { delay: DL + 0.02, width: 1, rest: 0.55 }));
+    add(new THREE.CylinderGeometry(0.0095, 0.0095, 0.0008, 28).rotateZ(Math.PI / 2).translate(-0.0102, RR, RZ), blackMetal, { threshold: 60 });
+    // The chain guard over the top run.
+    add(sideSlab([[-0.012, 0.0343], [-0.012, 0.0377], [-0.058, 0.0417], [-0.0605, 0.0405], [-0.058, 0.0384]], 0.0008, 0.0012, -0.0123), blackMetal);
+  }
+  // The swingarm's pivot bolt and the cross brace just behind it.
+  add(new THREE.CylinderGeometry(0.0016, 0.0016, 0.0285, 14).rotateZ(Math.PI / 2).translate(0, 0.031, -0.014), blackMetal, { threshold: 60 });
+  rod([-0.011, 0.0315, -0.025], [0.011, 0.0315, -0.025], 0.0016, darkMat);
+  // The side stand, out to the left and down to the desk, which the bike leans onto.
+  const LEAN = 0.1;
+  const foot = [-0.034, 0.034 * Math.tan(LEAN), 0.002];
+  rod([-0.012, 0.016, -0.008], foot, 0.0011, darkMat);
+  add(new THREE.BoxGeometry(0.004, 0.0008, 0.005).translate(...foot), darkMat);
+
+  bike.rotation.z = LEAN;
+  bike.scale.setScalar(1.15);
+  scene.add(inspectable(at(bike, 0.92, TOP, -1.08, -0.6), V3(1.13, 0.9, -0.79), V3(0.92, 0.81, -1.08), "/yamdrive", 0.15));
+}
+
+/* A DJI Osmo Pocket 3 standing on the left of the desk, built to its real size
+   (139.7 × 42.2 × 33.5 mm) after DJI's photos, and shown larger, like the other
+   props. Down its front: a short ribbed strip, the 2-inch screen turned sideways
+   as it is when filming (wider than the handle), a ribbed panel, then the
+   controls: the knurled joystick, the record button with its red ring, the small
+   function button and the red status light. On top the three-axis gimbal: the
+   pan motor, the arm up the right side, the tilt motor and the camera head, vents
+   along its top and the big 1-inch-sensor lens set to one side under a silver
+   ring, turned to face the room and resting on Rahul. Red is used here and only
+   here, for recording. In its close-up the gimbal pans slowly either side of
+   him, the status light blinks, the screen shows what its camera sees, live,
+   with the REC timer running, and pressing record turns on the visitor's own
+   webcam instead (see `webcamOn`). */
+const OSMO_RED = 0xff4d5e;
+const osmo = new THREE.Group(), gimbal = new THREE.Group(), osmoHead = new THREE.Group();
+const osmoRec = new THREE.Mesh(undefined, new THREE.MeshBasicMaterial({ color: OSMO_RED, transparent: true, opacity: 0 }));   // the status light
+const osmoView = new THREE.WebGLRenderTarget(320, 180, { samples: 2 });   // what its camera sees
+const osmoCam = new THREE.PerspectiveCamera(62, 16 / 9, 0.03, 20);
+const OSMO_LENS = V3(-0.0065, 0, 0.0165);                                  // its lens, in the head's space
+const osmoScreen = new THREE.MeshBasicMaterial({ map: osmoView.texture });
+const [osmoUICanvas, osmoUICtx] = canvas2d(640, 360);
+const osmoUITex = canvasTex(osmoUICanvas);
+const osmoWebcamParts = [];                                                // a click on these, close up, toggles the webcam
+{
+  const W = 0.0422, D = 0.0335, H = 0.095, DL = 0.84;
+  const tone = (t, brush = 0) => {
+    const m = iridMaterial({ dir: V3(0.3, 0.85, 0.4).normalize(), phase: 0.2, size: V3(0.05, 0.14, 0.04), smooth: 1, brush });
+    m.uniforms.uTone.value = t;
+    return m;
+  };
+  const body = tone(0.95), deep = tone(1.35), metal = tone(0.12, 1);
+  const glass = new THREE.MeshBasicMaterial({ color: SCREEN_DARK, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const red = new THREE.MeshBasicMaterial({ color: OSMO_RED });
+  const add = (parent, geo, material, o = {}) => {
+    const part = drawn(geo, { material, delay: DL, width: 1, threshold: 40, rest: 0.45, ...o });
+    parent.add(part);
+    return part;
+  };
+  // A rounded slab standing upright: w wide, d deep, h tall, its base at y0. The soft
+  // edge grows the outline, so the outline starts that much smaller to keep the size.
+  const upright = (w, d, h, r, y0, bevel = 0.002) => {
+    const g = softSlab(roundRect(w - bevel * 2, d - bevel * 2, Math.max(0.0005, r - bevel)), h, bevel);
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, y0 + h / 2, 0);
+    return g;
+  };
+  // A rounded slab facing forward: w × h, t thick, centred at (x, y, z).
+  const facing = (w, h, r, t, x, y, z) => {
+    const b = Math.min(0.0008, t / 3);
+    return softSlab(roundRect(w - b * 2, h - b * 2, Math.max(0.0005, r - b)), t, b).translate(x, y, z);
+  };
+  const ring = (r, x, y, z, n = 32) => {
+    const a = [];
+    for (let k = 0; k < n; k++) {
+      const a0 = (k / n) * Math.PI * 2, a1 = ((k + 1) / n) * Math.PI * 2;
+      a.push(x + Math.cos(a0) * r, y + Math.sin(a0) * r, z, x + Math.cos(a1) * r, y + Math.sin(a1) * r, z);
+    }
+    return a;
+  };
+  // Slanting ribs, clipped to a w × h panel centred at (cx, cy), on the plane z.
+  const ribs = (cx, cy, w, h, z, step = 0.0018, k = 1.1) => {
+    const a = [], x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2;
+    for (let c = y0 - k * w; c <= y1 + k * w; c += step) {
+      // The line y = c + k (x - x0), kept to where it crosses the panel.
+      const xa = x0 + (y0 - c) / k, xb = x0 + (y1 - c) / k;
+      const s = Math.max(x0, Math.min(xa, xb)), e = Math.min(x1, Math.max(xa, xb));
+      if (e - s > 0.0006) a.push(s, c + k * (s - x0), z, e, c + k * (e - x0), z);
+    }
+    return a;
+  };
+
+  // The handle, narrowing a touch toward its foot.
+  const handle = upright(W, D, H, 0.0105, 0, 0.003);
+  {
+    const p = handle.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (0.93 + 0.07 * Math.min(1, Math.max(0, p.getY(i)) / H)));
+    handle.computeVertexNormals();
+  }
+  add(osmo, handle, body);
+  const zf = D / 2;
+  // The ribbed strip above the screen and the ribbed panel below it.
+  add(osmo, facing(0.03, 0.0062, 0.0022, 0.0008, 0, 0.0905, zf + 0.0001), deep);
+  add(osmo, facing(0.032, 0.0118, 0.003, 0.0008, 0, 0.0505, zf + 0.0001), deep);
+  osmo.add(segments([...ribs(0, 0.0905, 0.028, 0.0052, zf + 0.0007), ...ribs(0, 0.0505, 0.03, 0.0106, zf + 0.0007)], { color: 0x6c7cb8, delay: DL + 0.02, width: 0.7, rest: 0.32 }));
+  // The controls: the knurled joystick, the record button with its red ring, the function
+  // button between them and the red status light.
+  add(osmo, new THREE.CylinderGeometry(0.0046, 0.0048, 0.0028, 32).rotateX(Math.PI / 2).translate(-0.0088, 0.0365, zf + 0.0014), deep, { threshold: 60 });
+  const knurl = [];
+  for (let k = 0; k < 28; k++) { const a = (k / 28) * Math.PI * 2; knurl.push(-0.0088 + Math.cos(a) * 0.0034, 0.0365 + Math.sin(a) * 0.0034, zf + 0.0029, -0.0088 + Math.cos(a) * 0.0046, 0.0365 + Math.sin(a) * 0.0046, zf + 0.0029); }
+  osmo.add(segments(knurl, { color: 0x6c7cb8, delay: DL + 0.02, width: 0.7, rest: 0.4 }));
+  const rec = add(osmo, new THREE.CylinderGeometry(0.0046, 0.0046, 0.0016, 28).rotateX(Math.PI / 2).translate(0.0088, 0.0365, zf + 0.0008), deep, { threshold: 60 });
+  osmoWebcamParts.push(rec.userData.mesh);
+  osmo.add(new THREE.Mesh(new THREE.TorusGeometry(0.0049, 0.0006, 8, 32).translate(0.0088, 0.0365, zf + 0.0012), red));
+  add(osmo, facing(0.0046, 0.0022, 0.001, 0.0012, 0, 0.0418, zf + 0.0005), metal);
+  osmoRec.geometry = new THREE.CircleGeometry(0.0007, 12).translate(-0.0128, 0.0428, zf + 0.0003);
+  osmo.add(osmoRec);
+  // The screen, turned sideways on its pivot, wider than the handle; the camera's view on it,
+  // and the screen's own readout drawn over that.
+  add(osmo, facing(0.05, 0.0295, 0.004, 0.0036, 0, 0.0735, zf + 0.0038), deep);
+  const sz = zf + 0.0038 + 0.0018 + 0.0001;
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.0445, 0.025).translate(0, 0.0735, sz), osmoScreen);
+  osmo.add(screen);
+  osmoWebcamParts.push(screen);
+  osmo.add(new THREE.Mesh(new THREE.PlaneGeometry(0.0445, 0.025).translate(0, 0.0735, sz + 0.00015), new THREE.MeshBasicMaterial({ map: osmoUITex, transparent: true, depthWrite: false })));
+
+  // The gimbal: the pan motor on the handle's top, then (turning with it) the arm up the
+  // right side, the tilt motor, and the camera head with its vents and lens.
+  add(osmo, new THREE.CylinderGeometry(0.0125, 0.0138, 0.009, 32).translate(0, H + 0.0045, 0), body, { threshold: 60 });
+  gimbal.position.set(0, H + 0.009, 0);
+  gimbal.rotation.y = 0.4;   // resting on Rahul
+  osmo.add(gimbal);
+  add(gimbal, upright(0.0075, 0.016, 0.031, 0.0035, 0, 0.0015).translate(0.0182, 0, 0), body);
+  add(gimbal, new THREE.CylinderGeometry(0.0085, 0.0085, 0.0065, 28).rotateZ(Math.PI / 2).translate(0.0128, 0.0262, 0), deep, { threshold: 60 });
+  osmoHead.position.set(0, 0.0262, 0);
+  gimbal.add(osmoHead);
+  add(osmoHead, softSlab(roundRect(0.026, 0.019, 0.0045), 0.024, 0.003).translate(-0.0035, 0, 0), body);
+  const vents = [];
+  for (let k = 0; k < 7; k++) { const x = -0.0145 + k * 0.0024; vents.push(x, 0.01255, -0.0085, x, 0.01255, 0.0035); }
+  osmoHead.add(segments(vents, { color: 0x6c7cb8, delay: DL + 0.03, width: 0.8, rest: 0.45 }));
+  add(osmoHead, new THREE.CylinderGeometry(0.0096, 0.0099, 0.0026, 40).rotateX(Math.PI / 2).translate(-0.0065, 0, 0.0133), metal, { threshold: 60, rest: 0.55 });
+  add(osmoHead, new THREE.CylinderGeometry(0.0079, 0.0081, 0.003, 36).rotateX(Math.PI / 2).translate(-0.0065, 0, 0.0136), deep, { threshold: 60 });
+  osmoHead.add(new THREE.Mesh(new THREE.CircleGeometry(0.0069, 36).translate(-0.0065, 0, 0.0152), glass));
+  osmoHead.add(segments([...ring(0.0058, -0.0065, 0, 0.0153), ...ring(0.0027, -0.0065, 0, 0.0153, 24)], { color: 0x8fd8cf, delay: DL + 0.03, width: 0.8, rest: 0.5 }));
+  osmo.scale.setScalar(1.6);
+  scene.add(inspectable(at(osmo, -0.82, TOP, -0.98, 0.35), V3(-0.66, 0.93, -0.55), V3(-0.82, 0.86, -0.98), "/videos"));
+}
+
+/* The screen's readout, drawn over the camera's view: the red REC pill with the
+   timer while it records, and a hint along the bottom when there is one. */
+function drawOsmoUI(secs, hint) {
+  const x = osmoUICtx, W = osmoUICanvas.width, H = osmoUICanvas.height;
+  x.clearRect(0, 0, W, H);
+  x.textBaseline = "middle";
+  if (secs !== null) {
+    x.fillStyle = "#ff4d5e";
+    x.beginPath(); x.roundRect(26, 22, 196, 54, 27); x.fill();
+    x.fillStyle = "#ffffff";
+    x.beginPath(); x.arc(56, 49, 9, 0, Math.PI * 2); x.fill();
+    x.font = '600 30px "Geist Mono", monospace';
+    x.fillText(String(Math.floor(secs / 60)).padStart(2, "0") + ":" + String(secs % 60).padStart(2, "0"), 78, 50);
+  }
+  if (hint) {
+    x.font = '600 28px Geist, sans-serif';
+    const w = x.measureText(hint).width + 56;
+    x.fillStyle = "rgba(5, 10, 28, 0.74)";
+    x.beginPath(); x.roundRect((W - w) / 2, H - 86, w, 58, 29); x.fill();
+    x.fillStyle = "#eef3ff";
+    x.textAlign = "center";
+    x.fillText(hint, W / 2, H - 56);
+    x.textAlign = "left";
+  }
+  osmoUITex.needsUpdate = true;
+}
+
+/* An easter egg: in the Osmo's close-up, press its record button (or tap its
+   screen) and it asks for your webcam, then shows you on its screen, mirrored
+   like a selfie and cropped to fill it, with the REC timer running. The picture
+   never leaves your browser, and the camera turns off when you press record
+   again or leave the close-up. */
+const webcam = { stream: null, video: null, tex: null, state: "off", failedAt: -9 };   // off | asking | on | failed
+const canWebcam = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+async function webcamOn() {
+  if (!canWebcam || webcam.state === "asking" || webcam.state === "on") return;
+  webcam.state = "asking";
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 360 } }, audio: false });
+    // You may have left the close-up while the browser was asking.
+    if (!(focus && focus.obj === osmo)) { stream.getTracks().forEach((t) => t.stop()); webcam.state = "off"; return; }
+    const video = document.createElement("video");
+    video.muted = true; video.playsInline = true; video.srcObject = stream;
+    await video.play();
+    const tex = new THREE.VideoTexture(video);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const fx = Math.min(1, (16 / 9) / (video.videoWidth / video.videoHeight || 16 / 9)), fy = Math.min(1, (video.videoWidth / video.videoHeight || 16 / 9) / (16 / 9));
+    tex.repeat.set(-fx, fy);
+    tex.offset.set((1 + fx) / 2, (1 - fy) / 2);
+    Object.assign(webcam, { stream, video, tex, state: "on" });
+    osmoScreen.map = tex;
+    osmoScreen.needsUpdate = true;
+  } catch {
+    webcam.state = "failed";
+    webcam.failedAt = performance.now() / 1000;
+  }
+}
+function webcamOff() {
+  if (webcam.stream) webcam.stream.getTracks().forEach((t) => t.stop());
+  if (webcam.video) webcam.video.srcObject = null;
+  if (webcam.tex) webcam.tex.dispose();
+  Object.assign(webcam, { stream: null, video: null, tex: null });
+  if (webcam.state !== "failed") webcam.state = "off";
+  osmoScreen.map = osmoView.texture;
+  osmoScreen.needsUpdate = true;
+}
+const toggleWebcam = () => (webcam.state === "on" ? webcamOff() : webcamOn());
+
+// ---------------------------------------------------------------- the figure
+/* The character is filled with the gradient like everything else, each part
+   at its own angle but smooth rather than faceted, and drawn the way an
+   illustrator would outline him: every frame each part of the body finds the
+   edges where it turns away from the camera, and only those are inked. A few
+   fixed lines add the clothes: the T-shirt's collar, sleeve hems and hem, the
+   trouser cuffs. The face is plain. Each part is rigid on a joint. Local
+   forward is +z. */
+const FIG_DELAY = 0.95;
+const HEAD_R = 0.098;
+// How deep into the gradient each material sits: the T-shirt lightest, then skin, trousers, shoes.
+const TONE = { shirt: 0, skin: 0.35, trousers: 0.72, shoes: 1.1 };
+const fig = {};
+const contourParts = [];
+{
+  // Everything a part needs to find its outline: its faces' normals and
+  // centres, and each edge with the one or two faces either side of it.
+  const contourOf = (geometry) => {
+    const g = geometry.clone();
+    for (const k of Object.keys(g.attributes)) if (k !== "position") g.deleteAttribute(k);
+    const m = mergeVertices(g, 1e-5);
+    const P = m.attributes.position.array, I = m.index.array, F = I.length / 3;
+    const N = new Float32Array(F * 3), C = new Float32Array(F * 3), map = new Map();
+    for (let f = 0; f < F; f++) {
+      const a = I[f * 3], b = I[f * 3 + 1], c = I[f * 3 + 2];
+      const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2];
+      const vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const len = Math.hypot(nx, ny, nz);
+      if (len < 1e-14) { N[f * 3 + 1] = 0; continue; }
+      N.set([nx / len, ny / len, nz / len], f * 3);
+      C.set([(P[a * 3] + P[b * 3] + P[c * 3]) / 3, (P[a * 3 + 1] + P[b * 3 + 1] + P[c * 3 + 1]) / 3, (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3], f * 3);
+      for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+        const key = Math.min(p, q) * 1e6 + Math.max(p, q);
+        const e = map.get(key);
+        if (e) e.push(f); else map.set(key, [Math.min(p, q), Math.max(p, q), f]);
+      }
+    }
+    const E = new Int32Array(map.size * 4);
+    let i = 0;
+    for (const e of map.values()) { E.set([e[0], e[1], e[2], e[3] ?? -1], i); i += 4; }
+    return { P, N, C, E, front: new Uint8Array(F) };
+  };
+  let seed = 0;
+  /* Each garment, and his skin, is one surface: a single gradient laid across
+     his figure rather than restarted on every part, so the T-shirt runs
+     unbroken from the hem over his shoulders and into the sleeves. */
+  const garment = (tone, dir, phase, size) => {
+    const m = iridMaterial({ dir: dir.normalize(), phase, size, smooth: 1, space: 1 });
+    m.uniforms.uTone.value = tone;
+    return m;
+  };
+  const WEAR = {
+    shirt: garment(TONE.shirt, V3(0.25, 0.9, -0.35), 0.1, V3(0.5, 0.5, 0.5)),
+    skin: garment(TONE.skin, V3(-0.5, 0.75, 0.45), 0.55, V3(0.6, 0.6, 0.6)),
+    trousers: garment(TONE.trousers, V3(0.55, 0.45, -0.7), 0.3, V3(0.7, 0.7, 0.7)),
+    shoes: garment(TONE.shoes, V3(0.3, 0.5, 0.8), 0.7, V3(0.4, 0.4, 0.4)),
+    soles: garment(0.08, V3(0.8, 0.2, 0.5), 0.2, V3(0.4, 0.4, 0.4)),
+  };
+  // `look` is a garment from WEAR, or how deep into the gradient a part with its own sits.
+  const part = (parent, geometry, look = 0) => {
+    let mat = look;
+    if (typeof look === "number") { mat = ownGradient(geometry, 1); mat.uniforms.uTone.value = look; }
+    const mesh = new THREE.Mesh(geometry, mat);
+    parent.add(mesh);
+    contourParts.push({ mesh, seed: (seed += 0.11), ...contourOf(geometry) });
+    return mesh;
+  };
+
+  // A clothing line round one ring of a garment, just proud of the cloth: a hem, the collar, a cuff.
+  const rim = (parent, g, y) => {
+    const { cols, ys } = g.userData, p = g.attributes.position.array;
+    let row = 0;
+    ys.forEach((v, r) => { if (Math.abs(v - y) < Math.abs(ys[row] - y)) row = r; });
+    let cx = 0, cz = 0;
+    for (let c = 0; c < cols; c++) { cx += p[(row * cols + c) * 3] / cols; cz += p[(row * cols + c) * 3 + 2] / cols; }
+    const pt = (c) => { const i = (row * cols + (c % cols)) * 3; return [cx + (p[i] - cx) * 1.012, p[i + 1], cz + (p[i + 2] - cz) * 1.012]; };
+    const a = [];
+    for (let c = 0; c < cols; c++) a.push(...pt(c), ...pt(c + 1));
+    const line = segments(a, { delay: FIG_DELAY + 0.3, width: 1.4, rest: INK_REST });
+    inkMats.push(line.material);
+    parent.add(line);
+  };
+  // A lathed part: the profile is [radius, y] pairs, spun round y and flattened to `depth` front to back.
+  const lathe = (profile, segs = 20, depth = 1) => {
+    const g = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(Math.max(r, 0.0005), y)), segs);
+    g.scale(1, 1, depth);
+    return g;
+  };
+  // A limb hanging from its joint, rounded at both ends: radius r1 at the top, r2 at the bottom.
+  const limb = (r1, r2, len, cap, segs = 16) => {
+    const pts = [];
+    for (let k = 0; k <= 4; k++) { const a = (k / 4) * (Math.PI / 2); pts.push([r2 * Math.sin(a), -len - cap * Math.cos(a)]); }
+    for (let k = 0; k <= 4; k++) { const a = (k / 4) * (Math.PI / 2); pts.push([r1 * Math.cos(a), cap * Math.sin(a)]); }
+    return lathe(pts, segs, 0.94);
+  };
+
+  fig.root = new THREE.Group();
+  fig.hips = new THREE.Group();
+  fig.root.add(fig.hips);
+  /* Built to Rahul's proportions: legs, torso and arms in proportion to his
+     height; an athletic torso with a flat stomach, the chest broadening to the
+     shoulders; slim hips; solid, lean arms and legs; a short neck. */
+  // Trousers at the hips.
+  part(fig.hips, lathe([[0, -0.11], [0.07, -0.108], [0.13, -0.085], [0.155, -0.03], [0.153, 0.03], [0.146, 0.08], [0, 0.09]], 26, 0.78), WEAR.trousers);
+
+  fig.torso = new THREE.Group();
+  fig.torso.position.y = 0.08;
+  fig.hips.add(fig.torso);
+  /* The T-shirt: one soft surface from the hem to the collar. Straight down
+     the sides from a broad chest, flat over a flat stomach, rounding over the
+     shoulders and sloping in to a crew neck that dips at the front, its edge
+     rolled. Then the folds a seated body puts in a tee: it gathers across the
+     stomach as he leans in, drag lines run from his armpits across his back
+     as he reaches for the keyboards, folds fan down his sides under the arms,
+     and the hem flares out over the trousers and ripples. */
+  // Broad across the back under the arms, and square over the shoulder joints so the sleeves sit under it.
+  const teeW = spline([[-0.035, 0.135], [0, 0.13], [0.1, 0.126], [0.18, 0.134], [0.245, 0.152], [0.29, 0.168], [0.315, 0.176],
+    [0.335, 0.175], [0.352, 0.162], [0.366, 0.138], [0.379, 0.108], [0.388, 0.085], [0.394, 0.073], [0.398, 0.064], [0.402, 0.058]]);
+  // The collar sits close round the slim neck.
+  const teeF = spline([[-0.035, 0.106], [0.1, 0.1], [0.2, 0.116], [0.26, 0.114], [0.31, 0.092], [0.34, 0.082], [0.36, 0.076], [0.388, 0.068], [0.398, 0.06], [0.402, 0.055]]);
+  const teeB = spline([[-0.035, 0.1], [0.1, 0.093], [0.2, 0.101], [0.26, 0.105], [0.31, 0.09], [0.34, 0.08], [0.36, 0.074], [0.388, 0.066], [0.398, 0.058], [0.402, 0.053]]);
+  const teeSq = spline([[-0.035, 0.8], [0.2, 0.74], [0.33, 0.78], [0.402, 1]]);
+  const tee = loft(rowsOf(-0.035, 0.402, 76), (y) => ({ w: teeW(y), f: teeF(y), b: teeB(y), sq: teeSq(y) }), { cols: 72 });
+  {
+    // The crew neck dips at the front.
+    const p = tee.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i), z = p.getZ(i);
+      if (y > 0.35 && z > 0) p.setY(i, y - 0.015 * sstep(0.35, 0.402, y) * (z / teeF(y)) ** 2);
+    }
+    tee.computeVertexNormals();
+  }
+  drape(tee, (x, y, z) => {
+    const n = noise(x * 18, y * 18, z * 18);
+    const front = Math.max(0, z) / teeF(y), back = Math.max(0, -z) / teeB(y);
+    const side = 1 - Math.min(1, Math.abs(z) / (0.55 * (z > 0 ? teeF(y) : teeB(y))));
+    let d = 0;
+    d += 0.007 * front ** 1.5 * zone(y, -0.035, 0.16) * fold((y - 0.035 * (x / 0.13) ** 2) * 80 + n * 1.6);
+    d += 0.005 * back * zone(y, 0.03, 0.28) * sstep(0.02, 0.09, Math.abs(x)) * fold((y + 0.55 * Math.abs(x)) * 70 + n * 1.4);
+    d += 0.005 * side * zone(y, 0.12, 0.3) * fold((y - 0.35 * z) * 90 + n);
+    d += (1 - sstep(-0.035, 0.03, y)) * (0.004 + 0.0025 * Math.sin(Math.atan2(x, z) * 7 + n * 2));
+    return d + 0.0012 * noise(x * 30 + 5, y * 30, z * 30);
+  });
+  part(fig.torso, tee, WEAR.shirt);
+  rim(fig.torso, tee, -0.035);                                  // hem
+  rim(fig.torso, tee, 0.398);                                   // collar
+  /* The head and neck move as one, from a joint at the collar: the neck rises
+     straight up the head's own axis into the middle of the skull, so however
+     he tilts or turns his head the two stay lined up. Both take the skin's
+     one gradient, so the colour runs on from the neck into the head. */
+  fig.head = new THREE.Group();
+  fig.head.position.y = 0.385;
+  fig.torso.add(fig.head);
+  // The neck: slim and short, flaring a touch into the collar, starting just inside it.
+  part(fig.head, lathe([[0, -0.03], [0.054, -0.03], [0.052, 0], [0.048, 0.03], [0.046, 0.06], [0.045, 0.08], [0.03, 0.1], [0, 0.105]], 32, 0.95), WEAR.skin);
+  // A round head: a sphere, so its outline is a circle from every side.
+  const skull = new THREE.SphereGeometry(HEAD_R, 36, 24);
+  skull.translate(0, 0.15, 0);
+  part(fig.head, skull, WEAR.skin);
+
+  /* A defence kid, so he wears an Air Force officer's peaked cap. A band round the head, the flared crown
+     above it, the dark peak in front, gold cords over the peak and a pair of
+     pilot's wings on the front. The wings are drawn generically, not the
+     official crest. The cap takes deeper tones of the gradient so it reads
+     apart from his head. */
+  const cap = new THREE.Group();
+  cap.position.set(0, 0.15, 0);
+  cap.scale.setScalar(HEAD_R / 0.108);   // the cap was drawn for a 0.108 head
+  fig.head.add(cap);
+  // The band hugs the forehead, a shade darker than the crown so it reads as a stripe.
+  const band = new THREE.CylinderGeometry(0.111, 0.109, 0.042, 48, 1, true); band.translate(0, 0.045, 0);
+  part(cap, band, 0.95);
+  // The crown: a soft rim and a slight dome, raised at the front like a real officer's cap.
+  const crown = new THREE.LatheGeometry([
+    [0.108, 0.064], [0.121, 0.076], [0.131, 0.092], [0.134, 0.101], [0.131, 0.11], [0.118, 0.117], [0.06, 0.121], [0.0005, 0.122],
+  ].map(([r, y]) => new THREE.Vector2(r, y)), 36);
+  crown.rotateX(-0.1);
+  crown.translate(0, 0, 0.006);
+  part(cap, crown, 0.62);
+  // The peak: short, curving out over the brow and angled down.
+  const peakShape = new THREE.Shape();
+  peakShape.absellipse(0, 0, 0.098, 0.058, 0, Math.PI, false);
+  peakShape.closePath();
+  const peakGeo = new THREE.ExtrudeGeometry(peakShape, { depth: 0.004, bevelEnabled: false, curveSegments: 24 });
+  peakGeo.rotateX(Math.PI / 2);
+  const peak = new THREE.Group();
+  peak.position.set(0, 0.027, 0.094);
+  peak.rotation.x = 0.42;
+  cap.add(peak);
+  part(peak, peakGeo, 1.25);
+  const gold = [];
+  for (let i = 0; i < 20; i++) {                                             // cords over the peak
+    const a0 = -0.9 + (i / 20) * 1.8, a1 = -0.9 + ((i + 1) / 20) * 1.8;
+    for (const y of [0.033, 0.041]) gold.push(Math.sin(a0) * 0.1125, y, Math.cos(a0) * 0.1125, Math.sin(a1) * 0.1125, y, Math.cos(a1) * 0.1125);
+  }
+  const bz = 0.139, by = 0.095;                                              // wings and their centre, on the crown's front
+  for (let i = 0; i < 14; i++) {
+    const a0 = (i / 14) * Math.PI * 2, a1 = ((i + 1) / 14) * Math.PI * 2;
+    gold.push(Math.cos(a0) * 0.01, by + Math.sin(a0) * 0.01, bz, Math.cos(a1) * 0.01, by + Math.sin(a1) * 0.01, bz);
+  }
+  for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) {
+    const len = 0.046 - k * 0.011, rise = 0.008 - k * 0.0045;
+    gold.push(sx * 0.012, by + 0.003 - k * 0.0045, bz, sx * (0.012 + len), by + 0.003 - k * 0.0045 + rise, bz - 0.008);
+  }
+  cap.add(segments(gold, { delay: FIG_DELAY + 0.3, width: 1.5, rest: 1, color: 0xe8c77a }));
+
+  /* A hand hangs from the wrist with the palm facing the body: the palm is thin
+     along x, the fingers sit front to back below it (little finger at -z,
+     index at +z), the thumb at the front. Each finger has three bones, so it
+     arches over the keys and can tap, and the fingers fan a little so gaps
+     show between them. They curl toward the palm side, -s along x. Returns
+     each finger's joints, knuckle first, for the typing. */
+  const hand = (wrist, s) => {
+    const palm = lathe([[0, 0.006], [0.03, 0.004], [0.039, -0.025], [0.038, -0.064], [0.033, -0.078], [0, -0.084]], 16, 0.42);
+    palm.rotateY(Math.PI / 2);
+    part(wrist, palm, WEAR.skin);
+    const fingers = [];
+    [[-0.027, -0.07, [0.024, 0.017, 0.015]], [-0.009, -0.076, [0.031, 0.022, 0.018]], [0.009, -0.078, [0.033, 0.024, 0.019]], [0.027, -0.076, [0.03, 0.021, 0.018]]]
+      .forEach(([z, y, bones], i) => {
+        const joints = [];
+        bones.forEach((len, k) => {
+          const j = new THREE.Group();
+          if (k === 0) {
+            j.position.set(0, y, z);
+            j.rotation.x = (1.5 - i) * 0.08;        // fanned out from the middle finger
+            wrist.add(j);
+          } else {
+            j.position.y = -bones[k - 1];
+            joints[k - 1].add(j);
+          }
+          const r1 = 0.0086 - k * 0.0009;
+          part(j, limb(r1, r1 - 0.0006, len, r1 * 0.9, 10), WEAR.skin);
+          joints.push(j);
+        });
+        fingers.push(joints);
+      });
+    // The thumb, in two bones, resting toward the space bar.
+    const thumb = new THREE.Group();
+    thumb.position.set(0, -0.024, 0.03);
+    thumb.rotation.set(-0.6, 0, -s * 0.45);
+    wrist.add(thumb);
+    part(thumb, limb(0.0112, 0.0098, 0.028, 0.0095, 10), WEAR.skin);
+    const tip = new THREE.Group();
+    tip.position.y = -0.028;
+    tip.rotation.z = -s * 0.3;
+    thumb.add(tip);
+    part(tip, limb(0.0098, 0.0088, 0.022, 0.0088, 10), WEAR.skin);
+    return fingers;
+  };
+
+  /* A sneaker, soft like the clothes: an upper rounded over the foot, a heel
+     cup high at the collar, sloping down the laces to a low round toe, on a
+     pale sole a touch wider than the upper. Built as rings across the foot
+     stacked heel to toe, then turned so they run forward along z with the
+     sole flat, its underside 7.8 cm below the ankle. */
+  const shoeW = spline([[-0.06, 0.029], [-0.02, 0.032], [0.04, 0.035], [0.09, 0.038], [0.13, 0.034], [0.16, 0.026]]);
+  const shoeH = spline([[-0.06, 0.074], [-0.02, 0.074], [0.02, 0.066], [0.06, 0.054], [0.1, 0.04], [0.14, 0.03], [0.16, 0.022]]);
+  const sneakerPart = (grow, height, sq) => {
+    const lo = -0.045 - grow, hi = 0.14 + grow, dLo = 0.018, dHi = 0.022;
+    const g = loft(rowsOf(lo, hi, 34, dLo, dHi), (u) => {
+      const h = height ?? shoeH(u);
+      return { w: (shoeW(u) + grow) * dome(u, lo, hi, dLo, dHi), f: h / 2, z: -h / 2 };
+    }, { cols: 36, sq, tipLo: lo - dLo, tipHi: hi + dHi });
+    g.rotateX(Math.PI / 2);
+    g.translate(0, -0.078, 0);
+    return g;
+  };
+
+  for (const [side, s] of [["L", 1], ["R", -1]]) {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(0.172 * s, 0.31, 0);
+    fig.torso.add(shoulder);
+    // The upper arm: rounding out of the shoulder, a bicep swell, narrowing to the elbow.
+    part(shoulder, lathe([
+      [0, 0.035], [0.03, 0.03], [0.047, 0.012], [0.052, -0.02], [0.055, -0.09], [0.05, -0.17],
+      [0.044, -0.24], [0.041, -0.27], [0.028, -0.292], [0, -0.3],
+    ].reverse(), 18, 0.94), WEAR.skin);
+    /* The sleeve: cloth fitted over the deltoid, under the shirt's shoulder,
+       and falling looser down the upper arm, its hem rolled under. Reaching
+       forward bunches it into folds under the arm (local -z) while it pulls
+       smooth over the shoulder. */
+    const sleeveR = spline([[-0.131, 0.059], [-0.126, 0.065], [-0.118, 0.068], [-0.09, 0.066], [-0.05, 0.063], [-0.02, 0.058], [0, 0.054]]);
+    const sleeve = loft(rowsOf(-0.131, 0, 30, 0, 0.04), (y) => {
+      const r = sleeveR(y) * dome(y, -0.131, 0, 0, 0.04);
+      return { w: r, f: r * 0.94 };
+    }, { cols: 44, sq: 1, capLo: false, tipHi: 0.04 });
+    drape(sleeve, (x, y, z) => {
+      const n = noise(x * 22 + s * 3, y * 22, z * 22);
+      let d = 0.006 * (Math.max(0, -z) / 0.066) ** 1.2 * zone(y, -0.11, 0.025) * fold(y * 140 + n * 1.5);
+      d += sstep(-0.1, -0.128, y) * 0.0018 * Math.sin(Math.atan2(x, z) * 5 + n * 2);
+      return d + 0.001 * noise(x * 34, y * 34 + s * 7, z * 34);
+    });
+    part(shoulder, sleeve, WEAR.shirt);
+    rim(shoulder, sleeve, -0.12);                          // sleeve hem
+    const elbow = new THREE.Group();
+    elbow.position.y = -0.28;
+    shoulder.add(elbow);
+    // The forearm: full near the elbow, narrowing to the wrist.
+    part(elbow, lathe([
+      [0, 0.03], [0.03, 0.025], [0.044, 0.0], [0.047, -0.05], [0.042, -0.12], [0.035, -0.2],
+      [0.031, -0.235], [0.02, -0.25], [0, -0.256],
+    ].reverse(), 16, 0.94), WEAR.skin);
+    const wrist = new THREE.Group();
+    wrist.position.y = -0.245;
+    elbow.add(wrist);
+    fig["fingers" + side] = hand(wrist, s);
+    fig["shoulder" + side] = shoulder;
+    fig["elbow" + side] = elbow;
+    fig["wrist" + side] = wrist;
+
+    const hip = new THREE.Group();
+    hip.position.set(0.095 * s, -0.05, 0);
+    fig.hips.add(hip);
+    /* The trousers, a little loose over the thigh and falling straight from
+       the knee. Seated, they crease across the lap where the hip folds,
+       whisker out from the crotch across the top of the thigh, gather behind
+       the knee and break in a soft fold or two over the shoe. Local +z is the
+       top of the thigh as he sits, and the front of the shin. */
+    const thighR = spline([[-0.4, 0.062], [-0.36, 0.064], [-0.3, 0.068], [-0.2, 0.074], [-0.1, 0.079], [-0.03, 0.081], [0, 0.08]]);
+    const thigh = loft(rowsOf(-0.4, 0, 50, 0.058, 0.055), (y) => {
+      const r = thighR(y) * dome(y, -0.4, 0, 0.058, 0.055);
+      return { w: r, f: r * 0.96, b: r * 0.92 };
+    }, { cols: 44, sq: 0.95, tipLo: -0.458, tipHi: 0.055 });
+    drape(thigh, (x, y, z) => {
+      const r = thighR(y), n = noise(x * 18 + s * 4, y * 18, z * 18);
+      const top = Math.max(0, z) / r, under = Math.max(0, -z) / r, inner = sstep(-0.6, 0.6, -s * x / r);
+      let d = 0.007 * top * zone(y, -0.12, 0.035) * fold(y * 105 + n * 1.5);
+      d += 0.005 * top * inner * zone(y, -0.27, -0.05) * fold((y + 0.7 * s * x) * 90 + n);
+      d += 0.006 * under * zone(y, -0.46, -0.3) * fold(y * 140 + n);
+      return d + 0.0012 * noise(x * 30, y * 30 + s * 9, z * 30);
+    });
+    part(hip, thigh, WEAR.trousers);
+    const knee = new THREE.Group();
+    knee.position.y = -0.4;
+    hip.add(knee);
+    const shinR = spline([[-0.395, 0.061], [-0.375, 0.06], [-0.33, 0.057], [-0.26, 0.055], [-0.15, 0.057], [-0.06, 0.059], [0, 0.058]]);
+    const shin = loft(rowsOf(-0.395, 0, 46, 0.02, 0.05), (y) => {
+      const r = shinR(y) * dome(y, -0.395, 0, 0.02, 0.05);
+      return { w: r, f: r * 0.96, b: r * 0.92 };
+    }, { cols: 40, sq: 0.95, tipLo: -0.415, tipHi: 0.05 });
+    drape(shin, (x, y, z) => {
+      const r = shinR(y), n = noise(x * 18 + s * 6, y * 18, z * 18);
+      const front = Math.max(0, z) / r, back = Math.max(0, -z) / r;
+      let d = 0.005 * back * zone(y, -0.1, 0.03) * fold(y * 140 + n);
+      d += 0.006 * (0.4 + 0.6 * front) * zone(y, -0.41, -0.3) * fold(y * 105 + n * 1.2);
+      d += 0.002 * Math.sin(Math.atan2(x, z) * 4 + n * 2) * zone(y, -0.36, -0.04);
+      return d + 0.0012 * noise(x * 30, y * 30 + s * 5, z * 30);
+    });
+    part(knee, shin, WEAR.trousers);
+    rim(knee, shin, -0.395);                                // trouser cuff
+    const ankle = new THREE.Group();
+    ankle.position.y = -0.39;
+    knee.add(ankle);
+    part(ankle, sneakerPart(0, undefined, 0.7), WEAR.shoes);
+    part(ankle, sneakerPart(0.003, 0.017, 0.45), WEAR.soles);
+    fig["hip" + side] = hip;
+    fig["knee" + side] = knee;
+  }
+  // In the chair, facing the desk. Click him and the camera comes round in front of him.
+  fig.root.position.set(0, 0, -0.05);
+  fig.root.rotation.y = Math.PI;
+  scene.add(inspectable(fig.root, V3(0.2, 1.29, -0.84), V3(0, 1.17, -0.1), "/cv"));
+  fig.root.updateMatrixWorld(true);
+  shared.uFigInv.value.copy(fig.root.matrixWorld).invert();
+}
+
+/* The outline itself: one set of strokes, refilled every frame from every
+   part's turning edges. It draws in from the feet up when the page opens. */
+const MAX_CONTOUR = 7000;
+const contourGeo = new LineSegmentsGeometry();
+contourGeo.setPositions(new Float32Array(MAX_CONTOUR * 6));
+const contourPos = contourGeo.attributes.instanceStart.data;
+const contourMat = new LineMaterial({ color: LINE, linewidth: 2, fog: true, transparent: true });
+lineMats.push(contourMat);
+inkMats.push(contourMat);
+const contour = new LineSegments2(contourGeo, contourMat);
+contour.frustumCulled = false;
+scene.add(contour);
+const camLocal = new THREE.Vector3();
+function updateContours(revealHeight) {
+  const pos = contourPos.array;
+  let n = 0;
+  for (const pt of contourParts) {
+    camLocal.copy(camera.position);
+    pt.mesh.worldToLocal(camLocal);
+    const { P, N, C, E, front } = pt;
+    for (let f = 0; f < front.length; f++) {
+      const i = f * 3;
+      front[f] = N[i] * (camLocal.x - C[i]) + N[i + 1] * (camLocal.y - C[i + 1]) + N[i + 2] * (camLocal.z - C[i + 2]) > 0 ? 1 : 0;
+    }
+    const m = pt.mesh.matrixWorld.elements;
+    for (let e = 0; e < E.length && n < MAX_CONTOUR; e += 4) {
+      const f1 = E[e + 2], f2 = E[e + 3];
+      if (f2 < 0 ? !front[f1] : front[f1] === front[f2]) continue;
+      const a = E[e] * 3, b = E[e + 1] * 3;
+      const ax = m[0] * P[a] + m[4] * P[a + 1] + m[8] * P[a + 2] + m[12];
+      const ay = m[1] * P[a] + m[5] * P[a + 1] + m[9] * P[a + 2] + m[13];
+      const az = m[2] * P[a] + m[6] * P[a + 1] + m[10] * P[a + 2] + m[14];
+      const bx = m[0] * P[b] + m[4] * P[b + 1] + m[8] * P[b + 2] + m[12];
+      const by = m[1] * P[b] + m[5] * P[b + 1] + m[9] * P[b + 2] + m[13];
+      const bz = m[2] * P[b] + m[6] * P[b + 1] + m[10] * P[b + 2] + m[14];
+      if (Math.min(ay, by) > revealHeight) continue;
+      const o = n * 6;
+      pos[o] = ax; pos[o + 1] = ay; pos[o + 2] = az; pos[o + 3] = bx; pos[o + 4] = by; pos[o + 5] = bz;
+      n++;
+    }
+  }
+  contourGeo.instanceCount = n;
+  contourPos.needsUpdate = true;
+}
+
+const JOINTS = ["torso", "head", "shoulderL", "shoulderR", "elbowL", "elbowR", "wristL", "wristR", "hipL", "hipR", "kneeL", "kneeR"];
+// He is at his desk: seated, leaning in, hands resting on the table at his laptops.
+const SIT = {
+  torso: [0.2, 0, 0], head: [0.2, 0, 0],
+  // The arms were solved so each fingertip rests on its home-row key: A S D F on the left laptop, J K L ; on the right.
+  shoulderL: [-1.1, 0.321, 0.353], shoulderR: [-1.1, -0.228, -0.359],
+  elbowL: [-1.075, 0, 0], elbowR: [-1.025, 0, 0],
+  wristL: [0.2, -1.354, -0.091], wristR: [0.2, 1.333, 0.063],
+  hipL: [-1.57, 0, 0.06], hipR: [-1.57, 0, -0.06],
+  kneeL: [1.57, 0, 0], kneeR: [1.57, 0, 0],
+};
+const HIPS_SIT = 0.55;
+// How far each finger bends at its knuckle and middle joint (little finger to index) to rest
+// arched on its key, solved with the arms; the fingertip joint bends a fixed 0.35.
+const FINGER_REST = {
+  L: [[0.6, 0.45], [0.45, 0.89], [0.49, 1.02], [0.74, 0.72]],
+  R: [[0.71, 0.55], [0.57, 1.01], [0.61, 1.11], [0.82, 0.8]],
+};
+
+// ---------------------------------------------------------------- the work
+function wrap(ctx, text, maxW) {
+  const words = text.split(" "), lines = [];
+  let line = "";
+  for (const w of words) {
+    const t = line ? line + " " + w : w;
+    if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+// Each card's face, landscape like an index card: the light ones a pale
+// iridescent wash with navy type, the dark ones navy with pale type, so the
+// stack reads as a rhythm of light and dark. Mint is the one accent.
+function faceCanvas(work, i) {
+  const c = document.createElement("canvas");
+  c.width = 1040; c.height = 600;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  const dark = i % 2 === 1;
+  const ink = dark ? "#EEF3FF" : "#0E1736", soft = dark ? "#9AA9DA" : "#5A6BA8", accent = dark ? "#6FE3CF" : "#1F9C8A";
+  const wash = () => {
+    const g = ctx.createLinearGradient(0, 0, c.width, c.height);
+    const stops = dark ? ["#16235A", "#101B45", "#1A2A66"] : [["#F3F6FF", "#D3F6EE", "#DCE5FF"], ["#DCE5FF", "#F3F6FF", "#D3F6EE"], ["#D3F6EE", "#DCE5FF", "#F3F6FF"]][(i / 2) % 3];
+    stops.forEach((s, k) => g.addColorStop(k / 2, s));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
+    const img = ctx.getImageData(0, 0, c.width, c.height), d = img.data, rnd = seeded(31 + i);
+    for (let k = 0; k < d.length; k += 4) { const n = (rnd() - 0.5) * (dark ? 14 : 24); d[k] += n; d[k + 1] += n; d[k + 2] += n; }
+    ctx.putImageData(img, 0, 0);
+  };
+  const draw = () => {
+    const pad = 56;
+    wash();
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = soft; ctx.font = '500 26px "Geist Mono", monospace';
+    ctx.fillText(work.name.toUpperCase(), pad, 82);
+    ctx.textAlign = "right"; ctx.fillStyle = accent;
+    ctx.fillText("hirahul.xyz" + work.href, c.width - pad, 82);
+    ctx.textAlign = "left"; ctx.fillStyle = ink;
+    ctx.font = '600 88px Geist, sans-serif';
+    let y = 214;
+    for (const l of wrap(ctx, work.lede, c.width - pad * 2 - 60)) { ctx.fillText(l, pad, y); y += 94; }
+    if (work.sub) {
+      ctx.fillStyle = soft; ctx.font = '400 32px Geist, sans-serif';
+      y += 6;
+      for (const l of wrap(ctx, work.sub, c.width - pad * 2 - 200)) { ctx.fillText(l, pad, y); y += 44; }
+    }
+    ctx.fillStyle = soft; ctx.font = '500 26px "Geist Mono", monospace';
+    ctx.fillText("0" + (i + 1) + " / 0" + WORK.length, pad, c.height - 52);
+  };
+  draw();
+  return { c, draw };
+}
+
+function backCanvas() {
+  const c = document.createElement("canvas");
+  c.width = 720; c.height = 416;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#101B45"; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.lineWidth = 2;
+  for (let k = 0; k < 4; k++) {
+    ctx.strokeStyle = ["#6FE3CF", "#59A8F0", "#8FA2F0", "#C9D6FF"][k];
+    const m = 30 + k * 22; ctx.strokeRect(m, m, c.width - m * 2, c.height - m * 2);
+  }
+  return c;
+}
+
+// ---------------------------------------------------------------- the files
+/* Rahul's work, filed in a card cabinet between the laptops. Closed, it is a
+   deep box with a brushed drawer front, a name plate and a mint status light.
+   Point at it and the drawer eases out; click and it slides open while the
+   camera looks down into it. Inside, one landscape card per project, each
+   with its number and name on a tab, the tabs stepping left to right from the
+   back so every name shows. Point at a card and it rises; click it and it
+   comes up to be read; click it again to open the project. */
+// Set back on the desk, just behind the map mat, and a touch left so the right
+// laptop's screen does not hide its front from home; the drawer pulls out over the mat.
+const CAB = { x: -0.06, z: -1.06, y: TOP, w: 0.24, h: 0.165, d: 0.27, wall: 0.009, pull: 0.2 };
+const CARD = { w: 0.19, h: 0.105, t: 0.003, tabW: 0.066, tabH: 0.019 };
+const backTex = canvasTex(backCanvas());
+const backMat = texMat(backTex);
+const MINT = new THREE.Color(0x6fe3cf), LINE_COLOR = new THREE.Color(LINE);
+
+function tabCanvas(i, name) {
+  const [c, x] = canvas2d(350, 100);
+  const draw = () => {
+    const g = x.createLinearGradient(0, 0, 350, 100);
+    g.addColorStop(0, "#F3F6FF"); g.addColorStop(1, "#E2F7F2");
+    x.fillStyle = g; x.fillRect(0, 0, 350, 100);
+    x.textBaseline = "middle";
+    x.fillStyle = "#7C8BBE"; x.font = '500 30px "Geist Mono", monospace';
+    x.fillText("0" + (i + 1), 26, 54);
+    x.fillStyle = "#0E1736"; x.font = '600 36px Geist, sans-serif';
+    x.fillText(name, 80, 54);
+  };
+  draw();
+  return { c, draw };
+}
+
+function plateCanvas() {
+  const [c, x] = canvas2d(420, 128);
+  const draw = () => {
+    const g = x.createLinearGradient(0, 0, 420, 128);
+    g.addColorStop(0, "#0A1230"); g.addColorStop(0.5, "#050A1C"); g.addColorStop(1, "#0C1638");
+    x.fillStyle = g; x.fillRect(0, 0, 420, 128);
+    x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillStyle = "#EEF3FF"; x.font = '600 46px Geist, sans-serif';
+    x.fillText("rahul", 210, 54);
+    x.fillStyle = "#8FA2D8"; x.font = '400 22px "Geist Mono", monospace';
+    x.fillText("selected work", 210, 96);
+  };
+  draw();
+  return { c, draw };
+}
+
+// A rounded rectangle centred on (cx, cy), as a shape to extrude.
+function roundRect(w, h, r, cx = 0, cy = 0) {
+  const s = new THREE.Shape(), x0 = cx - w / 2, y0 = cy - h / 2;
+  s.moveTo(x0 + r, y0);
+  s.lineTo(x0 + w - r, y0); s.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + r);
+  s.lineTo(x0 + w, y0 + h - r); s.quadraticCurveTo(x0 + w, y0 + h, x0 + w - r, y0 + h);
+  s.lineTo(x0 + r, y0 + h); s.quadraticCurveTo(x0, y0 + h, x0, y0 + h - r);
+  s.lineTo(x0, y0 + r); s.quadraticCurveTo(x0, y0, x0 + r, y0);
+  return s;
+}
+// Extruded along z, centred on z = 0, welded so its rounded edges shade smoothly.
+function softSlab(shape, depth, bevel) {
+  let g = new THREE.ExtrudeGeometry(shape, { depth: depth - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 8 });
+  g.translate(0, 0, -(depth - bevel * 2) / 2);
+  g.deleteAttribute("normal"); g.deleteAttribute("uv");
+  g = mergeVertices(g, 1e-5);
+  g.computeVertexNormals();
+  return g;
+}
+function toned(geometry, tone, extra = {}) {
+  const m = ownGradient(geometry, 1);
+  m.uniforms.uTone.value = tone;
+  for (const [k, v] of Object.entries(extra)) m.uniforms[k].value = v;
+  return m;
+}
+
+const cabinet = new THREE.Group();
+const drawer = new THREE.Group();
+const iw = CAB.w - CAB.wall * 2, ih = CAB.h - CAB.wall * 2;
+let led;
+{
+  const { w, h, d, wall } = CAB, bev = 0.004;
+  // The shell: a sleeve with soft outer edges, open at the front, and a back.
+  const outer = roundRect(w - bev * 2, h - bev * 2, 0.012, 0, h / 2);
+  outer.holes.push(roundRect(iw + bev * 2, ih + bev * 2, 0.004, 0, h / 2));
+  const shellGeo = softSlab(outer, d, bev);
+  cabinet.add(drawn(shellGeo, { material: toned(shellGeo, 0.8), delay: 0.8, rest: 0.3 }));
+  const backGeo = new THREE.BoxGeometry(iw, ih, wall);
+  cabinet.add(at(drawn(backGeo, { material: toned(backGeo, 1.05), delay: 0.8, rest: 0.3 }), 0, h / 2, -d / 2 + wall / 2 + bev));
+
+  // The drawer: a tray with low walls, so the cards stand above them, behind a brushed front.
+  const tw = iw - 0.006, td = d - 0.03, wallH = 0.085, t = 0.005, front = 0.014;
+  const frontZ = d / 2 - 0.003 - front / 2;
+  const trayZ = frontZ - front / 2 - td / 2;
+  const tray = (ww, hh, dd, x, y, z) => drawer.add(at(drawn(new THREE.BoxGeometry(ww, hh, dd), { material: toned(new THREE.BoxGeometry(ww, hh, dd), 0.9), delay: 0.82, rest: 0.3 }), x, y, z));
+  tray(tw, t, td, 0, wall + t / 2, trayZ);
+  for (const s of [-1, 1]) tray(t, wallH, td, s * (tw / 2 - t / 2), wall + wallH / 2, trayZ);
+  tray(tw, wallH, t, 0, wall + wallH / 2, trayZ - td / 2 + t / 2);
+  const faceGeo = softSlab(roundRect(iw - 0.004, ih - 0.004, 0.004, 0, wall + ih / 2), front, 0.002);
+  drawer.add(at(drawn(faceGeo, { material: toned(faceGeo, 0.06, { uBrush: 1 }), delay: 0.84, rest: 0.3 }), 0, 0, frontZ));
+  // On the front: the name plate, the pull below it and the status light.
+  const fz = frontZ + front / 2;
+  const plate = plateCanvas(), plateTex = canvasTex(plate.c), dark = new THREE.MeshBasicMaterial({ color: SCREEN_DARK });
+  const plateMesh = new THREE.Mesh(new THREE.BoxGeometry(0.084, 0.026, 0.003), [dark, dark, dark, dark, texMat(plateTex), dark]);
+  plateMesh.position.set(0, wall + ih * 0.64, fz + 0.0012);
+  drawer.add(plateMesh);
+  document.fonts.ready.then(() => { plate.draw(); plateTex.needsUpdate = true; });
+  const pullGeo = softSlab(roundRect(0.068, 0.011, 0.005), 0.008, 0.002);
+  drawer.add(at(drawn(pullGeo, { material: toned(pullGeo, 0, { uBrush: 0.6 }), delay: 0.86, rest: 0.35 }), 0, wall + ih * 0.27, fz + 0.004));
+  led = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 16, 12), new THREE.MeshBasicMaterial({ color: MINT }));
+  led.position.set(iw * 0.36, wall + ih * 0.42, fz + 0.0015);
+  drawer.add(led);
+  drawer.userData.frontZ = frontZ - front / 2;
+  cabinet.add(drawer);
+  cabinet.position.set(CAB.x, CAB.y, CAB.z);
+  scene.add(cabinet);
+}
+// Looking into it: nearby, down over the open drawer from his side of the desk, the laptops either side.
+const DRAWER_CAM = V3(CAB.x + 0.05, TOP + 0.5, -0.45);
+inspectable(cabinet, DRAWER_CAM, V3(CAB.x, TOP + 0.06, -0.84));
+const cabProp = PROPS[PROPS.length - 1];
+
+/* Where an opened card comes to be read: lifted out of the drawer to float
+   just above it, tipped back to face you. The camera stays where it was for
+   the drawer and only lifts its gaze, so the card comes up at a readable size
+   with the drawer and the other tabs still in view below it. */
+const READ = { pos: V3(CAB.x, TOP + 0.238, -0.739), cam: DRAWER_CAM, look: V3(CAB.x, TOP + 0.19, -0.8) };
+const READ_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.64, 0, 0));
+
+const files = WORK.map((work, i) => {
+  const face = faceCanvas(work, i), tex = canvasTex(face.c);
+  const tab = tabCanvas(i, work.name), tabTex = canvasTex(tab.c), tabMat = texMat(tabTex);
+  const obj = new THREE.Group();
+  const bodyGeo = new THREE.BoxGeometry(CARD.w, CARD.h, CARD.t); bodyGeo.translate(0, CARD.h / 2, 0);
+  const body = drawn(bodyGeo, { material: [fill, fill, fill, fill, texMat(tex), backMat], delay: 0.86, width: 1.2, rest: 0.35 });
+  // Tabs step across from left (the back card) to right (the front one), so every name shows.
+  const tabGeo = new THREE.BoxGeometry(CARD.tabW, CARD.tabH, CARD.t);
+  tabGeo.translate(-CARD.w / 2 + CARD.tabW / 2 + (i * (CARD.w - CARD.tabW)) / (WORK.length - 1), CARD.h + CARD.tabH / 2, 0);
+  const tabPart = drawn(tabGeo, { material: [fill, fill, fill, fill, tabMat, tabMat], delay: 0.88, width: 1.1, rest: 0.35 });
+  obj.add(body, tabPart);
+  for (const part of [body, tabPart]) part.userData.mesh.userData.file = i;
+  scene.add(obj);
+  // In the drawer, back to front, each leaning back a touch; z is from the cabinet's centre with the drawer shut.
+  const z = drawer.userData.frontZ - 0.024 - (WORK.length - 1 - i) * 0.034;
+  const restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.12 + i * 0.01, 0, 0));
+  return { work, obj, face, tex, tab, tabTex, z, restQ, meshes: [body.userData.mesh, tabPart.userData.mesh], edge: body.children[1].material, lift: 0, open: 0 };
+});
+document.fonts.ready.then(() => files.forEach((f) => {
+  f.face.draw(); f.tex.needsUpdate = true;
+  f.tab.draw(); f.tabTex.needsUpdate = true;
+}));
+
+const nav = document.getElementById("workNav");
+files.forEach((f, i) => {
+  const a = document.createElement("a");
+  a.href = "https://www.hirahul.xyz" + f.work.href;
+  a.target = "_blank"; a.rel = "noopener";
+  a.textContent = f.work.name + ": " + f.work.lede;
+  a.addEventListener("focus", () => (focusedFile = i));
+  a.addEventListener("blur", () => (focusedFile = -1));
+  nav.appendChild(a);
+});
+
+// And on the desk, so the laptops, the card cabinet, the Hunter and the Osmo sit on it.
+{
+  const onMat = TOP + MAT.h + 0.0012, onDesk = TOP + 0.0012;
+  contactShadow(-0.33, -0.58, 0.42, 0.32, 0.55, onMat, 0.22);
+  contactShadow(0.33, -0.58, 0.42, 0.32, 0.55, onMat, -0.22);
+  contactShadow(CAB.x, CAB.z, 0.32, 0.34, 0.6, onDesk);
+  contactShadow(0.92, -1.08, 0.12, 0.28, 0.55, onDesk, -0.6);
+  contactShadow(-0.82, -0.98, 0.14, 0.12, 0.6, onDesk);
+}
+
+// ---------------------------------------------------------------- camera
+// The view to come home to: behind his right shoulder, past the chair, the whole desk ahead.
+const HOME = { cam: V3(1.3, 2.1, 1.0), look: V3(0.02, 0.84, -0.64) };
+// How far the home view moves on a phone held upright (see the frame loop).
+const TALL_CAM = V3(0.8, 1.05, -0.05), TALL_LOOK = V3(0.19, -0.06, -0.12);
+
+// ---------------------------------------------------------------- helpers
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const seg = (p, a, b) => clamp01((p - a) / (b - a));
+const mix = (a, b, t) => a + (b - a) * t;
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/* Detailed props are built from many small parts, each its own mesh and its own
+   outline: hundreds of draw calls for the Hunter alone. Once a prop is built and
+   nothing in it moves, it is baked: its meshes merged by material, its outlines
+   merged by look, so it costs the GPU a handful of draw calls. `keep` holds
+   anything to leave as it is, with everything under it: parts that move, or that
+   a click needs to find on their own. */
+function bake(group, keep = new Set()) {
+  group.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert(), m = new THREE.Matrix4();
+  const meshes = new Map(), lines = new Map(), dead = [];
+  const walk = (o) => {
+    for (const c of o.children) {
+      if (keep.has(c)) continue;
+      if (c.isLineSegments2) {
+        const r = reveals.find((e) => e.mat === c.material);
+        const key = [c.material.color.getHex(), c.material.linewidth, c.material.vertexColors, r ? r.rest : 0.6].join("|");
+        if (!lines.has(key)) lines.set(key, { mat: c.material, rest: r ? r.rest : 0.6, delay: r ? r.delay : 0, pos: [], col: [] });
+        const L = lines.get(key);
+        L.delay = Math.min(L.delay, r ? r.delay : L.delay);
+        m.multiplyMatrices(inv, c.matrixWorld);
+        const start = c.geometry.attributes.instanceStart, end = c.geometry.attributes.instanceEnd, v = new THREE.Vector3();
+        for (let i = 0; i < start.count; i++) {
+          v.fromBufferAttribute(start, i).applyMatrix4(m); L.pos.push(v.x, v.y, v.z);
+          v.fromBufferAttribute(end, i).applyMatrix4(m); L.pos.push(v.x, v.y, v.z);
+        }
+        const cs = c.geometry.attributes.instanceColorStart, ce = c.geometry.attributes.instanceColorEnd;
+        if (c.material.vertexColors && cs) for (let i = 0; i < cs.count; i++) L.col.push(cs.getX(i), cs.getY(i), cs.getZ(i), ce.getX(i), ce.getY(i), ce.getZ(i));
+        if (r) reveals.splice(reveals.indexOf(r), 1);
+        dead.push(c);
+      } else if (c.isMesh && !Array.isArray(c.material)) {
+        m.multiplyMatrices(inv, c.matrixWorld);
+        let g = c.geometry.clone().applyMatrix4(m);
+        for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal" && !(k === "uv" && c.material.map)) g.deleteAttribute(k);
+        if (!g.attributes.normal) g.computeVertexNormals();
+        if (g.index) g = g.toNonIndexed();
+        if (!meshes.has(c.material)) meshes.set(c.material, []);
+        meshes.get(c.material).push(g);
+        dead.push(c);
+      }
+      walk(c);
+    }
+  };
+  walk(group);
+  for (const o of dead) o.parent.remove(o);
+  for (const [material, geos] of meshes) group.add(new THREE.Mesh(geos.length > 1 ? mergeGeometries(geos) : geos[0], material));
+  for (const L of lines.values()) {
+    const line = segments(L.pos, { color: L.mat.color.getHex(), width: L.mat.linewidth, delay: L.delay, rest: L.rest });
+    if (L.col.length) { line.geometry.setColors(L.col); line.material.vertexColors = true; line.material.color.set(0xffffff); }
+    group.add(line);
+  }
+}
+const chairParts = [chairSwivel, chairBase];
+bake(bike);
+bake(osmo, new Set([gimbal, osmoRec, ...osmoWebcamParts]));
+bake(gimbal, new Set([osmoHead]));
+bake(osmoHead);
+for (const g of chairParts) bake(g);
+bake(macL);
+bake(macR);
+bake(cabinet, new Set([drawer]));
+bake(drawer, new Set([led]));
+
+// ---------------------------------------------------------------- input
+let hoveredFile = -1, focusedFile = -1, openFile = -1, lookY = 0, lookUp = 0, filesTouched = false, drawerOpen = 0;
+const pointer = new THREE.Vector2(9, 9);
+const raycaster = new THREE.Raycaster();
+addEventListener("pointermove", (e) => { pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); });
+addEventListener("pointerleave", () => pointer.set(9, 9));
+
+/* Exploring. Drag to look around the point the camera is looking at. Scroll
+   with two fingers on a trackpad (or the mouse wheel), or pinch, to zoom in on
+   whatever is under the cursor, and the other way to come back out.
+   Click a prop, or Rahul, and the camera flies in; click again to open its
+   page (AgentUX, Trade Lab, YamDrive, Videos, the CV). Click the card cabinet
+   and its drawer opens; click a card to take it out and read it, and click it
+   again to open the project. Click empty space or press Esc to step back, from
+   the card to the drawer and from the drawer to the room; double-click empty
+   space to reset the view. On a phone, drag sideways to look around and tap to
+   choose. */
+// `pan` shifts the point the camera looks at, so zooming in can head for the cursor.
+const orbit = { yaw: 0, pitch: 0, zoom: 1, tyaw: 0, tpitch: 0, tzoom: 1, pan: new THREE.Vector3(), tpan: new THREE.Vector3() };
+// Where the camera looks before any pan, and its distance before any zoom, as of the last frame.
+const lookBase = new THREE.Vector3();
+let baseDist = 2;
+let drag = null, pinchFrom = 0, focus = null, focusFrom = null, focusMix = 0, hoverProp = -1;
+const touches = new Map();
+const propMeshes = [];
+PROPS.forEach((pr, i) => {
+  pr.lines = [];
+  pr.glow = 0;
+  pr.obj.traverse((o) => {
+    if (o.isMesh) { o.userData.prop = i; propMeshes.push(o); }
+    if (o.isLineSegments2) pr.lines.push({ m: o.material, base: o.material.color.clone() });
+  });
+  // His outline is drawn apart from his body, so it joins his lines here.
+  if (pr.obj === fig.root) pr.lines.push({ m: contourMat, base: contourMat.color.clone() });
+});
+const fileMeshes = files.flatMap((f) => f.meshes);
+osmoWebcamParts.forEach((m) => (m.userData.webcam = true));
+const canvasEl = renderer.domElement;
+const ndc = new THREE.Vector2();
+const toNdc = (e) => ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+function pick(at) {
+  raycaster.setFromCamera(at, camera);
+  // The cards can only be reached once the drawer is out.
+  const f = drawerOpen > 0.6 ? raycaster.intersectObjects(fileMeshes, false)[0] : undefined;
+  const pr = raycaster.intersectObjects(propMeshes, false)[0];
+  if (f && (!pr || f.distance <= pr.distance)) return { file: f.object.userData.file };
+  return pr ? { prop: pr.object.userData.prop, webcam: !!pr.object.userData.webcam } : {};
+}
+function setFocus(t) {
+  if (t) focusFrom = t;
+  focus = t;
+  orbit.tyaw = orbit.tpitch = 0;
+  orbit.tzoom = 1;
+  orbit.tpan.set(0, 0, 0);
+}
+const openPage = (href) => window.open("https://www.hirahul.xyz" + href, "_blank", "noopener");
+const openWork = (i) => openPage(files[i].work.href);
+// One step back: from a card you are reading to the open drawer, from anywhere else to the room.
+function back() {
+  if (openFile >= 0) { openFile = -1; setFocus(cabProp); }
+  else setFocus(null);
+}
+canvasEl.addEventListener("pointerdown", (e) => {
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { canvasEl.setPointerCapture(e.pointerId); } catch {}
+  if (touches.size === 1) drag = { x: e.clientX, y: e.clientY, moved: 0, mouse: e.pointerType === "mouse" };
+  if (touches.size === 2) {
+    const [a, b] = [...touches.values()];
+    pinchFrom = Math.hypot(a.x - b.x, a.y - b.y) / orbit.tzoom;
+    drag = null;
+  }
+});
+canvasEl.addEventListener("pointermove", (e) => {
+  if (!touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touches.size === 2 && pinchFrom > 0) {
+    const [a, b] = [...touches.values()];
+    const want = Math.min(1.5, Math.max(0.05, Math.hypot(a.x - b.x, a.y - b.y) / pinchFrom));
+    zoomAt(ndc.set(((a.x + b.x) / 2 / innerWidth) * 2 - 1, -((a.y + b.y) / 2 / innerHeight) * 2 + 1), want / orbit.tzoom);
+    return;
+  }
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  drag.x = e.clientX; drag.y = e.clientY;
+  drag.moved += Math.abs(dx) + Math.abs(dy);
+  orbit.tyaw = Math.min(1.6, Math.max(-1.6, orbit.tyaw - dx * 0.006));
+  orbit.tpitch = Math.min(0.55, Math.max(-0.45, orbit.tpitch + dy * 0.004));
+});
+const endPointer = (e) => {
+  touches.delete(e.pointerId);
+  if (touches.size < 2) pinchFrom = 0;
+  if (drag && e.type === "pointerup" && drag.moved < 6) {
+    const got = pick(toNdc(e));
+    if (got.file !== undefined) {
+      if (openFile === got.file) openWork(got.file);
+      else { openFile = got.file; setFocus(READ); }
+    } else if (got.prop !== undefined) {
+      openFile = -1;
+      const pr = PROPS[got.prop];
+      // A second click on a prop you are looking at opens its page, if it has one; on the
+      // Osmo's record button or screen it turns the webcam on or off instead.
+      if (focus === pr && got.webcam) toggleWebcam();
+      else if (focus === pr && pr.href) openPage(pr.href);
+      else setFocus(focus === pr ? null : pr);
+    } else back();
+  }
+  if (touches.size === 0) drag = null;
+};
+canvasEl.addEventListener("pointerup", endPointer);
+canvasEl.addEventListener("pointercancel", endPointer);
+canvasEl.addEventListener("dblclick", (e) => {
+  const got = pick(toNdc(e));
+  if (got.file === undefined && got.prop === undefined) { orbit.tyaw = orbit.tpitch = 0; orbit.tzoom = 1; orbit.tpan.set(0, 0, 0); }
+});
+/* Zooming in heads for the point under the cursor, so it stays under the cursor
+   as everything grows around it: the camera and the point it looks at both move
+   toward where the cursor's ray crosses the plane through that point. As close
+   as about 9 cm. Zooming out drifts back to the centred view as it goes. */
+const zoomPlane = new THREE.Plane(), zoomHit = new THREE.Vector3(), viewDir = new THREE.Vector3(), zoomLook = new THREE.Vector3(), zoomCam = new THREE.Vector3();
+function zoomAt(at, factor) {
+  const prev = orbit.tzoom;
+  orbit.tzoom = Math.min(1.5, Math.max(Math.max(0.05, 0.09 / Math.max(baseDist, 0.01)), prev * factor));
+  const s = orbit.tzoom / prev;
+  if (s < 1) {
+    // Aim from where the camera is heading, not where it is mid-glide, so quick
+    // scrolls keep the same point under the cursor.
+    zoomLook.copy(lookBase).add(orbit.tpan);
+    zoomCam.copy(camera.position).sub(lookBase).sub(orbit.pan).multiplyScalar(prev / orbit.zoom).add(zoomLook);
+    raycaster.setFromCamera(at, camera);
+    raycaster.ray.origin.copy(zoomCam);
+    camera.getWorldDirection(viewDir);
+    zoomPlane.setFromNormalAndCoplanarPoint(viewDir, zoomLook);
+    if (raycaster.ray.intersectPlane(zoomPlane, zoomHit)) orbit.tpan.addScaledVector(zoomHit.sub(zoomLook), 1 - s);
+  } else if (s > 1) {
+    orbit.tpan.multiplyScalar(Math.max(0, 1 - (s - 1) * 4));
+  }
+}
+addEventListener("wheel", (e) => {
+  e.preventDefault();
+  // Two fingers on a trackpad scroll in pixels; a pinch arrives as ctrl + wheel with small steps; a wheel may count lines.
+  const dy = Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode === 1 ? 16 : 1)));
+  zoomAt(toNdc(e), Math.exp(dy * (e.ctrlKey ? 0.01 : 0.0035)));
+}, { passive: false });
+/* Keyboard: arrows look around, + and - zoom, 0 resets the view, 1 to 5 take
+   out a card, Enter opens what is in front of you, Esc steps back. Keys are
+   left alone while a link in the work list has focus. */
+addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const onLink = document.activeElement && document.activeElement.tagName === "A";
+  const k = e.key;
+  if (k === "Escape") { back(); return; }
+  if (onLink) return;
+  if (k === "ArrowLeft" || k === "ArrowRight") orbit.tyaw = Math.min(1.6, Math.max(-1.6, orbit.tyaw + (k === "ArrowLeft" ? 0.2 : -0.2)));
+  else if (k === "ArrowUp" || k === "ArrowDown") orbit.tpitch = Math.min(0.55, Math.max(-0.45, orbit.tpitch + (k === "ArrowUp" ? -0.12 : 0.12)));
+  else if (k === "+" || k === "=") zoomAt(ndc.set(0, 0), 1 / 1.15);
+  else if (k === "-" || k === "_") zoomAt(ndc.set(0, 0), 1.15);
+  else if (k === "0") { orbit.tyaw = orbit.tpitch = 0; orbit.tzoom = 1; orbit.tpan.set(0, 0, 0); }
+  else if (k >= "1" && k <= String(files.length)) { openFile = Number(k) - 1; setFocus(READ); }
+  else if (k === "Enter") {
+    if (openFile >= 0) openWork(openFile);
+    else if (focus && focus.href) openPage(focus.href);
+    else return;
+  } else return;
+  e.preventDefault();
+});
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+  finish.uniforms.uRes.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
+  camera.aspect = w / h;
+  lineMats.forEach((m) => m.resolution.set(w, h));
+}
+addEventListener("resize", resize);
+resize();
+
+// ---------------------------------------------------------------- cursor
+const $ = (id) => document.getElementById(id);
+
+/* The cursor: a small square with soft corners in the scene's gradient. It
+   trails the pointer a touch, opens into an outline over anything you can
+   click, and turns to a tighter diamond while you drag to look around. Touch
+   screens keep no cursor at all. */
+const cursor = $("cursor");
+const fine = matchMedia("(pointer: fine)").matches;
+const cur = { x: innerWidth / 2, y: innerHeight / 2, tx: innerWidth / 2, ty: innerHeight / 2, open: 0, grip: 0, seen: false };
+if (fine) {
+  document.documentElement.classList.add("custom-cursor");
+  addEventListener("pointermove", (e) => {
+    cur.tx = e.clientX; cur.ty = e.clientY;
+    if (!cur.seen) { cur.x = cur.tx; cur.y = cur.ty; cur.seen = true; }
+  });
+  document.addEventListener("pointerleave", () => (cur.seen = false));
+}
+function moveCursor(dt, overTarget, dragging, go) {
+  if (!fine) return;
+  const k = reduced ? 1 : 1 - Math.exp(-dt * 22);
+  const k2 = reduced ? 1 : 1 - Math.exp(-dt * 14);
+  cur.x += (cur.tx - cur.x) * k;
+  cur.y += (cur.ty - cur.y) * k;
+  cur.open += ((overTarget && !dragging ? 1 : 0) - cur.open) * k2;
+  cur.grip += ((dragging ? 1 : 0) - cur.grip) * k2;
+  const size = 14 + cur.open * 26 - cur.grip * 4;
+  cursor.style.opacity = cur.seen ? "1" : "0";
+  cursor.style.width = cursor.style.height = size.toFixed(1) + "px";
+  cursor.style.borderRadius = (4 + cur.open * 6).toFixed(1) + "px";
+  cursor.style.transform = `translate(${(cur.x - size / 2).toFixed(1)}px, ${(cur.y - size / 2).toFixed(1)}px) rotate(${(cur.grip * 45).toFixed(1)}deg)`;
+  cursor.classList.toggle("open", cur.open > 0.5);
+  cursor.classList.toggle("go", !!go && cur.open > 0.5);
+}
+
+/* Flat-coloured details (screens, card faces, lenses, lamps, badges, the soft
+   shadows) fade in with the gradients, rather than floating in the dark before
+   the scene has drawn itself. The Osmo's status light keeps its own blink. */
+const basics = [];
+scene.traverse((o) => {
+  if (!o.isMesh) return;
+  for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+    if (m.isMeshBasicMaterial && m !== osmoRec.material && !basics.some((b) => b.m === m)) basics.push({ m, base: m.opacity, transparent: m.transparent });
+  }
+});
+for (const b of basics) { b.m.transparent = true; b.m.opacity = 0; b.m.needsUpdate = true; }
+let basicsIn = false;
+
+// ---------------------------------------------------------------- the scene, every frame
+const pose = {};
+const WORLD_UP = new THREE.Vector3(0, 1, 0), orbitOffset = new THREE.Vector3(), orbitRight = new THREE.Vector3();
+const v = new THREE.Vector3(), fp = new THREE.Vector3(), focusCam = new THREE.Vector3(), parallax = new THREE.Vector2();
+let frameN = 0, screensT = 0, bikeGlow = 0, panT = 0, osmoPrimed = false, osmoRecT = 0, osmoUIKey = "";
+const FLIP_Y = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+const start = performance.now();
+let last = start, loader = document.getElementById("loader");
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const time = (now - start) / 1000;
+
+  // The scene draws itself in as light lines, a beat per object, over about
+  // two seconds; then the gradients fill in and the lines settle back.
+  const fillIn = reduced ? 1 : ease(seg(time, 1.9, 3.0));
+  for (const r of reveals) {
+    const k = reduced ? 1 : ease(seg(time, 0.15 + r.delay * 1.2, 1.15 + r.delay * 1.2));
+    r.mat.dashSize = r.total * k + (k >= 1 ? 1 : 0);
+    r.mat.opacity = mix(0.9, r.rest, fillIn);
+  }
+  contourMat.opacity = mix(0.9, INK_REST, fillIn);
+  shared.uReveal.value = fillIn;
+  if (!basicsIn) {
+    for (const b of basics) b.m.opacity = b.base * fillIn;
+    if (fillIn >= 1) {
+      for (const b of basics) { b.m.transparent = b.transparent; b.m.needsUpdate = true; }
+      basicsIn = true;
+    }
+  }
+  floorGrid.material.uniforms.uFade.value = reduced ? 1 : ease(seg(time, 0.1, 0.9));
+
+  // Pose: seated, typing, with a quiet idle: breathing in the chest and
+  // shoulders, and a slow look across the desk that turns to the files when
+  // you point at them, or to the prop you are looking at.
+  for (const k of JOINTS) pose[k] = SIT[k].slice();
+  let typing = 0;
+  if (!reduced) {
+    const b = Math.sin(time * 1.5);
+    pose.torso[0] += b * 0.005;   // small, so his fingertips stay on the keys
+    pose.shoulderL[2] += b * 0.004; pose.shoulderR[2] -= b * 0.004;
+    // Typing, in short bursts: his fingers tap and his wrists dip a touch in turn at the keyboards.
+    typing = Math.max(0, Math.sin(time * 0.45) - 0.35) / 0.65;
+    pose.wristL[0] += Math.max(0, Math.sin(time * 11)) * 0.03 * typing;
+    pose.wristR[0] += Math.max(0, Math.sin(time * 11 + 2.1)) * 0.03 * typing;
+    /* The hello: a few seconds after the scene fills in he glances over his
+       right shoulder toward you, holds, and turns back to work. Once a visit. */
+    const g = time - 3.4;
+    const hello = g < 0 ? 0 : g < 0.7 ? ease(g / 0.7) : g < 2.0 ? 1 : g < 2.9 ? 1 - ease((g - 2.0) / 0.9) : 0;
+    pose.head[1] -= hello * 0.95;
+    pose.head[0] -= hello * 0.3;
+    pose.torso[1] -= hello * 0.18;
+  }
+  // In his close-up he raises his head from the desk to look at you.
+  const atHim = !!focus && focus.obj === fig.root;
+  lookUp += ((atHim ? -0.4 : 0) - lookUp) * (1 - Math.exp(-dt * 3));
+  pose.head[0] += lookUp;
+  const atFiles = hoveredFile >= 0 || focusedFile >= 0 || openFile >= 0 || focus === cabProp;
+  const lookX = atFiles ? 0 : focus && focus !== READ && focus.obj !== fig.root ? focus.look.x : null;
+  const lookTarget = lookX !== null ? -Math.atan2(lookX, 0.75) * 0.9 : atHim || reduced ? 0 : Math.sin(time * 0.35) * 0.16;
+  lookY += (lookTarget - lookY) * (1 - Math.exp(-dt * 4));
+  pose.head[1] += lookY;
+  fig.hips.position.y = HIPS_SIT;
+  for (const k of JOINTS) fig[k].rotation.set(pose[k][0], pose[k][1], pose[k][2]);
+  // His fingers arch onto the keys; in a typing burst each lifts and strikes in its own rhythm.
+  for (const [side, s] of [["L", 1], ["R", -1]]) fig["fingers" + side].forEach((f, i) => {
+    const tap = Math.max(0, Math.sin(time * 9.5 + i * 2.4 + (s > 0 ? 0 : 1.3))) ** 4 * typing;
+    const [knuckle, mid] = FINGER_REST[side][i];
+    f[0].rotation.z = -s * (knuckle - tap * 0.45);
+    f[1].rotation.z = -s * (mid - tap * 0.2);
+    f[2].rotation.z = -s * 0.35;
+  });
+  // The laptop screens follow his typing, redrawn a few times a second.
+  for (const sc of screens) sc.update(reduced ? 0 : dt, typing);
+  if ((screensT += dt) > (coarse ? 0.4 : 0.2)) {
+    screensT = 0;
+    for (const sc of screens) { sc.draw(); bezel(sc.c); sc.tex.needsUpdate = true; }
+  }
+
+  // The props react in their close-ups: the Hunter's lamps come on, the Osmo pans.
+  const atBike = !!focus && focus.obj === bike, atOsmo = !!focus && focus.obj === osmo;
+  bikeGlow += ((atBike ? 1 : 0) - bikeGlow) * (reduced ? 1 : 1 - Math.exp(-dt * 4));
+  for (const l of bikeLamps) l.material.color.copy(l.userData.base).multiplyScalar(0.55 + bikeGlow * 0.8);
+  panT += atOsmo && !reduced ? dt : 0;
+  osmoRec.material.opacity = atOsmo ? (reduced || Math.floor(time * 1.6) % 2 === 0 ? 1 : 0.15) : 0;
+  gimbal.rotation.y += (0.4 + (atOsmo && !reduced ? Math.sin(panT * 0.9) * 0.45 : 0) - gimbal.rotation.y) * (1 - Math.exp(-dt * 3));
+  // The Osmo's screen shows what its camera sees: live while you look at it, and
+  // one frame once the scene has filled in, so it is never blank.
+  if (!atOsmo && webcam.state === "on") webcamOff();
+  osmoRecT = atOsmo ? osmoRecT + dt : 0;
+  {
+    const failed = webcam.state === "failed" && performance.now() / 1000 - webcam.failedAt < 3.5;
+    if (webcam.state === "failed" && !failed) webcam.state = "off";
+    const hint = !atOsmo || !canWebcam ? "" : webcam.state === "asking" ? "Allow the camera to see yourself" : failed ? "No camera available" : webcam.state === "off" ? "Press record to see yourself" : "";
+    const secs = atOsmo ? Math.floor(osmoRecT) : null;
+    const key = secs + "|" + hint;
+    if (key !== osmoUIKey) { drawOsmoUI(secs, hint); osmoUIKey = key; }
+  }
+  if (webcam.state !== "on" && (atOsmo || (!osmoPrimed && time > 3.4))) {
+    osmoHead.updateWorldMatrix(true, false);
+    osmoCam.position.copy(OSMO_LENS).applyMatrix4(osmoHead.matrixWorld);
+    osmoHead.getWorldQuaternion(osmoCam.quaternion).multiply(FLIP_Y);
+    renderer.setRenderTarget(osmoView);
+    renderer.render(scene, osmoCam);
+    renderer.setRenderTarget(null);
+    osmoPrimed = true;
+  }
+
+  // Camera: home, then any close-up you clicked, then your look-around.
+  // On a tall, narrow screen (a phone held upright) the same over-the-shoulder
+  // view rises, looks further down and to the right and backs off, so the whole
+  // desk fits from the Osmo to the Hunter and the empty floor above shrinks.
+  const tall = clamp01((0.95 - camera.aspect) / 0.5);
+  camera.position.copy(HOME.cam).addScaledVector(TALL_CAM, tall);
+  v.copy(HOME.look).addScaledVector(TALL_LOOK, tall);
+  const away = 1 + Math.max(0, 0.95 - camera.aspect) * 0.5;
+  camera.position.sub(v).multiplyScalar(away).add(v);
+  focusMix += ((focus ? 1 : 0) - focusMix) * (reduced ? 1 : 1 - Math.exp(-dt * 3));
+  if (focusFrom && focusMix > 0.001) {
+    const k = ease(focusMix);
+    focusCam.copy(focusFrom.cam);
+    if (focusFrom.fit) {
+      // Back off on a narrow screen until the whole prop fits across.
+      const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
+      const d = focusCam.distanceTo(focusFrom.look), need = (focusFrom.fit / Math.tan(half)) * 1.08;
+      if (need > d) focusCam.sub(focusFrom.look).multiplyScalar(need / d).add(focusFrom.look);
+    }
+    camera.position.lerp(focusCam, k);
+    v.lerp(focusFrom.look, k);
+  }
+  const ok = reduced ? 1 : 1 - Math.exp(-dt * 8);
+  orbit.yaw += (orbit.tyaw - orbit.yaw) * ok;
+  orbit.pitch += (orbit.tpitch - orbit.pitch) * ok;
+  orbit.zoom += (orbit.tzoom - orbit.zoom) * ok;
+  orbit.pan.lerp(orbit.tpan, ok);
+  // At the home view the camera drifts a touch with the pointer, so the room
+  // reads as 3D before you drag. It stills while you drag or look closely.
+  const inView = fine && !reduced && !drag && Math.abs(pointer.x) <= 1 && Math.abs(pointer.y) <= 1;
+  const kPar = 1 - Math.exp(-dt * 2.5), still = 1 - ease(focusMix);
+  // Held while zoomed in, so the point you zoomed toward stays put under the cursor.
+  if (orbit.tzoom > 0.98 && orbit.tpan.lengthSq() < 1e-8) {
+    parallax.x += ((inView ? pointer.x : 0) - parallax.x) * kPar;
+    parallax.y += ((inView ? pointer.y : 0) - parallax.y) * kPar;
+  }
+  orbitOffset.subVectors(camera.position, v).applyAxisAngle(WORLD_UP, orbit.yaw - parallax.x * 0.07 * still);
+  orbitRight.crossVectors(orbitOffset, WORLD_UP).normalize();
+  orbitOffset.applyAxisAngle(orbitRight, orbit.pitch + parallax.y * 0.04 * still);
+  baseDist = orbitOffset.length();
+  orbitOffset.multiplyScalar(orbit.zoom);
+  lookBase.copy(v);
+  v.add(orbit.pan);
+  camera.position.copy(v).add(orbitOffset);
+  camera.position.y = Math.max(0.3, camera.position.y);
+  camera.lookAt(v);
+  // Close-ups widen the view on a narrow screen, so a file fits across without
+  // the camera backing into him.
+  camera.fov = (camera.aspect < 0.8 ? 50 : 38) + 8 + Math.max(0, 0.95 - camera.aspect) * 20 * ease(focusMix);
+  camera.updateProjectionMatrix();
+  floorGrid.position.set(camera.position.x, 0, camera.position.z);
+  fig.root.updateMatrixWorld(true);
+  // His outline, refound from his pose each frame (every other frame on a phone, where it costs more).
+  if (!coarse || (frameN++ & 1) === 0) updateContours(reduced ? 9 : mix(-0.2, 2.4, ease(seg(time, 0.15 + FIG_DELAY * 1.2, 1.6 + FIG_DELAY * 1.2))));
+
+  // What the pointer is over, and the cursor.
+  hoveredFile = -1;
+  hoverProp = -1;
+  let hoverWebcam = false;
+  if (!drag && fine) {
+    const got = pick(pointer);
+    if (got.file !== undefined) hoveredFile = got.file;
+    else if (got.prop !== undefined) { hoverProp = got.prop; hoverWebcam = got.webcam && focus === PROPS[got.prop]; }
+  }
+  const canOpen = (openFile >= 0 && hoveredFile === openFile) || (hoverProp >= 0 && focus === PROPS[hoverProp] && !!PROPS[hoverProp].href && !hoverWebcam);
+  moveCursor(dt, hoveredFile >= 0 || hoverProp >= 0, !!drag && drag.moved > 6, canOpen);
+
+  // A prop you point at, or are looking at, lights its edges mint.
+  const kGlow = reduced ? 1 : 1 - Math.exp(-dt * 10);
+  PROPS.forEach((pr, i) => {
+    pr.glow += ((hoverProp === i || focus === pr ? 1 : 0) - pr.glow) * kGlow;
+    // Each line returns to its own colour; the cap's gold stays gold rather than turning mint.
+    for (const { m, base } of pr.lines) {
+      m.color.copy(base);
+      if (base.getHex() === 0xe8c77a) continue;
+      if (pr.glow > 0.005) { m.color.lerp(MINT, pr.glow); m.opacity = Math.max(m.opacity, pr.glow * 0.9); }
+    }
+  });
+
+  /* The cabinet: its drawer slides out while you look into it or read a card,
+     eases out a little when you point at it, and until you have touched it
+     slides out a touch and back every few seconds, a wordless hint that it
+     opens. */
+  const cabIndex = PROPS.indexOf(cabProp);
+  if (hoverProp === cabIndex || focus === cabProp || hoveredFile >= 0 || openFile >= 0 || focusedFile >= 0) filesTouched = true;
+  const peekT = (time - 6.6) % 9;
+  const peek = !reduced && !filesTouched && time > 6.6 && peekT < 1.4 ? Math.sin((Math.PI * peekT) / 1.4) * 0.14 : 0;
+  const drawerWant = focus === cabProp || focus === READ || focusedFile >= 0 ? 1 : hoverProp === cabIndex ? 0.1 : peek;
+  drawerOpen += (drawerWant - drawerOpen) * (reduced ? 1 : 1 - Math.exp(-dt * 5));
+  drawer.position.z = drawerOpen * CAB.pull;
+  led.material.color.copy(MINT).multiplyScalar(0.75 + 0.5 * Math.max(drawerOpen, hoverProp === cabIndex ? 1 : 0));
+
+  /* Cards ride in the drawer. One you point at rises with its edge lit in
+     mint; one you open lifts clear of the others, then comes up to be read,
+     upright and facing you, shrunk to fit if the screen is narrow. */
+  const kLift = reduced ? 1 : 1 - Math.exp(-dt * 10), kOpen = reduced ? 1 : 1 - Math.exp(-dt * 4);
+  const fitW = 2 * READ.cam.distanceTo(READ.pos) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+  const readScale = Math.min(1, (fitW * 0.8) / CARD.w);
+  files.forEach((f, i) => {
+    const want = (hoveredFile === i || focusedFile === i) && openFile !== i ? 1 : 0;
+    f.lift += (want - f.lift) * kLift;
+    f.open += ((openFile === i ? 1 : 0) - f.open) * kOpen;
+    const o = ease(f.open), up = ease(Math.min(1, f.open * 1.6)), across = ease(clamp01((f.open - 0.2) / 0.8));
+    fp.set(CAB.x, CAB.y + CAB.wall + 0.005, CAB.z + drawer.position.z + f.z);
+    fp.y += f.lift * 0.045;
+    fp.x = mix(fp.x, READ.pos.x, across);
+    fp.z = mix(fp.z, READ.pos.z, across);
+    fp.y = mix(fp.y, READ.pos.y, up) + Math.sin(Math.PI * across) * 0.04;
+    f.obj.position.copy(fp);
+    f.obj.quaternion.slerpQuaternions(f.restQ, READ_Q, o);
+    f.obj.scale.setScalar(mix(1, readScale, o));
+    f.edge.color.copy(LINE_COLOR).lerp(MINT, Math.max(f.lift, o));
+    f.edge.opacity = Math.max(f.edge.opacity, f.lift, o * 0.8);
+  });
+
+  composer.render();
+  if (loader) { const el = loader; el.style.opacity = "0"; setTimeout(() => el.remove(), 450); loader = null; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
+

@@ -1,0 +1,947 @@
+.minimal-home {
+  --pano-gutter: clamp(20px, 4.4vw, 76px);
+  --pano-gap: clamp(32px, 5vw, 80px);
+  --pano-title: clamp(140px, min(26svh, 19vw), 300px);
+  /* A panel's name. The work arrow reads it too, to sit on the name's line. */
+  --pano-heading: clamp(36px, calc(1.4vw + 26px), 60px);
+  --pano-heading-top: 0px;
+  /* Desktop: the columns scroll to the window edge; .minimal-body keeps 48px under the last item. */
+  --pano-bar: env(safe-area-inset-bottom, 0px);
+  color: var(--text-primary);
+  background: var(--bg-color);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+.minimal-panorama-title {
+  position: absolute;
+  top: -0.34em;
+  left: calc(var(--pano-gutter) - 0.035em);
+  margin: 0;
+  font-size: var(--pano-title);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  pointer-events: none;
+  white-space: nowrap;
+  will-change: transform;
+}
+.minimal-track {
+  position: absolute;
+  inset: calc(var(--pano-title) * 0.78) 0 var(--pano-bar);
+  display: flex;
+  gap: var(--pano-gap);
+  padding-inline: var(--pano-gutter);
+  overflow: auto hidden;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--pano-gutter);
+  touch-action: auto;
+  scrollbar-width: none;
+}
+.minimal-panel {
+  flex: 0 0 clamp(300px, 33vw, 500px);
+  width: clamp(300px, 33vw, 500px);
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  scroll-snap-align: start;
+}
+.minimal-intro {
+  flex-basis: clamp(340px, 39vw, 620px);
+  width: clamp(340px, 39vw, 620px);
+}
+.minimal-work {
+  flex-basis: clamp(320px, 36vw, 540px);
+  width: clamp(320px, 36vw, 540px);
+}
+.minimal-track[data-ready] {
+  scroll-snap-type: none;
+  scroll-padding-inline: 0;
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+}
+.minimal-track[data-ready] > .minimal-panel {
+  scroll-snap-align: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.minimal-track[data-dragging] {
+  cursor: grabbing;
+  user-select: none;
+}
+.minimal-panel-heading {
+  flex-shrink: 0;
+  margin: 0;
+  padding: var(--pano-heading-top) 0 20px;
+  font-size: var(--pano-heading);
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+.minimal-body {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  padding: 4px 12px 48px 4px;
+  margin-left: -4px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+.minimal-body p {
+  margin: 0 0 20px;
+}
+.minimal-body strong {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.minimal-body .minimal-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+.minimal-body .minimal-role {
+  font-size: clamp(26px, 2.2vw, 38px);
+  font-weight: 300;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+  margin-bottom: 24px;
+}
+.minimal-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 24px 0;
+}
+.minimal-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 1px solid var(--text-primary);
+  border-radius: 4px;
+  color: var(--text-primary);
+  font:
+    500 15px var(--font-geist-sans),
+    sans-serif;
+  background: var(--bg-color);
+  cursor: pointer;
+}
+.minimal-primary {
+  background: var(--accent);
+  color: var(--bg-color);
+  border-color: var(--accent);
+}
+.minimal-feature {
+  margin-top: 24px;
+}
+.minimal-feature img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3/2;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 6px;
+  background: var(--surface-color);
+}
+.minimal-feature h3 {
+  font-size: 28px;
+  font-weight: 300;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  margin: 6px 0 12px;
+  color: var(--text-primary);
+}
+.minimal-feature .minimal-meta {
+  margin: 12px 0 0;
+}
+.minimal-meta {
+  display: block;
+  color: var(--accent);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 4px 0 10px;
+}
+/* Work links keep their transition identities inside the shared tile grid. */
+.minimal-tile > a { position: absolute; inset: 0; display: block; color: inherit; }
+.minimal-tile img { width: 100%; height: 100%; object-fit: cover; }
+.minimal-tile h3 { margin: 0; }
+.minimal-tile-label { position: absolute; inset: auto 0 0; background: var(--tile-fill); }
+.minimal-entry {
+  display: block;
+  margin: 0 0 28px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.minimal-entry-title {
+  display: block;
+  color: var(--text-primary);
+  font-size: clamp(24px, calc(0.6vw + 18px), 29px);
+  font-weight: 300;
+  line-height: 1.2;
+}
+.minimal-entry small {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.minimal-entry:hover .minimal-entry-title,
+.minimal-more {
+  color: var(--accent);
+}
+.minimal-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1;
+  min-height: 44px;
+  padding: 0;
+}
+.minimal-play-item {
+  display: block;
+  margin-bottom: 28px;
+}
+.minimal-play-item img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.minimal-play-item > span {
+  display: flex;
+  justify-content: space-between;
+  font-size: 18px;
+  color: var(--text-primary);
+  margin-top: 10px;
+}
+
+.minimal-home :is(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.minimal-body:focus-visible {
+  outline-offset: -3px;
+}
+.minimal-ghost-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  overflow: clip;
+}
+.minimal-ghost-layer .live-text-ghost {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-sizing: border-box;
+  transform-origin: top left;
+  pointer-events: none;
+}
+html[data-text-flight] [data-ghost-page] .animate-enter {
+  animation: none !important;
+}
+html[data-text-flight]::view-transition-old(root),
+html[data-text-flight]::view-transition-new(root) {
+  animation-duration: 0s !important;
+}
+html:has(.minimal-home) {
+  overflow: hidden;
+}
+.minimal-skip {
+  position: fixed;
+  top: 12px;
+  left: 24px;
+  z-index: 10001;
+  padding: 12px 18px;
+  background: var(--bg-color);
+  border: 1px solid var(--accent);
+  transform: translateY(-200%);
+  font-size: 13px;
+}
+.minimal-skip:focus {
+  transform: translateY(0);
+}
+.minimal-route-wait {
+  position: fixed;
+  left: 50%;
+  bottom: 80px;
+  transform: translateX(-50%);
+  z-index: 9999;
+  padding: 12px 18px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-color);
+  color: var(--text-primary);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  white-space: nowrap;
+}
+.minimal-route-wait button {
+  cursor: pointer;
+  color: var(--accent);
+  text-decoration: underline;
+  min-height: 32px;
+}
+/* The full-height panorama does not use the ordinary mobile Ask dock. */
+@media (max-width: 639px) {
+  body:has(.minimal-home)::after {
+    display: none;
+  }
+  body:has(.minimal-home) .ask-trigger {
+    top: 12px;
+    bottom: auto;
+    left: auto;
+    right: calc(var(--settings-width, 44px) + 20px);
+    translate: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .minimal-panorama-title {
+    transform: none !important;
+  }
+  .minimal-tile img,
+  .minimal-tile-description {
+    transition: none !important;
+  }
+}
+
+.minimal-title-copy {
+  left: calc(var(--pano-gutter) - 0.035em);
+}
+@media (prefers-reduced-motion: reduce) {
+  .minimal-title-copy {
+    display: none;
+  }
+}
+
+/* Project facts are readable before hover, including on touch. */
+.minimal-project-summary {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.minimal-work-shortcut {
+  margin-top: 0;
+}
+.minimal-entry-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.minimal-entry-title .minimal-project-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+/* The panorama owns the viewport; editorial pages keep ordinary page scroll. */
+html[data-minimal-home],
+html[data-minimal-home] body {
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Keep native scrolling, without visible scrollbar chrome. */
+.minimal-track::-webkit-scrollbar,
+.minimal-body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.minimal-more svg,
+.minimal-play-item > span > svg,
+.minimal-entry-title > svg {
+  flex-shrink: 0;
+}
+.minimal-play-item > span {
+  align-items: center;
+  gap: 12px;
+}
+/* Building's week strip and its two numbers (27 November 2026). Bars take the Building tile's magenta; an empty week is a short faint tick. */
+/* As wide as the tile above it, no wider (Rahul, 30 November 2026): at the
+   panel's full width the bars ran 38px past the tile on a phone and toward
+   the next panel, so building read wider than its neighbours. */
+.minimal-cadence { max-width: calc(4 * var(--yd-tile-cell, 72px) + 3 * var(--yd-space-1, 4px)); margin: 0 0 var(--yd-space-6, 24px); }
+.minimal-cadence svg { display: block; width: 100%; height: 56px; fill: var(--yd-building-fill); }
+.minimal-cadence rect[data-empty] { fill: var(--text-secondary); opacity: .35; }
+.minimal-cadence figcaption { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.minimal-stat { margin: 0 0 var(--yd-space-5, 20px); }
+.minimal-stat .minimal-meta { margin-top: 4px; }
+/* OutTitle: the last word and its ↗ never break apart, and the arrow sits in the line. */
+.minimal-title-tail { white-space: nowrap; }
+.minimal-title-tail > [data-metro-icon] { display: inline-block; margin-left: 8px; vertical-align: -0.05em; }
+
+/* SVGs use the control's alignment box, without an inline text baseline gap. */
+[data-metro-icon] {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* The shared toggle uses 18px legacy marks; Metro controls share a 20px box. */
+[data-site-settings] [role="radio"] [data-metro-icon] { width: 20px; height: 20px; }
+
+/* Phone panorama: a clear control row, then title, then the exploratory hub.
+   Keep a glimpse of the next section; long reads live on the project routes. */
+@media (max-width: 640px) {
+  /* Gap = gutter, so the previous panel ends exactly at the screen's left edge.
+     At 12px it ended 8px inside, and its right-edge arrows and tile edges
+     showed as stray marks there (27 November 2026). The next panel still
+     peeks 24px on the right. */
+  .minimal-home { --pano-title: 110px; --pano-gutter: 20px; --pano-gap: 20px; }
+  .minimal-panel, .minimal-intro, .minimal-work { width: calc(100vw - 64px); flex-basis: calc(100vw - 64px); }
+  /* The title used to leave 44px empty above it for the Flip box, which now
+     lives in the app bar menu. Its tall letters now sit 10px from the top,
+     and the content moves up the same 34px (27 November 2026). */
+  .minimal-panorama-title { top: calc(env(safe-area-inset-top, 0px) - 6px); }
+  .minimal-track { top: calc(env(safe-area-inset-top, 0px) + 120px); }
+  /* On phones each section's name sits at the bottom of its panel, just
+     above the app bar, where the thumb is (Rahul, 27 November 2026). */
+  .minimal-panel > .minimal-panel-heading,
+  .minimal-work-view > .minimal-work-header { order: 2; }
+  .minimal-home { --pano-heading-top: 12px; }
+  .minimal-panel-heading { padding: var(--pano-heading-top) 0 4px; }
+  .minimal-body { padding-right: 0; padding-bottom: 28px; }
+  /* A panel that scrolls fades out over its last 28px, so the line the edge
+     cuts reads as "more below", not as a fault. At the end of the list the
+     fade covers only the bottom padding (27 November 2026). */
+  .minimal-body { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+  .minimal-body .minimal-role { font-size: 26px; margin-bottom: 18px; }
+  .minimal-actions { margin: 18px 0 8px; }
+  .minimal-feature { margin-top: 18px; }
+  .minimal-feature img { aspect-ratio: 2 / 1; }
+  .minimal-feature h3 { font-size: 24px; }
+
+  .minimal-entry { margin-bottom: 20px; line-height: 1.5; }
+  .minimal-entry-title { font-size: 24px; }
+  .minimal-entry .minimal-meta { margin-bottom: 6px; }
+
+  .minimal-play-item { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: center; gap: 14px; margin-bottom: 16px; min-height: 84px; }
+  .minimal-play-item img { aspect-ratio: 4 / 3; }
+  .minimal-play-item > span { margin: 0; font-size: 17px; }
+}
+
+/* Narrow phones and enlarged text keep readable cards instead of cramped columns. */
+@media (max-width: 359px) {
+  .minimal-play-item { grid-template-columns: 88px minmax(0, 1fr); }
+}
+
+/* Separate the panorama title's parallax from its scene turn-away transform. */
+.minimal-title-scene { position: absolute; inset: 0; pointer-events: none; }
+[data-minimal-departure] { pointer-events: none !important; }
+[data-minimal-departure] .animate-enter { animation: none !important; }
+
+/* Ask changes position between hub and reading pages. Reveal it at its new
+   location after the content handoff rather than jumping during the flight. */
+html[data-text-flight] .ask-trigger { opacity: 0 !important; pointer-events: none; }
+
+@media (max-width: 640px) {
+  /* Keep the travelling identity visible when the preview image is tapped. */
+  .minimal-feature > a { display: flex; flex-direction: column; }
+  .minimal-feature h3 { order: -1; margin: 0 0 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-ghost-page] .animate-enter { animation: none !important; }
+}
+
+/* A persistent command surface, never part of a page's ghost scene.
+   The Metro bar, thumb first (28 November 2026; MinimalAppBar.tsx and the
+   YamDs AppBar studies): three 52px rings in equal 72px slots, 20px apart,
+   centred as one group, so their centres are 92px apart. ··· opens a menu
+   that rises above the rings, which stay under the thumb. */
+.minimal-app-bar { display: none; }
+@media (max-width: 640px) {
+  .minimal-app-bar {
+    --bar-ease: cubic-bezier(0.1, 0.9, 0.2, 1);
+    display: block;
+    position: fixed;
+    z-index: 10002;
+    inset: auto 0 0;
+    color: var(--text-primary);
+  }
+  /* The page dims while the menu is open; a tap on it closes the menu. */
+  .minimal-app-bar-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: rgb(0 0 0 / 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease;
+  }
+  .minimal-app-bar[data-expanded] .minimal-app-bar-scrim { opacity: 1; pointer-events: auto; }
+
+  /* The menu opens upward from 0 height; the rings below do not move. */
+  .minimal-app-bar-menu {
+    display: grid;
+    grid-template-rows: 0fr;
+    background: var(--bg-color);
+    transition: grid-template-rows 260ms var(--bar-ease);
+  }
+  .minimal-app-bar[data-expanded] .minimal-app-bar-menu { grid-template-rows: 1fr; border-top: 1px solid var(--border-color); }
+  .minimal-app-bar-menu-inner {
+    min-height: 0;
+    max-height: min(65dvh, 480px);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    padding: 0 12px;
+  }
+  .minimal-app-bar[data-expanded] .minimal-app-bar-menu-inner { padding-top: 8px; }
+  .minimal-app-bar-menu-inner > :is(a, button),
+  .minimal-app-bar-talk-item > a,
+  .minimal-app-bar-page > :is(a, button),
+  .minimal-mobile-settings > button {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 18px;
+    font-weight: 300;
+    line-height: 24px;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  /* Let's talk leaves the bar while the menu is open, so it waits here, last,
+     nearest the thumb, in the accent: the call to action. */
+  .minimal-app-bar-talk-item > a { color: var(--accent); }
+  /* Theme and sound: one row of two items at the top, the least used. */
+  .minimal-mobile-settings { display: flex; }
+  .minimal-mobile-settings > button { width: auto; flex: 1; }
+  .minimal-mobile-settings > button span { margin-left: 6px; color: var(--text-secondary); }
+  /* This page's own commands (30 November 2026): just above let's talk, under
+     a hairline that keeps them apart from the site's items. Two lines, as
+     Metro's lists set them: what you will see, then a quieter line that makes
+     it concrete ("show all sections" over the section names). */
+  .minimal-app-bar-page:empty { display: none; }
+  .minimal-app-bar-page { margin-top: 4px; border-top: 1px solid var(--border-color); }
+  .minimal-app-bar-page small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; line-height: 18px; color: var(--text-secondary); }
+  .minimal-app-bar-menu-inner > :focus-visible,
+  .minimal-app-bar-page > :focus-visible,
+  .minimal-app-bar-talk-item > a:focus-visible,
+  .minimal-mobile-settings > button:focus-visible,
+  .minimal-app-bar-row > :focus-visible { outline: 2px solid var(--text-primary); outline-offset: -4px; }
+
+  /* The row of rings. */
+  .minimal-app-bar-row {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 20px;
+    height: 60px;
+    padding: 10px 0 env(safe-area-inset-bottom);
+    box-sizing: content-box;
+    background: var(--bg-color);
+    border-top: 1px solid var(--border-color);
+    transition: height 260ms var(--bar-ease);
+  }
+  .minimal-app-bar[data-expanded] .minimal-app-bar-row { height: 74px; border-top-color: transparent; }
+  .minimal-app-bar-row > :is(a, button) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 72px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .minimal-app-bar-ring {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+  }
+  /* Labels: hidden until the menu opens, as in Metro. */
+  .minimal-app-bar-label {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 160ms ease, transform 160ms ease;
+  }
+  .minimal-app-bar[data-expanded] .minimal-app-bar-label { opacity: 1; transform: none; }
+
+  /* ··· turns into ⌄, "minimise": the outer dots stretch into the strokes of
+     a chevron that meet below the centre, and the middle one fades. */
+  .minimal-app-bar-dots i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    margin: -2px 0 0 -2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 220ms var(--bar-ease), width 220ms var(--bar-ease), height 220ms var(--bar-ease), margin 220ms var(--bar-ease), opacity 150ms ease;
+  }
+  .minimal-app-bar-dots i:nth-child(1) { transform: translateX(-7px); }
+  .minimal-app-bar-dots i:nth-child(3) { transform: translateX(7px); }
+  .minimal-app-bar[data-expanded] .minimal-app-bar-dots i:nth-child(1),
+  .minimal-app-bar[data-expanded] .minimal-app-bar-dots i:nth-child(3) { width: 12px; height: 2px; margin: -1px 0 0 -6px; border-radius: 1px; }
+  .minimal-app-bar[data-expanded] .minimal-app-bar-dots i:nth-child(1) { transform: translate(-4px, -1px) rotate(45deg); }
+  .minimal-app-bar[data-expanded] .minimal-app-bar-dots i:nth-child(3) { transform: translate(4px, -1px) rotate(-45deg); }
+  .minimal-app-bar[data-expanded] .minimal-app-bar-dots i:nth-child(2) { opacity: 0; transform: scale(0); }
+
+  /* Open: let's talk sinks and fades, then its slot closes and home and
+     minimise glide into a centred pair, still 92px apart (the -20px margin
+     takes out one gap). Minimise reverses it: the slot opens, then let's talk
+     rises back. */
+  .minimal-app-bar-row > .minimal-app-bar-talk {
+    transition: width 260ms var(--bar-ease), margin-left 260ms var(--bar-ease), opacity 180ms ease 140ms, transform 260ms var(--bar-ease) 140ms, visibility 0s linear 0s;
+  }
+  .minimal-app-bar[data-expanded] .minimal-app-bar-row > .minimal-app-bar-talk {
+    width: 0;
+    margin-left: -20px;
+    opacity: 0;
+    transform: translateY(28px);
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 120ms ease, transform 200ms cubic-bezier(0.5, 0, 0.9, 0.4), width 260ms var(--bar-ease) 90ms, margin-left 260ms var(--bar-ease) 90ms, visibility 0s linear 350ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .minimal-app-bar *,
+    .minimal-app-bar-row > .minimal-app-bar-talk,
+    .minimal-app-bar[data-expanded] .minimal-app-bar-row > .minimal-app-bar-talk { transition: none !important; }
+  }
+
+  .minimal-home { --pano-bar: calc(72px + env(safe-area-inset-bottom)); }
+  html:has(.minimal-app-bar) { scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  html:has(.minimal-app-bar) body { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  html:has(.minimal-app-bar) .site-back-choice { visibility: hidden; }
+  /* The case study bar under the app bar (only /yamdrive among the minimal
+     routes uses it), 30 November 2026: the app bar already has Back, and Ask
+     and Settings are gone here, so the hidden Back slot (156px) and the band
+     kept for those buttons (52px) were empty space that squeezed the tabs to
+     128px. The tabs take the row. In long read the same hidden Back sat above
+     the title and left 108px. The reading mode lives in the bottom bar's menu
+     here ("show all sections"), so in long read the top bar has nothing left
+     to hold: the page starts at its heading. The pivot's type is below, for
+     every width; here it pins under the status bar and runs off both edges. */
+  html:has(.minimal-app-bar) [data-case-study-bar] { padding-top: env(safe-area-inset-top); }
+  html:has(.minimal-app-bar) [data-case-study-back] { display: none; }
+  html:has(.minimal-app-bar) [data-case-study-bar][data-mode="long"] { display: none; }
+  html:has(.minimal-app-bar) [data-case-study-bar] > div { min-height: 0; padding-block: 16px 12px; }
+  html:has(.minimal-app-bar) [data-case-study-bar] [role="tablist"] { margin-inline: -16px; padding-inline: 16px; }
+  html:has(.minimal-app-bar) .ask-trigger { display: none !important; }
+  html:has(.minimal-app-bar) [data-site-settings] { display: none; }
+  .minimal-route-wait { bottom: calc(80px + env(safe-area-inset-bottom)); }
+}
+/* A case study on a minimal page is a Metro pivot at every width (YamDs
+   Page; phones on 30 November 2026, then wide screens the same day): the
+   sections as large light lowercase words, 20px apart, read from the left,
+   the current one in the text colour and the rest grey. Flat, with no pill
+   and no blur. It pins to the top; the title above it scrolls away. A
+   section the reader picks slides in from the side it came from. The T/L
+   toggle gives way to words: the phone's ··· menu, and on a wide screen
+   the command at the row's end (CaseStudyTabs, `data-reading-command`).
+   `.minimal-app-bar` is on every minimal page, hidden on wide screens, so
+   these rules hold from the first paint. */
+html:has(.minimal-app-bar) [data-case-study-bar] { margin-bottom: 8px; background: var(--bg-color); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:has(.minimal-app-bar) [data-case-study-bar] > div { column-gap: 20px; }
+html:has(.minimal-app-bar) [data-case-study-bar] [aria-label="Reading mode"] { display: none; }
+html:has(.minimal-app-bar) [data-case-study-bar] [role="tablist"] { gap: 20px; }
+html:has(.minimal-app-bar) [data-case-study-bar] [role="tab"] { padding: 0; border-radius: 0; background: none; font-size: 26px; font-weight: 300; line-height: 1.25; letter-spacing: -0.01em; text-transform: lowercase; }
+html:has(.minimal-app-bar) [data-tab-panel][data-enter="next"] { animation: case-pivot-next 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+html:has(.minimal-app-bar) [data-tab-panel][data-enter="back"] { animation: case-pivot-back 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (min-width: 641px) {
+  /* The reading mode as words at the row's end. A pivot longer than the row
+     fades at its right edge rather than stopping at a cut letter. Long read
+     keeps the bar for the command, on the column's right edge, clear of Ask
+     and Settings, as the tabs row is. */
+  html:has(.minimal-app-bar) [data-reading-command] { display: inline-flex; }
+  html:has(.minimal-app-bar) [data-case-study-bar] [role="tablist"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }
+  html:has(.minimal-app-bar) [data-case-study-bar][data-mode="long"] > div { max-width: 845px; margin-inline: auto; padding-left: max(0px, calc(1.5rem - max(0px, (100vw - 845px) / 2))); padding-right: max(0px, calc(17rem - max(0px, (100vw - 845px) / 2))); }
+}
+
+/* YamDrive, Trade Lab and the AgentUX hub in Metro (30 November 2026): pictures and frames take YamDs's
+   radius-md, 8px, the media corner of the Page study, including where the
+   page's shared parts (the figure frames, the navigation rotator, the video
+   cards and player) draw their own 12px or 16px. Scoped to this page, so
+   those parts keep their corners elsewhere. Device frames, rings and pills
+   use other classes and keep theirs. */
+:is([data-ghost-id="yamdrive"], [data-ghost-id="tradelab"], [data-ghost-id="agentux"]) :is(.rounded-2xl, .rounded-xl) { border-radius: 8px; }
+@keyframes case-pivot-next { from { transform: translateX(32px); } }
+@keyframes case-pivot-back { from { transform: translateX(-32px); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-tab-panel][data-enter] { animation: none !important; }
+}
+
+@media (max-width: 639px) {
+  .ask-panel[data-viewport-fit="true"] {
+    top: var(--ask-visible-top);
+    bottom: auto;
+    height: var(--ask-visible-height);
+    max-height: none;
+  }
+}
+
+/* Own the reading offset while a horizontal row sweep is staged. The engine
+   restores the native scroller on catch, completion, resize and teardown. */
+.minimal-reader-content { display: flow-root; }
+
+/* Work is a focused tile/list pair, not another panorama panel. Only incoming
+   rows ripple; the outgoing surface and the fixed app bar remain coherent. */
+.minimal-work-view { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.minimal-work-header { position: relative; flex: 0 0 auto; min-height: 60px; padding-right: 48px; }
+.minimal-work-header .minimal-panel-heading { width: fit-content; }
+/* The arrow's centre sits on the middle of the name's line, which is also
+   the middle of its lowercase letters (Rahul, 30 November 2026: at top 0 it
+   rode 9px above "work" on a phone, 11px on a wide screen). */
+.minimal-work-toggle { position: absolute; left: 0; top: calc(var(--pano-heading-top) + var(--pano-heading) * 1.1 / 2 - 22px); width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--text-primary); cursor: pointer; }
+.minimal-work-toggle:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; border-radius: 50%; }
+.minimal-work-viewport { position: relative; flex: 1; min-height: 0; overflow: clip; }
+.minimal-work-surface { position: absolute; inset: 0; }
+.minimal-work-surface[hidden] { display: none; }
+.minimal-work-surface > .minimal-body { height: 100%; }
+.minimal-work-row { position: relative; display: block; min-height: 86px; padding: 4px 0 18px 54px; color: var(--text-primary); text-decoration: none; }
+.minimal-work-row > img, .minimal-work-row-mark { position: absolute; top: 7px; left: 0; width: 36px; height: 36px; border-radius: 6px; }
+.minimal-work-row-name { display: block; font-size: 26px; line-height: 1.25; font-weight: 300; letter-spacing: -.025em; }
+.minimal-work-row-proof { display: block; margin-top: 5px; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+.minimal-work-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (max-width:640px) { .minimal-work-header { min-height: 56px; } .minimal-work-row-name { font-size: 24px; } }
+@media (max-width:640px) {
+  .minimal-home:has(.minimal-work-view:is([data-work-view="list"],[data-work-transition])) .minimal-panel:not(.minimal-work) { visibility: hidden; }
+  .minimal-work-view:is([data-work-view="list"],[data-work-transition]) .minimal-work-viewport { width: calc(100vw - 40px); }
+}
+
+/* YamDs Tile production implementation. Values come from tokens.json via the
+   server wrapper. The 72px cell and face anatomy follow components/Tile. */
+/* YamDs tiles follow Metro (27 November 2026): a 4px gap, solid fills, a large glyph in the center, the name small at the bottom left, and a count that is the tile. Only the small radii are YamDs's own. See docs/yamds/components/Tile. */
+.minimal-home .yds-grid-frame { width: min(100%, calc(4 * var(--yd-tile-cell) + 3 * var(--yd-space-1))); container-type: inline-size; margin-bottom: var(--yd-space-6); }
+.minimal-home .yds-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: calc((100cqw - 3 * var(--yd-space-1)) / 4); gap: var(--yd-space-1); margin: 0; }
+.minimal-home :is(.yds-tile, .minimal-tiles > .minimal-tile) { position: relative; grid-column: span 2; grid-row: span 2; width: auto; height: auto; min-height: 0; min-width: 0; aspect-ratio: auto; border: 0; border-radius: var(--yd-radius-md); overflow: hidden; background: var(--accent); color: var(--on-accent); isolation: isolate; text-decoration: none; }
+.minimal-home :is(.yds-tile, .minimal-tile)[data-size="small"] { grid-column: span 1; grid-row: span 1; border-radius: var(--yd-radius-sm); }
+.minimal-home :is(.yds-tile, .minimal-tile)[data-size="wide"] { grid-column: span 4; }
+.yds-tile-faces { position: absolute; inset: 0; }
+.yds-tile-face { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--yd-space-1); padding: var(--yd-space-2) var(--yd-space-3); }
+.yds-tile[data-size="small"] .yds-tile-face { align-items: center; justify-content: center; padding: var(--yd-space-2); }
+.yds-tile-face > span { display: block; }
+.yds-tile-title, .yds-tile-name { display: block; font-size: 13px; font-weight: 400; line-height: 1.3; }
+.yds-tile-line { display: block; font-size: 13px; font-weight: 300; line-height: 1.5; opacity: .85; }
+/* One large glyph or mark in the center of a medium or wide tile. */
+.yds-tile:not([data-size="small"]) [data-face="front"] > :is([data-metro-icon], .yds-company-mark) { position: absolute; top: 50%; left: 50%; width: 52px; height: 52px; transform: translate(-50%, -60%); }
+/* A count is the tile, after Metro's Live Mail tile: very large and light, on the right, free to run off the edge. */
+.yds-tile-count { position: absolute; right: -.06em; bottom: 44px; font-size: 118px; font-weight: 300; line-height: .8; letter-spacing: -.05em; opacity: .55; }
+.yds-tile-big { font-size: 34px; font-weight: 300; line-height: 1; letter-spacing: -.02em; }
+/* Large numbers in Selawik Semilight, the shape of Metro's Segoe UI (numeral-font.ts). Only digits and number signs change face; letters stay Geist. */
+.yds-tile-count, .yds-tile-big { font-family: var(--yd-font-numeral), var(--font-geist-sans), sans-serif; }
+/* The count in square dots, an airport LED board (Doto, numeral-font.ts). It runs off the right edge, as Metro's count does, so the last column of squares is cut (Rahul's call). It needs more than 55% opacity, since thin dots go muddy on a colour. */
+.yds-tile-count { right: -.22em; bottom: 50px; font-family: var(--yd-font-dots), var(--yd-font-numeral), var(--font-geist-sans), sans-serif; font-size: 104px; font-weight: 800; letter-spacing: .06em; opacity: .8; }
+.yds-portrait .yds-tile-face { padding: 0; justify-content: flex-start; }
+.yds-portrait img { width: 100%; height: calc(100% - 32px); object-fit: cover; object-position: center 35%; }
+.yds-portrait .yds-tile-name { position: absolute; inset: auto 0 0; padding: var(--yd-space-2) var(--yd-space-3); background: transparent; color: inherit; }
+.yds-company-mark { width: 52px; height: 52px; object-fit: contain; }
+/* A one-colour company mark takes the tile's text colour, as a Metro glyph would. */
+.yds-company-mark[data-mono] { filter: brightness(0) invert(1); }
+html[data-theme="night"] .yds-company-mark[data-mono] { filter: brightness(0); }
+.yds-tile-context { max-width: 312px; font-size: 15px; line-height: 1.6; }
+.minimal-body .yds-tile-context { margin: calc(-1 * var(--yd-space-3)) 0 var(--yd-space-6); }
+.yds-contact .yds-tile-face { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--yd-space-3); padding: var(--yd-space-3); }
+.yds-contact .yds-tile-face > span { min-width: 0; }
+.yds-contact .yds-tile-line { margin: var(--yd-space-2) 0; }
+.yds-contact .minimal-contact-qr { flex: 0 0 96px; width: 96px; height: 96px; border-radius: var(--yd-radius-sm); }
+.yds-contact .yds-contact-mark { display: none; }
+/* Phones: a phone cannot scan its own screen, so the tile becomes one large
+   WhatsApp target in the usual tile anatomy: the mark centred, the words at
+   the bottom left (27 November 2026). */
+@media (max-width: 640px) {
+  .yds-contact .minimal-contact-qr { display: none; }
+  .yds-contact .yds-contact-mark { display: block; }
+  .yds-contact .yds-tile-face { flex-direction: column; align-items: stretch; justify-content: flex-end; padding: var(--yd-space-2) var(--yd-space-3); }
+  .yds-contact .yds-tile-line { margin: 0; }
+  .yds-contact .yds-tile-face > span > [data-metro-icon] { display: none; }
+}
+/* Colour belongs to a product. Personal and employer shortcuts stay quiet;
+   their photos and authentic marks carry identity without invented palettes. */
+/* Tiles take a colour that belongs to their content (Rahul, 27 November 2026): WhatsApp green, Equicom orange, Entytle blue, CV purple. Each passes 4.5:1 with its ink. */
+.minimal-home .yds-tile[data-project="whatsapp"] { background: var(--yd-whatsapp-fill); color: var(--yd-whatsapp-ink); }
+.minimal-home .yds-tile[data-project="equicomtech"] { background: var(--yd-equicomtech-fill); color: var(--yd-equicomtech-ink); }
+.minimal-home .yds-tile[data-project="entytle"] { background: var(--yd-entytle-fill); color: var(--yd-entytle-ink); }
+.minimal-home .yds-tile[data-project="cv"] { background: var(--yd-cv-fill); color: var(--yd-cv-ink); }
+.minimal-home .yds-tile[data-project="building"] { background: var(--yd-building-fill); color: var(--yd-building-ink); }
+.minimal-home .yds-tile[data-project="wins"] { background: var(--yd-wins-fill); color: var(--yd-wins-ink); }
+.minimal-home .yds-tile[data-project="about"] { background: var(--yd-about-fill); color: var(--yd-about-ink); }
+.minimal-home .yds-tile[data-project="videos"] { background: var(--yd-videos-fill); color: var(--yd-videos-ink); }
+/* The agents panel: the agreement in indigo; skills in Claude's clay and my
+   tools in OpenAI's green, each in the colour of a company it goes with
+   (Rahul, 30 November 2026: three indigo tiles read as one block, and the
+   crimson tried first did not look good). Both brand colours are light, so
+   they take the dark ink, as YamDrive's yellow does. My tools has a two-line
+   name, so its gear sits in the middle of the space above the name, as the
+   work tiles' glyphs do, not at the tile's centre, where it crowded the name. */
+.minimal-home .yds-tile[data-project="skills"] { background: var(--yd-skills-fill); color: var(--yd-skills-ink); }
+.minimal-home .yds-tile[data-project="tools"] { background: var(--yd-tools-fill); color: var(--yd-tools-ink); }
+.minimal-home .yds-tile[data-project="tools"] [data-face="front"] > [data-metro-icon] { top: calc((100% - 64px) / 2); transform: translate(-50%, -50%); }
+/* Videos: the Metro media panel (28 November 2026; YamDs Media). The
+   pictures are the colour: a spotlight with its caption under it, a mosaic of
+   the four newest, then the kinds as big light lowercase words with counts. */
+.minimal-media-feature { display: grid; gap: 8px; margin-bottom: 8px; color: var(--text-primary); text-decoration: none; }
+.minimal-media-spotlight,
+.minimal-media-mosaic a { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--yd-radius-md, 6px); background: var(--surface-color); }
+.minimal-media-mosaic a { border-radius: var(--yd-radius-sm, 4px); }
+.minimal-media-spotlight img,
+.minimal-media-mosaic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* A hairline inside each picture's edge, so a light thumbnail keeps its edge on a light page. */
+.minimal-media-spotlight::after,
+.minimal-media-mosaic a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 12%, transparent); pointer-events: none; }
+/* Metro's outline play ring, in the spotlight's corner. */
+.minimal-media-ring { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid #fff; border-radius: 50%; background: rgb(0 0 0 / .5); color: #fff; box-sizing: border-box; }
+.minimal-media-ring svg { margin-left: 2px; }
+.minimal-media-caption { display: grid; gap: 2px; }
+.minimal-media-title { font-size: 17px; font-weight: 400; line-height: 1.25; }
+.minimal-media-feature:hover .minimal-media-title { color: var(--accent); }
+.minimal-media-kind { font-size: 12px; line-height: 1.3; color: var(--text-secondary); }
+.minimal-media-mosaic { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 20px; padding: 0; list-style: none; }
+/* agents (30 November 2026): /md's own line, then a Metro live tile in the
+   agents fill (Metro's indigo, added to the YamDs palette for it). Rahul
+   picked it from the YamDs Agents study (option A) over a flat CLAUDE.md
+   card. Six faces: the checklist glyph, the four rules, the glyph again, so the loop
+   comes home without a jump. 4 seconds a face and a 0.48-second slide, as
+   the work tiles. */
+.minimal-agents-line { max-width: 312px; margin: 0 0 var(--yd-space-5, 20px); font-size: 15px; line-height: 1.6; }
+.minimal-home .minimal-tile.minimal-agents-tile { background: var(--yd-agents-fill); color: var(--yd-agents-ink); }
+.minimal-home .minimal-agents-tile .minimal-reel-face:nth-child(5) { top: 400%; bottom: -400%; }
+.minimal-home .minimal-agents-tile .minimal-reel-face:nth-child(6) { top: 500%; bottom: -500%; }
+/* The badge: the agents' marks in the band's bottom-right corner, centred on
+   the foot line (Rahul, 30 November 2026). The first face is the checklist
+   glyph, as the work tiles open on theirs, so the marks never show twice. */
+.minimal-home .minimal-agents-badge { position: absolute; right: var(--yd-space-3, 12px); bottom: calc(var(--yd-space-2, 8px) + 1px); display: flex; gap: 8px; }
+.minimal-home .minimal-agents-badge svg { display: block; }
+.minimal-home .minimal-reel-face.minimal-agents-rule { place-items: center start; padding: 0 var(--yd-space-3); font-size: 26px; font-weight: 300; line-height: 1.15; letter-spacing: -0.01em; }
+.minimal-home [data-reel="rules"] .minimal-reel-track { animation: yds-reel-rules 24s cubic-bezier(.22,1,.36,1) 1.5s infinite; }
+@keyframes yds-reel-rules {
+  0%, 14.67% { transform: translateY(0); }
+  16.67%, 31.33% { transform: translateY(-100%); }
+  33.33%, 48% { transform: translateY(-200%); }
+  50%, 64.67% { transform: translateY(-300%); }
+  66.67%, 81.33% { transform: translateY(-400%); }
+  83.33%, 100% { transform: translateY(-500%); }
+}
+.minimal-media-collection { display: grid; margin: 0 0 16px; padding: 0; list-style: none; }
+.minimal-media-collection a { display: flex; align-items: baseline; gap: 10px; padding: 2px 0; color: var(--text-primary); font-size: 32px; font-weight: 300; line-height: 1.2; letter-spacing: -0.02em; text-decoration: none; }
+.minimal-media-collection a:hover { color: var(--accent); }
+.minimal-media-collection span { font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--text-secondary); }
+/* A count tile with a glyph, after Live Mail: the glyph sits at the bottom left, above the name and line. */
+.yds-tile:has(.yds-tile-count) [data-face="front"] > [data-metro-icon] { position: absolute; top: auto; left: var(--yd-space-3); bottom: 56px; width: 40px; height: 40px; transform: none; }
+.minimal-home .yds-tile[data-project] .yds-company-mark[data-mono] { filter: brightness(0) invert(1); }
+.minimal-home .minimal-tile[data-ghost-card="yamdrive"] { background: var(--yd-yamdrive-fill); color: var(--yd-yamdrive-ink); }
+.minimal-home .minimal-tile[data-ghost-card="agentux"] { background: var(--yd-agentux-fill); color: var(--yd-agentux-ink); }
+.minimal-home .minimal-tile[data-ghost-card="tradelab"] { background: var(--yd-tradelab-fill); color: var(--yd-tradelab-ink); }
+.minimal-home .minimal-photo { --tile-fill: var(--yd-yamdrive-fill); background: var(--yd-yamdrive-fill); color: var(--yd-yamdrive-ink); }
+/* Work tiles are Metro live tiles (27 November 2026). The reel is a window
+   above a fixed title band: its faces stack vertically and slide up through
+   it. "peek" shows one image and slides home; "cycle" runs through each face
+   and ends on a copy of the first, so the loop has no visible jump. */
+.minimal-home .minimal-tiles > .minimal-tile { --band: 64px; }
+.minimal-home .minimal-reel { position: absolute; inset: 0 0 var(--band); overflow: hidden; }
+.minimal-home .minimal-reel-track { position: absolute; inset: 0; will-change: transform; }
+.minimal-home .minimal-reel-face { position: absolute; inset: 0; display: grid; place-items: center; }
+.minimal-home .minimal-reel-face:nth-child(2) { top: 100%; bottom: -100%; }
+.minimal-home .minimal-reel-face:nth-child(3) { top: 200%; bottom: -200%; }
+.minimal-home .minimal-reel-face:nth-child(4) { top: 300%; bottom: -300%; }
+.minimal-home .minimal-reel-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.minimal-home .minimal-tile-band { position: absolute; inset: auto 0 0; height: var(--band); display: flex; flex-direction: column; justify-content: flex-end; padding: var(--yd-space-2) var(--yd-space-3); }
+.minimal-home .minimal-tile-word { margin: 0; font-size: 20px; font-weight: 400; line-height: 1.3; letter-spacing: normal; }
+.minimal-home .minimal-tile-foot { font-size: 13px; font-weight: 300; line-height: 1.5; opacity: .85; }
+.minimal-home [data-reel="peek"] .minimal-reel-track { animation: yds-home-peek 10s cubic-bezier(.22,1,.36,1) infinite; }
+.minimal-home [data-reel="cycle"] .minimal-reel-track { animation: yds-reel-cycle 16s cubic-bezier(.22,1,.36,1) infinite; }
+/* One tile moves at a time. */
+.minimal-home [data-ghost-card="agentux"] .minimal-reel-track { animation-delay: 3s; }
+.minimal-home [data-ghost-card="tradelab"] .minimal-reel-track { animation-delay: 6s; }
+/* Hover and keyboard focus pause a tile. Not :focus-within: after Back, the site focuses the title, and the tile must keep moving. */
+.minimal-home .minimal-tile:is(:hover, :has(:focus-visible)) .minimal-reel-track { animation-play-state: paused; }
+@keyframes yds-reel-cycle { 0%,22% { transform: translateY(0); } 25%,47% { transform: translateY(-100%); } 50%,72% { transform: translateY(-200%); } 75%,100% { transform: translateY(-300%); } }
+/* As specific as each reel's own rule, so reduced motion also stills cycle,
+   peek and rules (the plain selector lost to them). */
+@media (prefers-reduced-motion: reduce) { .minimal-home .minimal-reel-track, .minimal-home [data-reel] .minimal-reel-track { animation: none; } }
+/* Factual peeks use the documented 10-second cycle, with a long resting face.
+   The accessible name includes the fact; the duplicate back is decorative. */
+.yds-tile[data-live] .yds-tile-faces { animation: yds-home-peek 10s cubic-bezier(.22,1,.36,1) infinite; }
+.yds-tile[data-live] .yds-tile-face[data-face="back"] { top: 100%; bottom: -100%; }
+.yds-tile:is(:hover, :focus-within) .yds-tile-faces { animation-play-state: paused; }
+.minimal-home :is(.yds-tile, .minimal-tile > a) { transition: transform 160ms ease-out; }
+.minimal-home :is(.yds-tile, .minimal-tile > a):active { transform: scale(.98); }
+@keyframes yds-home-peek { 0%,42% { transform: translateY(0); } 50%,92% { transform: translateY(-100%); } 100% { transform: translateY(0); } }
+/* Scroll state is indicated inside each native reader, below its heading. */
+.minimal-scroll-hint { position: sticky; top: 0; height: 0; z-index: 4; }
+.minimal-scroll-hint[hidden] { display: none; }
+.minimal-scroll-hint button { position: absolute; top: 0; left: 50%; translate: -50% 0; width: 48px; height: 44px; display: grid; justify-items: center; align-items: start; border: 0; border-radius: var(--yd-radius-md, 8px); padding: 4px 12px 0; color: var(--text-primary); background: transparent; cursor: pointer; }
+.minimal-scroll-hint button:hover { color: var(--accent); }
+.minimal-scroll-hint svg { animation: yds-scroll-cue 900ms cubic-bezier(.22,1,.36,1) 2; }
+@keyframes yds-scroll-cue { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .minimal-scroll-hint svg { animation: none; } }
+.minimal-scroll-hint button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { .yds-tile[data-live] .yds-tile-faces { animation: none; } .minimal-home :is(.yds-tile, .minimal-tile > a) { transition: none; } }
+
+.minimal-home { --on-accent: var(--yd-on-accent-light); }
+html[data-theme="night"] .minimal-home { --on-accent: var(--yd-on-accent-dark); }
+
+
+.yds-tile[data-live]:nth-child(3) .yds-tile-faces { animation-delay: 2s; }
+
+/* Wide screens (30 November 2026, YamDs Panorama study "wide screen", Rahul:
+   the spacing between sections felt odd at about 1525px; wide screens should
+   be cleaner and much more spaced out). Each column was 500px with 76 to
+   80px between, but tiles stopped at 300px and pictures at 488px, so the
+   space the eye read between columns ran from 88 to 276px, and the window
+   cut the third column through its tile.
+   Now every panel is one width, and everything in it (tiles, lines,
+   pictures, lists, the graph) stops at the same edge. Whole columns fit the
+   window: as many as fit at 332px or more with a gap near 7% of the window
+   (96 to 160px) and a 64px peek of the next column; the column is capped at
+   440px and the gaps share what is left. The panorama script reads the
+   widths, the gap and the gutter from here, so it needs no change. The
+   column count steps where the study's rule changes it: 2 from 1024px, 3
+   from 1421px, 4 from 2039px, 5 from 2600px. Below 1024px nothing changes. */
+@media (min-width: 1024px) {
+  .minimal-home {
+    --pano-peek: 64px;
+    --pano-gap-aim: clamp(96px, 7vw, 160px);
+    --pano-columns: 2;
+    --pano-room: calc(100vw - var(--pano-gutter) - var(--pano-peek));
+    --pano-col: min(440px, calc((var(--pano-room) - var(--pano-columns) * var(--pano-gap-aim)) / var(--pano-columns)));
+    --pano-gap: calc(var(--pano-room) / var(--pano-columns) - var(--pano-col));
+  }
+  .minimal-panel, .minimal-intro, .minimal-work { flex-basis: var(--pano-col); width: var(--pano-col); }
+  /* The reader keeps 12px on its right, so a column's content is 12px
+     narrower than the column; four cells and three 4px gaps fill it. */
+  .minimal-home .minimal-panel { --yd-tile-cell: calc((var(--pano-col) - 24px) / 4); }
+  .minimal-home :is(.yds-tile-context, .minimal-agents-line) { max-width: none; }
+}
+@media (min-width: 1421px) { .minimal-home { --pano-columns: 3; } }
+@media (min-width: 2039px) { .minimal-home { --pano-columns: 4; } }
+@media (min-width: 2600px) { .minimal-home { --pano-columns: 5; } }

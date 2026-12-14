@@ -1,0 +1,5083 @@
+/* AgentUX case study — hub + four deep dives.
+   Styled in the site's editorial grammar: 48rem column, house type scale,
+   hairline dividers, CSS-var theming (all four themes), quiet surfaces.
+   No bespoke palettes, no display-scale type, no decorative chrome. */
+
+.page {
+  /* Marker stroke on the h1. The up-tick green every exchange uses, so the word it
+     highlights ("fintech") and the colour agree. Dark theme needs a stronger mix:
+     the annotation blends with `screen` there instead of `multiply`, which spreads
+     the colour thinner. See the .rough-annotation rules in globals.css. */
+  --marker-highlight: color-mix(in srgb, #16c784 18%, transparent);
+
+  min-height: 100vh;
+  overflow-x: clip;
+  padding: 16px 16px 48px;
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+:global(html[data-theme="dark"]) .page {
+  --marker-highlight: color-mix(in srgb, #16c784 28%, transparent);
+}
+
+@media (min-width: 640px) {
+  .page {
+    padding: 20px 24px 64px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .page {
+    padding: 20px 32px 80px;
+  }
+}
+
+.page p {
+  text-wrap: pretty;
+}
+
+.shell {
+  width: min(48rem, 100%);
+  margin: 0 auto;
+}
+
+/* ---------- Masthead: just the back arrow, like every other case page. --- */
+
+.masthead {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+/* ---------- Hero ---------------------------------------------------------- */
+
+.hero,
+.deepHero {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 40px 0 48px;
+}
+
+/* Deep-dive heroes keep the rule under them. The hub hero does not: the paper
+   sheet that follows it already has its own edge, so a second line was noise. */
+.deepHero {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.heroCopy h1,
+.deepHero h1 {
+  margin-top: 14px;
+  font-size: clamp(30px, 4.5vw, 48px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
+.heroCopy > p:not(.eyebrow),
+.deepHeroCopy > p:not(.eyebrow) {
+  max-width: 42rem;
+  margin-top: 16px;
+  color: var(--text-secondary);
+  font-size: 18px;
+  line-height: 1.62;
+}
+
+.eyebrow {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.heroActions,
+.footerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* Quiet metadata chips (the deriverse grammar) instead of a stats bar. */
+/* Brand mark sitting inside a sentence. baseline-ish alignment via translate
+   rather than vertical-align, which next/image's wrapper ignores. */
+.inlineLogo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  transform: translateY(3px);
+}
+
+/* The inline brand marks (Mobbin, Linear) draw in currentColor, set here to
+   the text colour rather than the paragraph's grey, so both carry the same
+   weight and follow Light and Dark. */
+.inlineLogo svg {
+  color: var(--text-primary);
+}
+
+/* Hover tooltip above the mark, matching the link tooltips on the landing page. */
+.logoTip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  z-index: 2;
+  margin-bottom: 7px;
+  padding: 3px 7px;
+  transform: translateX(-50%) translateY(3px) scale(0.96);
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--surface-color);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 500;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease;
+}
+
+.inlineLogo:hover .logoTip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logoTip {
+    transition-duration: 0ms;
+  }
+}
+
+/* Second half of the intro, on its own line. Tighter than the gap between two
+   normal paragraphs: it continues the thought rather than starting a new one.
+   Selector matches the specificity of `.heroCopy > p:not(.eyebrow)` above and
+   wins on order, which avoids an !important. */
+.heroCopy > p.mobbinLine {
+  margin-top: 8px;
+}
+
+.metaChips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.metaChips span {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: var(--surface-color);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.metaChips span strong {
+  margin-right: 4px;
+  color: var(--text-primary);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.primaryCta,
+.secondaryCta,
+.nextLink {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    transform 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+}
+
+.primaryCta:active,
+.secondaryCta:active,
+.nextLink:active {
+  transform: scale(1.03);
+}
+
+.primaryCta {
+  background: var(--text-primary);
+  color: var(--bg-color);
+}
+
+.ctaLabelCompact {
+  display: none;
+}
+
+/* Border is deliberately stronger than `--border-color`. These sit next to the
+   filled primary at an identical 44px, and at hairline weight they measured the
+   same but read smaller: a divider-weight outline cannot hold its own against a
+   solid fill. Buttons need more presence than dividers. */
+.secondaryCta,
+.nextLink {
+  border: 1px solid color-mix(in srgb, var(--text-secondary) 68%, transparent);
+  background: var(--surface-color);
+  color: var(--text-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .primaryCta:hover {
+    transform: translateY(-2px);
+  }
+
+  .secondaryCta:hover,
+  .nextLink:hover {
+    border-color: var(--text-secondary);
+  }
+}
+
+/* ---------- Hero surfaces: desktop + iOS + two badges --------------------- */
+
+.surfaces {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Mobile first: everything stacks and nothing overlaps. The overlap composition
+   only switches on at 768px, where there is room for it. */
+.surfaceStage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+/* No frame, no background, no radius on these two. They are device mockups with
+   their own bezels and transparent surrounds, so a card behind them fills the
+   transparency (white on the light theme) and a border draws a second box around
+   a device that already has one. */
+.surfaceMac,
+.surfacePhone {
+  cursor: zoom-in;
+}
+
+.surfaceMac img,
+.surfacePhone img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.surfaceMac {
+  width: 100%;
+}
+
+/* Capped at 250px: the source is 531px wide, so anything larger is upscaled on a
+   2x screen and the screenshot goes soft.
+
+   Hidden below 768px. Stacked under the mac on a phone it rendered at ~222px, a
+   second screenshot of the same catalogue at a size where its own UI is too small
+   to read, and it pushed the actual case study further down. The iOS 26 and
+   TestFlight notes below still carry the "there is an iOS build" signal in text.
+   It returns at 768px, where it overlaps the mac as designed. */
+.surfacePhone {
+  display: none;
+  width: min(250px, 62%);
+}
+
+.surfaceBadge {
+  display: none;
+}
+
+/* Inline badge notes, the touch-friendly form of the two tooltips. */
+.surfaceNotes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.surfaceNotes li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.surfaceNotes img {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  /* The composed arrangement: mac as the stage, phone overlapping its lower
+     right, badges floating off the left and right edges. */
+  /* Padding is what the badges hang in. Tighter on the left than before so the
+     iOS badge sits over the mac's edge instead of floating clear of it. */
+  .surfaceStage {
+    display: block;
+    padding: 0 56px 0 22px;
+  }
+
+  .surfaceMac {
+    width: 100%;
+  }
+
+  /* Shadow goes on the image via drop-shadow, which follows the alpha outline of
+     the phone. A box-shadow would trace the rectangular element instead and print
+     a hard edge across the transparent corners. */
+  /* bottom: 0 lands the phone flush with the mac's lower edge. Both PNGs are
+     measured edge-to-edge with no transparent padding, so the element bottoms and
+     the visible bottoms are the same line.
+     max-width stays 250px: the source is 531px wide and upscales past that. */
+  .surfacePhone {
+    display: block;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 18.5%;
+    max-width: 250px;
+    z-index: 2;
+  }
+
+  .surfacePhone img {
+    filter: drop-shadow(0 24px 40px rgb(0 0 0 / 34%));
+  }
+
+  .surfaceBadge {
+    position: absolute;
+    display: block;
+    width: 72px;
+  }
+
+  /* No border-radius: the icons already carry their own squircle inside a
+     transparent bounding box, so a radius here would clip their corners. */
+  .surfaceBadge img {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 12px 26px rgb(0 0 0 / 22%));
+  }
+
+  /* Overlaps the mac's left edge rather than sitting beside it, so the badge reads
+     as attached to the machine. z-index puts it over the bezel. */
+  .badgeOs {
+    left: 0;
+    top: 22%;
+    z-index: 2;
+  }
+
+  .badgeFlight {
+    right: 0;
+    top: 8%;
+    z-index: 2;
+    width: 60px;
+  }
+
+  .badgeTip {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 9px);
+    z-index: 3;
+    width: 11rem;
+    padding: 7px 10px;
+    transform: translateX(-50%) translateY(4px) scale(0.97);
+    opacity: 0;
+    pointer-events: none;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--surface-color);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: center;
+    box-shadow: 0 8px 24px -10px rgb(0 0 0 / 30%);
+    transition:
+      opacity 180ms var(--ease-out),
+      transform 180ms var(--ease-out);
+  }
+
+  .surfaceBadge:hover .badgeTip {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+
+  /* The stage carries the tooltips, so the stacked notes are redundant here. */
+  .surfaceNotes {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badgeTip {
+    transition-duration: 0ms;
+  }
+}
+
+/* Hero image: a plain framed figure. No rotation, no badge, no black slab. */
+.heroFrame {
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-color);
+}
+
+.heroFrame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  outline: 1px solid rgb(0 0 0 / 6%);
+  outline-offset: -1px;
+}
+
+/* ---------- Sections ------------------------------------------------------ */
+
+.caseSection {
+  padding: 44px 0;
+}
+
+/* ---------- Ruled-paper section ------------------------------------------- */
+
+/* Ported from the previous /projects/agentux-catalogue page (.paperPanel there).
+   The paper keeps its own texture and ruled baseline, while its sheet, ink, rules,
+   grain, and punched rails derive from the active site theme. */
+.paperSection {
+  --paper-line: 1.9rem;
+  --paper-rail: 2.15rem;
+  --paper-bg: color-mix(in srgb, var(--surface-color) 94%, var(--bg-color));
+  --paper-bg-soft: color-mix(in srgb, var(--surface-color) 82%, var(--bg-color));
+  --paper-hole: var(--bg-color);
+  --paper-hole-rim: color-mix(in srgb, var(--border-color) 76%, var(--paper-bg));
+  --paper-ink: var(--text-primary);
+  --paper-ink-muted: var(--text-secondary);
+  --paper-rule: color-mix(in srgb, var(--accent) 24%, var(--border-color));
+  --paper-rail-border: color-mix(in srgb, var(--text-secondary) 24%, transparent);
+  --paper-grain: color-mix(in srgb, var(--text-primary) 3%, transparent);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 10px 0;
+  /* Horizontal padding clears the punch-hole rails on both edges. Vertical padding
+     stays a whole number of rules, otherwise the baseline lock below breaks: one
+     rule rather than two, to keep the sheet from running tall. */
+  padding: var(--paper-line) 3.45rem var(--paper-line);
+  border: 1px solid color-mix(in srgb, var(--border-color) 72%, transparent);
+  color: var(--paper-ink);
+  background-color: var(--paper-bg);
+  background-image:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 calc(var(--paper-line) - 1px),
+      color-mix(in srgb, var(--paper-rule) 36%, transparent) calc(var(--paper-line) - 1px) var(--paper-line)
+    ),
+    radial-gradient(circle at 18% 22%, var(--paper-grain) 0 0.045rem, transparent 0.055rem),
+    radial-gradient(circle at 72% 58%, color-mix(in srgb, var(--paper-grain) 80%, transparent) 0 0.04rem, transparent 0.05rem);
+  background-size:
+    100% var(--paper-line),
+    0.72rem 0.72rem,
+    0.92rem 0.92rem;
+  /* Ruling starts at the padding-box origin so every rule falls on a multiple of
+     --paper-line. Combined with whole-rule padding and line-heights below, each
+     line of text lands on a rule instead of drifting across them. */
+  background-position:
+    0 0,
+    0.18rem 0.12rem,
+    0.44rem 0.36rem;
+}
+
+/* Punch-hole rails, left and right. */
+.paperSection::before,
+.paperSection::after {
+  content: "";
+  position: absolute;
+  top: 0.7rem;
+  bottom: 0.7rem;
+  z-index: 0;
+  width: var(--paper-rail);
+  pointer-events: none;
+  border-inline: 1px dashed var(--paper-rail-border);
+  background:
+    radial-gradient(circle, color-mix(in srgb, #000 18%, transparent) 0 0.285rem, transparent 0.305rem) center 0.42rem / 1.25rem 1.55rem repeat-y,
+    radial-gradient(circle, var(--paper-hole) 0 0.245rem, var(--paper-hole-rim) 0.25rem 0.34rem, transparent 0.36rem) center 0.4rem / 1.25rem 1.55rem repeat-y,
+    linear-gradient(180deg, var(--paper-bg), color-mix(in srgb, var(--paper-bg-soft) 88%, var(--surface-color)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--paper-ink) 5%, transparent);
+  opacity: 0.98;
+}
+
+.paperSection::before {
+  left: 0;
+  border-left: 0;
+}
+
+.paperSection::after {
+  right: 0;
+  border-right: 0;
+}
+
+/* Content above the rails and the ruling. */
+.paperSection > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Pin every inherited colour to paper ink so the sheet reads in both themes. */
+.paperSection .sectionIntro h2,
+.paperSection h3 {
+  color: var(--paper-ink);
+}
+
+.paperSection .sectionIntro > p:not(.eyebrow),
+.paperSection p {
+  color: var(--paper-ink-muted);
+}
+
+.paperSection .eyebrow {
+  color: color-mix(in srgb, var(--accent) 72%, var(--paper-ink));
+}
+
+/* No row rules on paper: the sheet is already ruled, so a second set of lines just
+   fought the ruling. Spacing separates the rows instead. */
+.paperSection .job {
+  border-top: 0;
+  padding: 0;
+  row-gap: 0;
+}
+
+/* ---- Baseline lock ------------------------------------------------------- */
+/* Every line box in the sheet is exactly one rule tall (headings two), and every
+   vertical gap is a whole number of rules. That is what makes the text sit on the
+   ruling instead of crossing it. Change --paper-line and the whole block follows;
+   change a line-height to a non-multiple and it drifts again. */
+
+.paperSection .eyebrow {
+  margin: 0;
+  line-height: var(--paper-line);
+}
+
+.paperSection .sectionIntro h2 {
+  margin-top: 0;
+  line-height: calc(var(--paper-line) * 2);
+}
+
+.paperSection .sectionIntro > p:not(.eyebrow) {
+  margin-top: 0;
+  line-height: var(--paper-line);
+}
+
+/* Gap between the intro and the job rows. */
+.paperSection .sectionIntro + * {
+  margin-top: var(--paper-line);
+}
+
+.paperSection .jobsGrid {
+  gap: var(--paper-line);
+}
+
+.paperSection .job h3,
+.paperSection .job p {
+  margin: 0;
+  line-height: var(--paper-line);
+}
+
+.sectionIntro {
+  max-width: 42rem;
+}
+
+.sectionIntro h2 {
+  margin-top: 10px;
+  font-size: clamp(20px, 2.2vw, 24px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+/* With a button beside the title, the intro takes the whole column, so the
+   button lines up with the right edge of the cards below (Rahul, 17 November
+   2026). The intro line keeps the 42rem reading width. */
+.sectionIntroWithAction {
+  max-width: none;
+}
+
+.sectionIntroWithAction > p:not(.eyebrow) {
+  max-width: 42rem;
+}
+
+/* A title with a button beside it (AgentUxSection's `action`). The row takes
+   the title's top margin, and the button wraps under the title when the
+   column is narrow. */
+.sectionIntro .sectionTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 10px;
+}
+
+.sectionIntro .sectionTitleRow h2 {
+  margin-top: 0;
+}
+
+/* The 10px above a title is its gap from the eyebrow. A section without an
+   eyebrow (most of /agentux since 18 November 2026) starts at its title. */
+.sectionIntro > :first-child {
+  margin-top: 0;
+}
+
+.sectionIntro > p:not(.eyebrow) {
+  margin-top: 10px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.sectionIntro > p:not(.eyebrow) a {
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 48%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition:
+    color 160ms var(--ease-out),
+    text-decoration-color 160ms var(--ease-out);
+}
+
+.sectionIntro > p:not(.eyebrow) a:hover,
+.sectionIntro > p:not(.eyebrow) a:focus-visible {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+.sectionIntro + * {
+  margin-top: 26px;
+}
+
+/* ---------- The product loop: editorial rows, not icon cards. ------------ */
+
+.jobsGrid {
+  display: flex;
+  flex-direction: column;
+}
+
+.job {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border-color);
+}
+
+@media (min-width: 640px) {
+  .job {
+    grid-template-columns: 10rem minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+.job h3 {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.job p {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ---------- Deep-dive cards (research-hub grammar) ------------------------ */
+
+/* Same rail grammar as the clip carousel: fixed-width cards, first one flush with
+   the text column, bleeding off the right with the next card cut so the rail reads
+   as scrollable.
+
+   Replaces a grid whose column count was hardcoded to three and then four and was
+   wrong both times, orphaning the last card on its own row each time a dive landed.
+
+   Cards are a fixed 280px rather than growing to fill. An earlier pass had them at
+   `flex: 1 0 220px` inside a centred bleed, which did keep one clean row at the
+   wider viewports; but that bleed starts at the viewport padding (x=32) while the
+   section's text starts at 372, so the rail began 340px out in the left margin. On
+   `railBreakout` the container is 1140px wide instead of 1452px, five 220px cards no
+   longer fit anyway, and a permanently-cut right edge is the affordance the carousel
+   already relies on. 280px is what the cards measured at in the old grid at 1512, so
+   the card itself does not change size.
+
+   Below 640px it stays a stack. On a phone these cards are the section's navigation,
+   and navigation should be scannable without swiping to find it. */
+/* Mobile base: a plain stack. The rail only exists from 640px up. */
+.diveRail {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .diveRail {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    /* Vertical only, and cancelled by the negative margin so it adds no height. The
+       cards' hover state is a `::before` at `inset: -1px`, and a scroll container
+       clips both axes, so it needs a little room above and below.
+
+       Zero on the horizontal axis deliberately: 2px of left padding put the first
+       card at 370 while the section's text starts at 372, and lining those two up is
+       the entire point of this rail. The clip carousel's track pads `pb-4` only, for
+       the same reason. */
+    padding: 2px 0 6px;
+    margin: -2px 0 -6px;
+    scrollbar-width: none;
+  }
+
+  .diveRail::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Fixed and non-shrinking, matching the carousel's `w-[320px] shrink-0`. */
+  .diveRail > * {
+    width: 280px;
+    flex: 0 0 280px;
+    scroll-snap-align: start;
+  }
+}
+
+/* ---- Deep-dive card media ------------------------------------------------ */
+
+/* Fixed height on purpose: it is what keeps the index, title and copy on the same
+   line across all four cards, whatever each visual happens to be. */
+.diveMedia {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: 62px;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+.diveTools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Reads as a statement beside the marks, not a footnote under them: this line is
+   the accurate claim, while the three logos are only examples. */
+.diveTools small {
+  margin-left: 6px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.25;
+  max-width: 8rem;
+}
+
+/* Vendor marks keep their own brand colours, so the tile stays light in both
+   themes. The OpenAI symbol is a bare black path and Gemini has a black
+   underlayer; on the dark theme either would disappear against the surface. */
+.diveLogo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid color-mix(in srgb, #000 12%, transparent);
+}
+
+.diveLogo img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.diveClip {
+  height: 62px;
+  width: auto;
+  max-width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  object-fit: cover;
+  background: var(--surface-color);
+}
+
+.diveTeam {
+  display: flex;
+  align-items: center;
+}
+
+.diveTeam img {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 2px solid var(--surface-color);
+  object-fit: cover;
+}
+
+/* Overlap, so three portraits read as one group rather than three avatars. */
+.diveTeam img + img {
+  margin-left: -10px;
+}
+
+.diveCard {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  /* Keep the 1px geometry without showing a resting outline. On hover and
+     keyboard focus the border lights up where the pointer is: `glow-edge` in
+     globals.css (19 November 2026; it was an accent edge rising from the
+     bottom). */
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: var(--surface-color);
+}
+
+.diveCard h3 {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.diveCard p {
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+/* No arrow glyph on these cards: the whole card is the link, so the lit border
+   on hover is affordance enough. */
+
+/* ---------- Full-bleed breakouts ------------------------------------------ */
+
+/* Centred bleed, for things that read as one wide object: the system map's
+   framed canvas and the deep-dive card grid. */
+.systemMapBreakout {
+  position: relative;
+  left: 50%;
+  width: 100vw;
+  padding: 0 16px;
+  transform: translateX(-50%);
+}
+
+@media (min-width: 640px) {
+  .systemMapBreakout {
+    padding: 0 32px;
+  }
+}
+
+/* Asymmetric bleed, for a scrolling rail: the first card stays on the text
+   column's left edge so it lines up with the heading above it, and only the
+   right side runs off the viewport. A centred bleed started the rail ~340px
+   left of its own heading, which read as a misalignment rather than a bleed. */
+.railBreakout {
+  margin-right: calc(50% - 50vw);
+}
+
+/* The deep-dive rail scrolls the full width of the window, as the home page's
+   rails do (Rahul, 17 November 2026): with the left edge on the text column,
+   a scrolled card was cut off at the column. The track bleeds both ways, and
+   padding as wide as the column's margin keeps the first card, and every
+   snap, on the column's left edge. The frame is the column, for `cqw`. */
+.diveRailFrame {
+  container-type: inline-size;
+}
+
+.diveRailBleed {
+  margin-right: calc(50% - 50vw);
+}
+
+@media (min-width: 640px) {
+  .diveRailBleed {
+    margin-left: calc(50% - 50vw);
+  }
+
+  .diveRailFrame .diveRail {
+    padding-inline: calc((100vw - 100cqw) / 2);
+    scroll-padding-inline: calc((100vw - 100cqw) / 2);
+  }
+}
+
+/* The clips carousel scrolls the full width of the window in the same way
+   (17 November 2026), at every width, since it scrolls on a phone too.
+   `windowRailInset` goes on the scroll track and on the arrow row, so the
+   first clip, every snap and the arrows stay on the text column. */
+.windowRailFrame {
+  container-type: inline-size;
+}
+
+.windowRailBleed {
+  margin-inline: calc(50% - 50vw);
+}
+
+.windowRailInset {
+  padding-inline: calc((100vw - 100cqw) / 2);
+  scroll-padding-inline: calc((100vw - 100cqw) / 2);
+}
+
+/* A rail of YouTube videos (/agentux/architecture, 18 November 2026), with
+   `windowRailInset` for its sides: the clip cards' widths, snapping, and
+   room above and below that a scroll container would otherwise clip. */
+.videoRail {
+  display: flex;
+  gap: 16px;
+  padding-top: 4px;
+  padding-bottom: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.videoRail::-webkit-scrollbar {
+  display: none;
+}
+
+.videoRailItem {
+  flex: 0 0 320px;
+  scroll-snap-align: start;
+}
+
+/* The last item also snaps by its end, so the end of the rail is a valid
+   stop. With two videos the second one's start lies past the end of the
+   scroll, and the arrow's smooth scroll snapped back to the first. */
+.videoRailItem:last-child {
+  scroll-snap-align: end;
+}
+
+@media (min-width: 640px) {
+  .videoRailItem {
+    flex-basis: 400px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .videoRailItem {
+    flex-basis: 475px;
+  }
+}
+
+/* The interaction-design dive's link, under the clips carousel. */
+.clipsDiveLink {
+  margin-top: 8px;
+}
+
+/* ---------- Team row ------------------------------------------------------ */
+
+.teamRow {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 32px;
+}
+
+@media (min-width: 768px) {
+  .teamRow {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.teamRow > p {
+  max-width: 30rem;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.teamProof {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* Same block in the hero. Separate class from .teamProof so hero spacing can be
+   tuned without touching the bottom-of-page placement. */
+.heroTeam {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* Team proof and the product CTA on one line. Stacked on small screens so the
+   button still lands high, side by side from 640px up. */
+.heroProofRow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+@media (min-width: 640px) {
+  .heroProofRow {
+    /* flex-end so the button's lower edge sits on the avatars' baseline rather
+       than floating against the "Used by my team" label above them.
+       space-between pushes the CTA to the right edge of the hero column, which
+       lines it up with the right edge of the screenshot below. */
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    width: 100%;
+    gap: 22px;
+  }
+}
+
+/* The row owns the spacing; the children carry their own margins elsewhere. */
+.heroProofRow > .heroActions,
+.heroProofRow > .heroTeam {
+  margin-top: 0;
+}
+
+.heroProofRow > .heroActions {
+  flex-wrap: nowrap;
+}
+
+/* The team pills reveal names and roles inside this same row. When one grows,
+   shorten only the product CTA so both actions keep a single-line label. */
+.heroProofRow:has(.heroTeam [data-expanded="true"])
+  .primaryCta
+  .ctaLabelFull {
+  display: none;
+}
+
+.heroProofRow:has(.heroTeam [data-expanded="true"])
+  .primaryCta
+  .ctaLabelCompact {
+  display: inline;
+}
+
+@media (max-width: 1023px) {
+  .heroProofRow > .heroActions {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .heroProofRow .ctaLabelFull {
+    display: none;
+  }
+
+  .heroProofRow .ctaLabelCompact {
+    display: inline;
+  }
+}
+
+@media (max-width: 359px) {
+  .heroProofRow > .heroActions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .heroProofRow > .heroActions .primaryCta,
+  .heroProofRow > .heroActions .nextLink {
+    width: 100%;
+  }
+}
+
+/* ---------- Footer -------------------------------------------------------- */
+
+.caseFooter {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding-top: 40px;
+}
+
+@media (min-width: 640px) {
+  .caseFooter {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.caseFooter h2 {
+  margin-top: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.footerActions {
+  margin-top: 0;
+  flex-shrink: 0;
+}
+
+/* ---------- Deep-dive hero visuals ---------------------------------------- */
+
+.deepHeroVisual {
+  margin-top: 4px;
+}
+
+/* 02: framed product still. */
+.designHeroStack {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-color);
+}
+
+.designHeroStack img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* 03: the loop, as a quiet mono step row. */
+.uxLoop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.uxLoop > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: var(--surface-color);
+}
+
+.uxLoop svg {
+  color: var(--text-secondary);
+}
+
+.uxLoop strong {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* 04: the actual tools behind the architecture. */
+/* One row, scrolling only when it must. Eight chips need 879px and the reading column
+   is 768, so `flex-wrap` put them on two rows. The wrapper bleeds right (railBreakout),
+   which gives 1140px at a 1512 viewport and 896 at 1024, so the row holds down to about
+   a laptop and scrolls below that.
+
+   The chips keep their full size deliberately. Shrinking them was the other way to fit
+   one row, and the tool NAMES are the thing worth reading here. */
+.archTools {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  /* Cancelled by the negative margin on both axes, so the chips get room for
+     what paints outside their border box without the row gaining size or the
+     first chip leaving the text column.
+     Vertical: the focus ring. Horizontal: the chip's 1px ring is a box-shadow,
+     which paints outside the border box and so was being eaten by the scroll
+     clip on the first chip's left edge. 2px is the ring plus a hair. */
+  padding: 3px 0 3px 2px;
+  margin: -3px 0 -3px -2px;
+  scrollbar-width: none;
+}
+
+.archTools::-webkit-scrollbar {
+  display: none;
+}
+
+.archTools > div,
+.archTools > button {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+/* Fully rounded, and the boundary is a 10% shadow ring rather than a stroke:
+   softer than a border at rest, and it lets the pill read as a surface. */
+.archTools > div,
+.archTools > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 6px 11px 6px 7px;
+  border: none;
+  border-radius: 9999px;
+  background: var(--surface-color);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 10%);
+  color: var(--text-primary);
+}
+
+:global(html[data-theme="dark"]) .archTools > div,
+:global(html[data-theme="dark"]) .archTools > button,
+:global(html[data-theme="night"]) .archTools > div,
+:global(html[data-theme="night"]) .archTools > button {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 12%);
+}
+
+.archToolIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg-color) 74%, var(--surface-color));
+  color: var(--text-secondary);
+}
+
+.archToolIcon img,
+.archToolIcon svg {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.archToolIcon[data-brand="true"] {
+  background: transparent;
+}
+
+.archToolIcon[data-brand="true"] img {
+  width: 20px;
+  height: 20px;
+}
+
+:global(html[data-theme="dark"]) .archToolIcon[data-monochrome="true"] img,
+:global(html[data-theme="night"]) .archToolIcon[data-monochrome="true"] img {
+  filter: invert(1);
+}
+
+/* A monochrome brand mark supplied as an inline glyph rather than as an asset
+   (GitHub is the only one) was inheriting this tile's secondary colour, which
+   left the octocat a pale grey shape on a grey tile, reading as a disabled
+   control rather than as a logo. A brand mark is ink, not supporting text.
+   `currentColor` carries the themes on its own, which is why this needs no
+   counterpart to the invert rule above: that one exists because a raster or
+   fixed-fill asset cannot follow the theme by itself. */
+.archToolIcon[data-monochrome="true"] svg {
+  color: var(--text-primary);
+}
+
+.archTools strong {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* ---------- AI page: label workbench (real screenshot -> metadata) -------- */
+
+.labelDisclosure {
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-color);
+}
+
+.labelDisclosureHead {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.labelDisclosureSummary {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.labelDisclosureSummary strong {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.labelDisclosureSummary small {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.labelDisclosureAction {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+/* grid-template-rows 0fr → 1fr gives a clean height animation
+   with no JS measurement; the inner element clips overflow. */
+.t-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--acc-collapse) var(--acc-ease);
+}
+.t-acc[data-open="true"] .t-acc-panel {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--acc-expand) var(--acc-ease);
+}
+.t-acc-panel-inner {
+  overflow: hidden;
+  opacity: 0;
+  filter: blur(2px);
+  transition:
+    opacity var(--acc-collapse) var(--acc-ease),
+    filter var(--acc-collapse) var(--acc-ease);
+}
+.t-acc[data-open="true"] .t-acc-panel-inner {
+  opacity: 1;
+  filter: blur(0);
+  transition:
+    opacity var(--acc-expand) var(--acc-ease),
+    filter var(--acc-expand) var(--acc-ease);
+}
+.t-acc-chevron {
+  display: inline-flex;
+}
+.t-acc-chevron path { vector-effect: non-scaling-stroke; }
+
+.labelDisclosure .t-acc-panel-inner {
+  padding: 0 14px;
+}
+
+.labelDisclosure[data-open="true"] .t-acc-panel-inner {
+  padding-bottom: 14px;
+}
+
+@media (max-width: 520px) {
+  .labelDisclosureHead {
+    align-items: flex-start;
+  }
+
+  .labelDisclosureSummary small {
+    max-width: 24ch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-acc-panel, .t-acc-panel-inner {
+    transition: none !important;
+  }
+}
+
+/* Stretch, not center: the derived-structure panel is much taller than the reuse
+   guidance panel, and centering left the shorter one floating. */
+.labelWorkbench {
+  display: grid;
+  gap: 16px;
+  align-items: stretch;
+}
+
+@media (min-width: 768px) {
+  .labelWorkbench {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+}
+
+.labelWorkbench > svg {
+  justify-self: center;
+  color: var(--text-secondary);
+}
+
+.labelScreenshot {
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-color);
+}
+
+.labelScreenshot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.labelData {
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-color);
+  overflow: hidden;
+}
+
+.dataHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.dataHeader svg {
+  color: var(--text-secondary);
+}
+
+.dataHeader small {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.labelData dl {
+  display: flex;
+  flex-direction: column;
+}
+
+.labelData dl > div {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border-color);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+
+.labelData dt {
+  color: var(--text-secondary);
+}
+
+.labelData dd {
+  color: var(--text-primary);
+}
+
+.verifyRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ---------- Labelled capture (real record, /agentux/ai) ------------------- */
+
+.labelCapture {
+  margin: 0 0 14px;
+}
+
+/* Anchor boxes are positioned against this box, so it must match the image box
+   exactly: no padding, and the image fills it. */
+.anchorFrame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-color);
+  line-height: 0;
+}
+
+.anchorFrame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.anchorBox {
+  position: absolute;
+  border: 1.5px solid var(--accent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  pointer-events: none;
+}
+
+/* Lower-confidence anchors read as provisional rather than measured. */
+.anchorBox[data-uncertain] {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: none;
+}
+
+/* Sits on the box corner and can overflow it: several real anchors are under
+   2% wide, so the badge would never fit inside. */
+.anchorNum {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg-color);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.labelCapture figcaption {
+  padding-top: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.anchorLegend {
+  display: grid;
+  gap: 6px 18px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+@media (min-width: 640px) {
+  .anchorLegend {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .anchorLegend {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.anchorLegend li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+}
+
+/* Static badge in the legend, unlike the overlay version which is offset onto
+   its box corner. */
+.anchorLegend .anchorNum {
+  position: static;
+  flex-shrink: 0;
+}
+
+.anchorLegend em {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-style: normal;
+  opacity: 0.75;
+}
+
+.dataGroup {
+  margin: 0;
+  padding: 9px 14px 4px;
+  color: var(--text-secondary);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.swatchRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.swatchRow span {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+}
+
+.swatchRow small {
+  margin-left: 4px;
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.guidanceBlock {
+  padding-bottom: 10px;
+}
+
+.guidanceBlock ul {
+  margin: 0;
+  padding: 0 14px 6px 30px;
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.guidanceBlock li {
+  padding: 3px 0;
+}
+
+.labelGaps {
+  margin: 12px 0 0;
+  color: var(--text-secondary);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
+
+/* The Updates heading's right side: the product changelog's button, then
+   the rail's arrows. */
+.updatesActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* /agentux#updates lands below the fixed controls at the top. */
+.updatesAnchor {
+  scroll-margin-top: 80px;
+}
+
+
+/* ---------- HTML diagram workbench ---------------------------------------- */
+
+/* Same treatment as the tool chips: no stroke, a 10% shadow ring for the
+   boundary, and a softer radius, so the panels read as one family with them. */
+.diagramPanel {
+  position: relative;
+  left: 50%;
+  z-index: 1;
+  width: min(72rem, calc(100vw - 32px));
+  overflow: hidden;
+  border: none;
+  border-radius: 16px;
+  background: var(--surface-color);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 10%),
+    0 1px 2px rgb(0 0 0 / 5%),
+    0 8px 24px rgb(0 0 0 / 6%);
+  transform: translateX(-50%);
+}
+
+:global(html[data-theme="dark"]) .diagramPanel,
+:global(html[data-theme="night"]) .diagramPanel {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 12%),
+    0 1px 2px rgb(0 0 0 / 5%),
+    0 8px 24px rgb(0 0 0 / 6%);
+}
+
+@media (min-width: 640px) {
+  .diagramPanel {
+    width: min(72rem, calc(100vw - 48px));
+  }
+}
+
+.diagramToolbar {
+  display: flex;
+  min-height: 56px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 10px 8px 14px;
+  border-bottom: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--surface-color) 84%, var(--bg-color));
+}
+
+.diagramFile,
+.diagramActions,
+.diagramModes {
+  display: flex;
+  align-items: center;
+}
+
+.diagramFile {
+  min-width: 0;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.diagramFile svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.diagramActions {
+  gap: 6px;
+}
+
+.diagramModes {
+  gap: 3px;
+  border: 1px solid var(--border-color);
+  border-radius: 9999px;
+  padding: 3px;
+  background: var(--bg-color);
+}
+
+.diagramModes button,
+.diagramModes a,
+.diagramModes span[data-static] {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  transition:
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 150ms var(--ease-out);
+}
+
+/* Square now that the labels are gone. 40px on both axes, so the hit area the
+   interface guidance asks for comes from the button itself rather than from
+   padding around a word. */
+.diagramModes button,
+.diagramModes a,
+.diagramModes span[data-static] {
+  width: 40px;
+  border-radius: 9999px;
+}
+
+.diagramModes .diagramModeActive {
+  background: var(--surface-color);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 4%),
+    0 1px 3px rgb(0 0 0 / 8%);
+  color: var(--text-primary);
+}
+
+/* ---------- Tool stack: a slot that replaced an earlier tool ---------------- */
+
+/* The chip is a grid whose first column is a hard 28px icon slot, so a pair of
+   marks has to be told to widen it. 46px is the two 28px tiles overlapped by
+   10px, which is what the pair below composes to. */
+.archTools > button[data-pair="true"] {
+  grid-template-columns: 48px 0fr;
+}
+
+.archToolPair {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Both marks keep their tile. Overlapping two background-less marks put a
+   transparent cloud straight on top of a black square and read as one muddled
+   shape; two tiles with a ring cut between them read as one thing sitting in
+   front of another. Predecessor behind, current in front, on explicit z-index
+   rather than source order, since paint order would hand the top layer to the
+   last element. */
+/* No tile and no ring. Vercel's own mark is a filled black square, so a
+   contrasting round tile behind the front mark cut a visible arc straight
+   through it and the pair read as a clipping bug rather than as one logo behind
+   another. The marks now sit directly on the chip and simply tuck. */
+.archToolPair > .archToolIcon {
+  position: relative;
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+  background: transparent;
+}
+
+.archToolPair > [data-behind] {
+  z-index: 1;
+}
+
+/* A small tuck, not a cover. Deep overlap hid most of the predecessor and left
+   a black wedge poking out, which reads as breakage. At this depth both marks
+   stay legible and the order is still obvious. */
+.archToolPair > [data-front] {
+  z-index: 2;
+  margin-left: -5px;
+}
+
+/* The predecessor is history, so it sits back: smaller, and dimmed until the
+   chip is hovered or open, at which point both marks are at full strength
+   because that is when the reader is being told about the move. */
+.archToolPair > [data-behind] img {
+  width: 18px;
+  height: 18px;
+  opacity: 0.55;
+  transition: opacity 180ms var(--ease-out);
+}
+
+/* Vercel's mark is a black tile with a white glyph and is not in the
+   monochrome-invert set, so on a dark chip the tile disappears and the glyph
+   alone carries it. 0.55 dimmed that glyph to the edge of legible, so the dark
+   themes hold the predecessor a little brighter to land in the same place the
+   light themes do. */
+:global(html[data-theme="dark"]) .archToolPair > [data-behind] img,
+:global(html[data-theme="night"]) .archToolPair > [data-behind] img {
+  opacity: 0.75;
+}
+
+.archTools > button:hover .archToolPair > [data-behind] img,
+.archTools > button:focus-visible .archToolPair > [data-behind] img,
+.archTools > button[aria-expanded="true"] .archToolPair > [data-behind] img,
+.toolDialog .archToolPair > [data-behind] img {
+  opacity: 1;
+}
+
+/* The cloud is 2.19:1, so the shared 20x20 box left it 20x9 and visually far
+   lighter than the solid mark beside it. Wider box, own height, comparable mass.
+   `height: auto` is the "own height" part, and has to stay auto: a fixed height
+   taller than 30/2.19 cannot make the cloud any bigger, because `contain` holds
+   the ratio. It only pads the box. The previous 22px left 4.25px of dead space
+   above and below the mark and made this the one icon box in the rail that did
+   not fit what it held. With the box on the ratio, `object-fit` has nothing left
+   to correct and is gone with it. */
+.archToolPair > [data-front] img {
+  width: 30px;
+  height: auto;
+}
+
+/* Only the paired label is a flex row: plain chips keep the inline <strong> their
+   reveal animation was tuned against, so this cannot regress the other seven.
+   The caret is dimmer than the names because it is the relation, not a third
+   name, and `flex: 0 0 auto` keeps it from being squeezed while the label is
+   mid-reveal and its column is still narrow. */
+.archToolSwap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.archToolSwap > svg {
+  flex: 0 0 auto;
+  color: var(--text-secondary);
+}
+
+.toolDialogReadMore {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.diagramModes button:active,
+.diagramModes a:active {
+  transform: scale(0.96);
+}
+
+/* The board card's "drawn map" control is a state indicator, not a switch. Press
+   feedback is a promise that something will happen on release, so it belongs to
+   the controls that actually switch or navigate, not to the one that reports
+   where you already are. Transform also comes out of the transition, or the
+   scale would still animate back on release. */
+.diagramModes span[data-static] {
+  transition:
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .diagramModes button:hover,
+  .diagramModes a:hover {
+    color: var(--text-primary);
+  }
+}
+
+/* Height feedback: three diagrams were reported as taller than their content.
+   Measured first, the converging diagram's content was 304px inside a 384px box, so
+   most of what was being reported was this floor and the padding around it rather
+   than the drawing. 20rem lets a short diagram be content-sized while still keeping
+   a small one from collapsing to a strip. */
+.diagramStage {
+  min-height: 20rem;
+  overflow: auto;
+  padding: 22px;
+  background: var(--surface-color);
+}
+
+/* Matches .diagramStage, so toggling between the diagram and its source does not
+   jump the panel height. */
+.diagramSource {
+  min-height: 20rem;
+  max-height: 36rem;
+  overflow: auto;
+  margin: 0;
+  padding: 24px 28px;
+  background: #111318;
+  color: #e7edf4;
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-feature-settings: "ss02", "zero";
+  font-size: 12px;
+  line-height: 1.75;
+  tab-size: 2;
+  white-space: pre;
+}
+
+/* Three-step flows do not need the architecture workbench's full canvas height. */
+.diagramPanelCompact .diagramStage {
+  min-height: 14rem;
+  padding-block: 20px;
+}
+
+.diagramPanelCompact .diagramSource {
+  min-height: 14rem;
+  max-height: 20rem;
+}
+
+.diagramPanelCompact .htmlStepFlow {
+  min-height: 11.5rem;
+}
+
+.diagramPanelCompact .htmlStepFlow li {
+  min-height: 7rem;
+}
+
+.diagramPanel figcaption {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Architecture: semantic nodes with a measured SVG connection layer. */
+
+.htmlArchitecture {
+  position: relative;
+  min-height: 29rem;
+}
+
+.htmlArchitectureConnectors {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.htmlArchitectureConnectors path:not([d^="M 0"]) {
+  fill: none;
+  stroke: var(--border-color);
+  stroke-width: 1.25;
+  marker-end: url("#agentux-architecture-arrow");
+  transition:
+    opacity 160ms var(--ease-out),
+    stroke 160ms var(--ease-out),
+    stroke-width 160ms var(--ease-out);
+}
+
+.htmlArchitectureConnectors marker path {
+  fill: var(--text-secondary);
+}
+
+.htmlArchitectureConnectors path[data-active="true"] {
+  stroke: var(--accent);
+  stroke-width: 1.8;
+}
+
+.htmlArchitectureConnectors:has(path[data-active="true"])
+  path[data-active="false"] {
+  opacity: 0.38;
+}
+
+.htmlArchitectureGrid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--group-count), minmax(0, 1fr));
+  gap: 54px;
+}
+
+.htmlArchitectureLane {
+  min-width: 0;
+}
+
+.htmlArchitectureLaneTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.htmlArchitectureLaneTitle span {
+  color: var(--accent);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.htmlArchitectureLaneTitle h3 {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.htmlArchitectureNodes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.htmlArchitectureNode {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 9px;
+  border-top: 1px solid var(--border-color);
+  padding: 8px 4px;
+  color: var(--text-primary);
+  text-align: left;
+  transition:
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 150ms var(--ease-out);
+}
+
+.htmlArchitectureNode:active {
+  transform: scale(0.96);
+}
+
+.htmlArchitectureNode[data-selected="true"] {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent);
+}
+
+.htmlArchitectureNodeDot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: var(--surface-color);
+}
+
+.htmlArchitectureNode > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.htmlArchitectureNode strong {
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.htmlArchitectureNode small {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.htmlArchitectureInspector {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 8rem 10rem minmax(0, 1fr);
+  gap: 16px;
+  align-items: baseline;
+  margin-top: 32px;
+  border-top: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+  padding: 14px 0;
+}
+
+.htmlArchitectureInspector span {
+  color: var(--accent);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.htmlArchitectureInspector strong {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.htmlArchitectureInspector p {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Topology: connected columns without a stack of cards. */
+
+.htmlTopology {
+  display: flex;
+  min-height: 19rem;
+  align-items: stretch;
+}
+
+.htmlTopologyPart {
+  display: contents;
+}
+
+.htmlTopologyColumn {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.htmlTopologyColumn h3 {
+  margin-bottom: 14px;
+  color: var(--text-secondary);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.htmlTopologyColumn ol {
+  display: flex;
+  flex-direction: column;
+}
+
+.htmlTopologyColumn li {
+  display: flex;
+  min-height: 54px;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--border-color);
+  padding: 9px 2px;
+}
+
+.htmlTopologyColumn li > span {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border: 1.5px solid var(--text-secondary);
+  border-radius: 50%;
+}
+
+.htmlTopologyColumn li div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.htmlTopologyColumn strong {
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.htmlTopologyColumn small {
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.htmlTopologyColumn[data-tone="accent"] li > span {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.htmlTopologyColumn[data-tone="accent"] strong {
+  color: var(--accent);
+}
+
+.htmlTopologyConnector {
+  display: grid;
+  width: 64px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--text-secondary);
+}
+
+/* Sequence: HTML messages over CSS lifelines, vertical on mobile. */
+
+.htmlSequence {
+  min-width: 52rem;
+}
+
+.htmlSequenceParticipants {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.htmlSequenceParticipants span {
+  display: grid;
+  min-height: 46px;
+  place-items: center;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 11px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.htmlSequenceBody {
+  position: relative;
+}
+
+.htmlSequenceLifelines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.htmlSequenceLifelines span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--border-color);
+}
+
+.htmlSequenceBody ol {
+  position: relative;
+}
+
+/* Every child of a step is absolutely positioned, so this floor is the step's whole
+   height: the content contributes nothing to layout. Deepest child bottom is 47px
+   (the number, at top 25 + 22 tall), so 68px left 21px of dead space per step and
+   189px across the nine. 56px keeps a 9px channel between one step's number and the
+   next step's label, which is what makes the ladder readable, and takes 108px off
+   the diagram. */
+.htmlSequenceBody li {
+  position: relative;
+  min-height: 56px;
+}
+
+.htmlSequenceLine {
+  position: absolute;
+  top: 36px;
+  left: var(--line-left);
+  width: var(--line-width);
+  border-top: 1.5px solid var(--text-secondary);
+}
+
+.htmlSequenceLine::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  width: 0;
+  height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+}
+
+.htmlSequenceLine[data-direction="forward"]::after {
+  right: -1px;
+  border-left: 6px solid var(--text-secondary);
+}
+
+.htmlSequenceLine[data-direction="back"]::after {
+  left: -1px;
+  border-right: 6px solid var(--text-secondary);
+}
+
+.htmlSequenceNumber {
+  position: absolute;
+  z-index: 1;
+  top: 25px;
+  left: var(--start-x);
+  display: grid;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--text-primary);
+  color: var(--bg-color);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 8px;
+  font-weight: 700;
+  place-items: center;
+  transform: translateX(-50%);
+}
+
+.htmlSequenceLabel {
+  position: absolute;
+  top: 0;
+  left: var(--label-x);
+  display: flex;
+  width: max-content;
+  max-width: 15rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 0 6px;
+  background: var(--surface-color);
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.htmlSequenceLabel strong {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.htmlSequenceLabel small {
+  color: var(--text-secondary);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 8px;
+}
+
+/* Simple product flow: semantic ordered list with shared connectors. */
+
+.htmlStepFlow {
+  display: grid;
+  min-height: 17rem;
+  align-items: center;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+
+.htmlStepFlow li {
+  position: relative;
+  display: flex;
+  min-height: 9rem;
+  flex-direction: column;
+  gap: 6px;
+  justify-content: center;
+  padding: 18px 32px 18px 0;
+}
+
+.htmlStepFlow li:not(:last-child)::after {
+  content: "→";
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  color: var(--text-secondary);
+  font-size: 16px;
+  transform: translateY(-50%);
+}
+
+.htmlStepFlow li > span {
+  color: var(--accent);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.htmlStepFlow strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.htmlStepFlow p {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* One row at every width (Rahul, 19 November 2026: at 679px the file name
+   and the view pill stacked with room to spare). The longest name is under
+   30 characters, so the pair fits a phone; the name truncates rather than
+   wrapping if one ever outgrows it. */
+.diagramToolbar {
+  flex-wrap: nowrap;
+}
+
+.diagramFile span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.diagramActions {
+  flex-shrink: 0;
+}
+
+@media (max-width: 719px) {
+  .diagramModes button,
+  .diagramModes span[data-static],
+  .diagramIconButton {
+    min-height: 44px;
+  }
+
+  .diagramIconButton {
+    width: 44px;
+  }
+
+  .diagramStage {
+    min-height: 21rem;
+    padding: 20px;
+  }
+
+  .diagramSource {
+    min-height: 21rem;
+    padding: 20px;
+  }
+
+  .htmlArchitecture {
+    min-height: 0;
+  }
+
+  .htmlArchitectureConnectors {
+    display: none;
+  }
+
+  .htmlArchitectureGrid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .htmlArchitectureLane {
+    position: relative;
+  }
+
+  .htmlArchitectureLane:not(:last-child)::after {
+    content: "↓";
+    position: absolute;
+    right: 8px;
+    bottom: -25px;
+    color: var(--text-secondary);
+    font-size: 15px;
+  }
+
+  .htmlArchitectureNode {
+    min-height: 48px;
+  }
+
+  .htmlArchitectureInspector {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    margin-top: 28px;
+  }
+
+  .htmlTopology {
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  .htmlTopologyPart {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .htmlTopologyConnector {
+    width: 100%;
+    height: 40px;
+  }
+
+  .htmlTopologyConnector svg {
+    transform: rotate(90deg);
+  }
+
+  .htmlSequence {
+    min-width: 0;
+  }
+
+  .htmlSequenceParticipants,
+  .htmlSequenceLifelines,
+  .htmlSequenceLine {
+    display: none;
+  }
+
+  .htmlSequenceBody ol {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .htmlSequenceBody li {
+    min-height: 82px;
+    border-left: 1px solid var(--border-color);
+    padding: 0 0 20px 28px;
+  }
+
+  .htmlSequenceNumber {
+    position: absolute;
+    top: 0;
+    left: -11px;
+    transform: none;
+  }
+
+  .htmlSequenceLabel {
+    position: static;
+    width: auto;
+    max-width: none;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 0;
+    text-align: left;
+    transform: none;
+  }
+
+  .htmlSequenceLabel strong {
+    font-size: 13px;
+  }
+
+  .htmlSequenceLabel small {
+    font-size: 9px;
+  }
+
+  .htmlStepFlow {
+    min-height: 0;
+    grid-template-columns: 1fr;
+  }
+
+  .htmlStepFlow li {
+    min-height: 0;
+    padding: 18px 24px 24px 0;
+  }
+
+  .htmlStepFlow li:not(:last-child)::after {
+    content: "↓";
+    top: auto;
+    right: 4px;
+    bottom: 4px;
+    transform: none;
+  }
+}
+
+@media (max-width: 440px) {
+  .diagramModes button,
+  .diagramModes span[data-static] {
+    padding: 0 9px;
+  }
+
+  .diagramActions {
+    gap: 4px;
+  }
+}
+
+/* ---------- Note cards ----------------------------------------------------- */
+
+.noteGrid {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .noteGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.noteCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--surface-color);
+}
+
+.noteCard svg {
+  margin-bottom: 2px;
+  color: var(--text-secondary);
+}
+
+.noteCard strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.noteCard p {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ---------- Video artifacts ------------------------------------------------ */
+
+.artifactGrid {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .artifactGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.artifact {
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-color);
+}
+
+.artifactHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.artifactHeader h3 {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.artifactHeader span {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* The first-use clip gets the full reading column. The scripts remain a plain
+   supporting sentence rather than competing with it as a second card. */
+.welcomeExperience {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.welcomeVideo {
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-color);
+}
+
+.scriptLine {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.scriptLine strong {
+  color: var(--text-primary);
+  font-weight: 650;
+}
+
+/* ---------- UX page: capture + discussion --------------------------------- */
+
+.captureRail {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+}
+
+.captureRail article {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  outline: none;
+}
+
+.captureRail article:focus-visible {
+  border-radius: 6px;
+  outline: 1px solid var(--border-color);
+  outline-offset: 6px;
+}
+
+.capturePathIcon {
+  display: inline-grid;
+  width: 20px;
+  height: 24px;
+  margin-bottom: 4px;
+  place-items: center;
+  color: var(--text-secondary);
+  transform-origin: center;
+  transition:
+    color 180ms ease-out,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.capturePathIcon svg {
+  display: block;
+}
+
+.captureRail article:focus-visible .capturePathIcon {
+  color: var(--accent);
+}
+
+.captureRail article:focus-visible[data-capture-motion="extension"]
+  .capturePathIcon,
+.captureRail article:hover[data-capture-motion="extension"] .capturePathIcon {
+  transform: translateY(-2px) scale(1.08);
+}
+
+.captureRail article:focus-visible[data-capture-motion="share-sheet"]
+  .capturePathIcon,
+.captureRail article:hover[data-capture-motion="share-sheet"] .capturePathIcon {
+  transform: translateY(-3px) rotate(-3deg);
+}
+
+.captureRail article:focus-visible[data-capture-motion="bot"] .capturePathIcon,
+.captureRail article:hover[data-capture-motion="bot"] .capturePathIcon {
+  transform: translate(3px, -3px) rotate(-8deg);
+}
+
+.captureRail article:focus-visible[data-capture-motion="folder"]
+  .capturePathIcon,
+.captureRail article:hover[data-capture-motion="folder"] .capturePathIcon {
+  transform: translateY(-2px) scaleX(1.1);
+}
+
+.captureRail article:focus-visible[data-capture-motion="quick-upload"]
+  .capturePathIcon,
+.captureRail article:hover[data-capture-motion="quick-upload"]
+  .capturePathIcon {
+  transform: rotate(12deg) scale(1.08);
+}
+
+@media (hover: hover) {
+  .captureRail article:hover .capturePathIcon {
+    color: var(--accent);
+  }
+}
+
+.captureRail strong {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.captureRail span {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.securityTable {
+  display: flex;
+  flex-direction: column;
+}
+
+.securityTable > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border-color);
+  font-size: 13px;
+}
+
+.securityTable strong {
+  font-weight: 650;
+}
+
+.securityTable > div > span {
+  color: var(--text-secondary);
+}
+
+.securityHeader {
+  border-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+.securityHeader span {
+  color: var(--text-secondary);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* ---------- Decision metrics ------------------------------------------------ */
+
+/* Before/after measurements attached to a decision.
+
+   Same visual grammar as .securityTable above, thin rules and no fills, but
+   real <table> markup rather than a grid of divs: this one is a genuine data
+   comparison, so a screen reader should get row and column headers instead of a
+   stack of spans. The look is identical either way.
+
+   Used on exactly one decision, deliberately. A page carrying three of these
+   has quietly turned into the stats-bar treatment this case study avoids. */
+.metricTable {
+  width: 100%;
+  margin-top: 20px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.metricTable caption {
+  caption-side: top;
+  padding-bottom: 12px;
+  color: var(--text-secondary);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.metricTable th,
+.metricTable td {
+  padding: 11px 14px 11px 0;
+  border-top: 1px solid var(--border-color);
+  vertical-align: top;
+}
+
+.metricTable td:last-child,
+.metricTable th:last-child {
+  padding-right: 0;
+}
+
+.metricTable thead th {
+  padding-top: 0;
+  border-top: 0;
+  color: var(--text-secondary);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.metricTable tbody th {
+  color: var(--text-primary);
+  font-weight: 650;
+}
+
+/* Tabular figures so the digits stack in a column instead of drifting, which is
+   the whole reason a reader can compare two numbers at a glance here.
+
+   `nowrap` because a measurement is one token: at 375px "33,179 bytes" was
+   breaking after the comma, which reads as two numbers and lands on the one row
+   the table exists to show. The label column absorbs the wrapping instead, and
+   if even that is not enough the wrapper below scrolls. */
+.metricTable td {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The row whose numbers deliberately do not move. It is the conclusion of the
+   table, not a highlight: it gets primary text, the same weight as everything
+   else, and no fill or accent. */
+.metricHeld td {
+  color: var(--text-primary);
+}
+
+/* Three columns of short values survive a phone, but only just, and the label
+   column is the one that can afford to wrap. Below that the numbers would start
+   breaking mid-figure, so the table scrolls inside its own box rather than
+   forcing the page to scroll sideways. */
+@media (max-width: 420px) {
+  .metricTableScroll {
+    overflow-x: auto;
+  }
+
+  .metricTable {
+    min-width: 340px;
+  }
+}
+
+/* ---------- Reduced motion -------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .primaryCta,
+  .secondaryCta,
+  .nextLink,
+  .diveCard,
+  .diveArrow,
+  .capturePathIcon {
+    transition: none;
+  }
+
+  .captureRail article:hover .capturePathIcon,
+  .captureRail article:focus-visible .capturePathIcon {
+    transform: none;
+  }
+}
+
+/* ---------- Architecture: surfaces, edge functions, capture trace --------- */
+
+/* In the text column, not the full window (Rahul, 18 November 2026: "reduce
+   the scale of the image, so it fits well"). At 72rem the shot was 575px
+   high and filled a laptop screen, and its heading sat off the column. */
+.publicUrlsFeature {
+  display: grid;
+  gap: 18px;
+  margin: 0 0 28px;
+}
+
+.publicUrlsCopy {
+  max-width: 42rem;
+}
+
+.publicUrlsCopy h3 {
+  margin-top: 10px;
+  color: var(--text-primary);
+  font-size: clamp(19px, 2vw, 23px);
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.publicUrlsCopy p {
+  margin-top: 10px;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+/* The heading's 10px was its gap from a "Public URLs" eyebrow, removed on
+   18 November 2026; the block now starts at the heading. */
+.publicUrlsCopy > :first-child {
+  margin-top: 0;
+}
+
+.publicUrlsPreview {
+  overflow: hidden;
+  border-radius: 18px;
+  background: #050505;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 10%),
+    0 18px 48px rgb(0 0 0 / 14%);
+}
+
+.publicUrlsPreview img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Two columns from 640px (19 November 2026): each entry is one short line
+   now, so a single column ran long and thin. */
+.surfaceList {
+  display: grid;
+  gap: 0 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .surfaceList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.surfaceList li {
+  padding: 12px 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.surfaceList li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.surfaceList strong {
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+/* Status chip. Only `live` and `testflight` read as shipped; the muted variants
+   carry the honesty (built is not shipped, dormant is not gone). */
+.surfaceList em {
+  padding: 2px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.surfaceList em[data-status="live"] {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  color: var(--accent);
+}
+
+/* `notarized` and `testflight` share a weight: both are really distributed, to a named
+   set of people rather than to the public, so neither should read as `live` and neither
+   should read as merely built. */
+.surfaceList em[data-status="notarized"],
+.surfaceList em[data-status="testflight"] {
+  border-color: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.surfaceList p {
+  margin-top: 3px;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.fnGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fnGroups > section {
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-color);
+}
+
+.fnGroups h3 {
+  margin-bottom: 12px;
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.fnGroups ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fnGroups li {
+  min-width: 0;
+  padding: 12px 13px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bg-color) 72%, var(--surface-color));
+  box-shadow: inset 0 0 0 1px var(--border-color);
+}
+
+.fnGroups code {
+  color: var(--text-primary);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.fnGroups li > span {
+  margin-left: 7px;
+  color: var(--text-secondary);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fnGroups li > span[data-sync="false"] {
+  opacity: 0.72;
+}
+
+.fnGroups p {
+  margin-top: 3px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* One Telegram capture moving through the system. The sequence is still a real
+   ordered list; SVG only supplies the animated connective tissue. */
+.captureFlow {
+  margin: 32px 0 26px;
+}
+
+/* The five stages measure 728px, so on a 390px screen only 342px of them is in
+   view. The track already scrolled, but it hides its own scrollbar, so there was
+   nothing on a phone to say two of the five stages were off to the right: it read
+   as a cut-off diagram rather than a scrollable one. The right edge now fades,
+   the same cue the AgentUX product uses on its own filter strips.
+
+   Fades on the right only, not both edges: a left fade would dim the first stage
+   while the track is still at rest, which is the state most visitors see. */
+.captureFlowViewport {
+  width: min(calc(100vw - 48px), 1020px);
+  margin-left: 50%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+  transform: translateX(-50%);
+  mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - 36px),
+    transparent 100%
+  );
+}
+
+/* No overflow to signal once the whole flow fits, so no fade. */
+@media (min-width: 1068px) {
+  .captureFlowViewport {
+    mask-image: none;
+  }
+}
+
+.captureFlowViewport::-webkit-scrollbar {
+  display: none;
+}
+
+.captureFlowCanvas {
+  position: relative;
+  min-width: 48rem;
+  padding: 0 20px 18px;
+}
+
+.captureFlowRail {
+  position: absolute;
+  top: 1px;
+  left: 10%;
+  width: 80%;
+  height: 42px;
+  overflow: visible;
+}
+
+.captureFlowRail path {
+  fill: none;
+  stroke: var(--border-color);
+  stroke-width: 2;
+  stroke-dasharray: 5 7;
+  vector-effect: non-scaling-stroke;
+}
+
+.captureFlowSignal {
+  fill: var(--accent);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 46%, transparent));
+}
+
+.captureFlowStages {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+}
+
+.captureFlowStages li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 8px;
+  text-align: center;
+}
+
+.captureFlowStageIcon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-color);
+  color: var(--text-secondary);
+  animation: capture-flow-stage 6s var(--ease-smooth) infinite;
+  animation-delay: calc(var(--flow-step) * 1.2s);
+}
+
+.captureFlowStages strong {
+  margin-top: 14px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.captureFlowStages p {
+  max-width: 20ch;
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.55;
+  text-wrap: balance;
+}
+
+.captureFlow figcaption {
+  margin-top: 10px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@keyframes capture-flow-stage {
+  0%,
+  16%,
+  100% {
+    border-color: var(--border-color);
+    color: var(--text-secondary);
+    transform: scale(1);
+  }
+
+  7% {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .captureFlowSignal {
+    display: none;
+  }
+
+  .captureFlowStageIcon {
+    animation: none;
+  }
+}
+
+.guards,
+.failures {
+  margin-top: 22px;
+  padding: 16px 18px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--surface-color);
+}
+
+.guards h3,
+.failures h3 {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.guards p {
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+/* A slight fill so the four guards read as one block rather than loose prose.
+   Mixed from --text-primary rather than hardcoded, so the tint stays subtle on
+   both the light surfaces and the dark ones. */
+.guards ol {
+  margin: 10px 0 0;
+  padding: 10px 16px 10px 32px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.guards li {
+  padding: 3px 0;
+}
+
+.failures dl {
+  margin: 10px 0 0;
+}
+
+.failures dl > div {
+  display: grid;
+  gap: 2px 14px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border-color);
+}
+
+@media (min-width: 640px) {
+  .failures dl > div {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+}
+
+.failures dt {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.failures dd {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ---- Decisions dive ------------------------------------------------------ */
+
+.decisionList {
+  display: grid;
+  gap: 12px;
+}
+
+.decision {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-color);
+}
+
+/* Title and date share a baseline on wide viewports and stack on narrow ones,
+   so a long title never squeezes the date into a two-line column. */
+.decision header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+@media (min-width: 640px) {
+  .decision header {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+}
+
+.decision h3 {
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.decision header time {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.decision > p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+/* The quoted line is the evidence on this page, so it gets the accent rule and
+   the only italic on the surface. Written in the changelog at the time, which is
+   why it is set apart from the surrounding prose rather than folded into it. */
+.decisionQuote {
+  margin: 2px 0 0;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--accent);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.6;
+}
+
+/* Provenance, deliberately quiet: it is there to be checkable, not to be read. */
+.decisionSource {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 0;
+}
+
+.decisionSource span {
+  padding: 2px 7px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono, ui-monospace), monospace;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* Single-mark dive media. Sits in the same 62px band as the other kinds, so the
+   four card titles stay on one line. */
+.diveIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-color);
+  color: var(--text-primary);
+}
+
+/* ---- Tool chips: interactive, and the panel they open ------------------- */
+
+/* Icons-only at rest; hovering (or keyboard focus) slides the name open. The
+   label sits in a 0fr grid track, so the reveal animates to the name's real
+   width instead of a guessed max-width. On touch there is no hover: chips stay
+   icons-only and the dialog carries the name. */
+.archTools > button {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: 28px 0fr;
+  align-items: center;
+  padding: 6px 7px;
+  gap: 0;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    grid-template-columns 260ms var(--ease-out),
+    padding 260ms var(--ease-out),
+    box-shadow 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+.archTools > button strong {
+  min-width: 0;
+  overflow: hidden;
+  padding-inline-start: 0;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    opacity 180ms var(--ease-out),
+    padding 260ms var(--ease-out);
+}
+
+.archTools > button:hover,
+.archTools > button:focus-visible,
+.archTools > button[aria-expanded="true"] {
+  grid-template-columns: 28px 1fr;
+  padding: 6px 11px 6px 7px;
+}
+
+/* The reveal rule above re-declares both columns, so it was resetting the paired
+   chip's wider icon slot back to 28px the moment it was hovered. The pair then
+   overflowed its column and the cloud sat on top of the label's first letter.
+   Same widths as the resting rule, second column open. */
+.archTools > button[data-pair="true"]:hover,
+.archTools > button[data-pair="true"]:focus-visible,
+.archTools > button[data-pair="true"][aria-expanded="true"] {
+  grid-template-columns: 48px 1fr;
+}
+
+.archTools > button:hover strong,
+.archTools > button:focus-visible strong,
+.archTools > button[aria-expanded="true"] strong {
+  padding-inline-start: 8px;
+  opacity: 1;
+}
+
+.archTools > button:active {
+  transform: scale(1.03);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .archTools > button:hover {
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 22%);
+  }
+
+  :global(html[data-theme="dark"]) .archTools > button:hover,
+  :global(html[data-theme="night"]) .archTools > button:hover {
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 24%);
+  }
+}
+
+.archTools > button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Portalled to <body> by the component, so `inset: 0` finally means the
+   viewport. Centred on desktop; a bottom sheet on phones, matching the email
+   menu's grammar rather than inventing a third variant. */
+.toolDialogScrim {
+  position: fixed;
+  inset: 0;
+  z-index: 10040;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: color-mix(in srgb, var(--bg-color) 72%, transparent);
+  backdrop-filter: blur(4px);
+  animation: tool-scrim-in 180ms var(--ease-out) both;
+}
+
+.toolDialog {
+  width: 100%;
+  padding: 18px calc(18px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom))
+    calc(18px + env(safe-area-inset-left));
+  border: 1px solid var(--border-color);
+  border-bottom: none;
+  border-radius: 18px 18px 0 0;
+  background: var(--surface-color);
+  box-shadow: 0 -12px 48px rgb(0 0 0 / 18%);
+  /* Longest panel is 300px on a 390px-wide phone, but a bigger text size or a
+     future third field should scroll inside the sheet rather than run off the
+     top of the screen. */
+  max-height: 85vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: tool-sheet-up 300ms var(--ease-out) both;
+}
+
+/* A short grab handle, so the sheet reads as draggable-shaped even though it
+   closes by tap, Escape, or the X. */
+.toolDialog::before {
+  display: block;
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  margin: -4px auto 14px;
+  background: color-mix(in srgb, var(--text-secondary) 34%, transparent);
+  content: "";
+}
+
+@media (min-width: 640px) {
+  .toolDialogScrim {
+    align-items: center;
+    padding: 16px;
+  }
+
+  .toolDialog {
+    width: min(28rem, 100%);
+    padding: 18px;
+    border-bottom: 1px solid var(--border-color);
+    border-radius: 16px;
+    box-shadow: 0 18px 48px rgb(0 0 0 / 18%);
+    animation: tool-dialog-in 190ms var(--ease-out) both;
+  }
+
+  .toolDialog::before {
+    display: none;
+  }
+}
+
+@keyframes tool-scrim-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tool-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes tool-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolDialogScrim,
+  .toolDialog {
+    animation: none;
+  }
+}
+
+.toolDialog header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.toolDialog h3 {
+  flex: 1;
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.toolDialog header button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  transition: color 160ms var(--ease-out);
+}
+
+.toolDialog header button:hover {
+  color: var(--text-primary);
+}
+
+.toolDialog dl {
+  margin: 14px 0 0;
+}
+
+/* The eyebrow grammar used everywhere else on these pages, so the two labels
+   read as structure rather than as bold copy. */
+.toolDialog dt {
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.toolDialog dd {
+  margin: 5px 0 0;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.toolDialog dd + dt {
+  margin-top: 14px;
+}
+
+/* ---------- /agentux/ios ------------------------------------------------- */
+
+/* Mobile first: the screenshot sits above its two facts. At 640px they go side by
+   side, because the phone is tall and narrow and leaves a column of dead space
+   next to it otherwise. */
+.iosStage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+/* No frame or background, same reasoning as .surfacePhone on the hub: this is a
+   device mockup with its own bezel and a transparent surround, so a card behind it
+   fills the transparency and a border draws a second box around a device that
+   already has one.
+
+   Capped at 300px because the source is 531px wide. Larger than that and a 2x
+   screen upscales it, which is what makes a screenshot look soft. */
+.iosScreen {
+  width: min(300px, 78%);
+  cursor: zoom-in;
+}
+
+.iosScreen img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.iosFacts {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.iosFacts li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.iosFacts img {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.iosFacts span {
+  display: flex;
+  flex-direction: column;
+}
+
+.iosFacts strong {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* The three-step capture path. Numbers come from the list itself rather than being
+   typed into the markup, so a reordered step cannot end up mislabelled. */
+.iosFlow {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: iosStep;
+}
+
+.iosFlow li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-color);
+}
+
+.iosFlow li::before {
+  counter-increment: iosStep;
+  content: counter(iosStep);
+  grid-row: span 2;
+  align-self: center;
+  color: var(--text-secondary);
+  font-family: var(--font-mono, ui-monospace), monospace;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.iosFlow strong {
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.iosFlow span {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.iosFlow code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-color);
+  font-family: var(--font-mono, ui-monospace), monospace;
+  font-size: 12px;
+}
+
+/* Quoted from the architecture page's own surface list, with the source named, so
+   the claim is checkable rather than asserted. Same accent rule as
+   .decisionQuote. */
+.iosQuote {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--accent);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.6;
+}
+
+.iosQuote cite {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 640px) {
+  .iosStage {
+    flex-direction: row;
+    align-items: center;
+    gap: 28px;
+  }
+
+  .iosScreen {
+    width: 300px;
+    flex-shrink: 0;
+  }
+
+  .iosFlow {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .iosFlow li {
+    grid-template-columns: 1fr;
+    align-content: start;
+  }
+
+  .iosFlow li::before {
+    grid-row: auto;
+    justify-self: start;
+  }
+}
+
+/* The combined Codex + Claude chip: two marks sharing one 28px icon slot,
+   OpenAI top-left and Claude bottom-right, like a two-avatar stack. */
+.archToolIconPair {
+  position: relative;
+  display: inline-block;
+  width: 24px;
+  height: 21px;
+}
+
+.archToolIcon .archToolIconPair img {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+}
+
+.archToolIconPair img:first-child {
+  top: 0;
+  left: 0;
+}
+
+.archToolIconPair img:last-child {
+  right: 0;
+  bottom: 0;
+}
+
+/* The OpenAI mark is solid black, so it inverts on dark themes the same way
+   data-monochrome chips do; the Claude mark keeps its brand colour. */
+:global(html[data-theme="dark"]) .archToolIconPair img[data-mono],
+:global(html[data-theme="night"]) .archToolIconPair img[data-mono] {
+  filter: invert(1);
+}
+
+/* ---------- Expandable long blocks (surfaces, edge functions) ------------- */
+
+.expandable {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.expandableViewport {
+  width: 100%;
+  overflow: hidden;
+  transition: max-height 420ms var(--ease-out);
+}
+
+/* The fade is a mask rather than an overlay gradient, so it works over any
+   surface underneath without a colour needing to match. */
+.expandableViewport[data-collapsed="true"] {
+  mask-image: linear-gradient(to bottom, #000 0, #000 72%, transparent 100%);
+}
+
+.expandableToggle {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+  padding: 8px 18px;
+  border: none;
+  border-radius: 9999px;
+  background: var(--surface-color);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 10%);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    box-shadow 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+:global(html[data-theme="dark"]) .expandableToggle,
+:global(html[data-theme="night"]) .expandableToggle {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 12%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .expandableToggle:hover {
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 22%);
+  }
+
+  :global(html[data-theme="dark"]) .expandableToggle:hover,
+  :global(html[data-theme="night"]) .expandableToggle:hover {
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 24%);
+  }
+}
+
+.expandableToggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .expandableViewport {
+    transition: none;
+  }
+}
+
+/* The inlined system map. Ink is currentColor, so the drawing follows the theme
+   instead of being a pasted-in light sheet. */
+/* One place to change how the drawings are lettered. The generated markup
+   carries a system-sans fallback as a presentation attribute, which any CSS rule
+   outranks, so switching the whole diagram's typeface is this one line. The site
+   already loads Caveat as --font-hand, so a handwritten variant costs nothing
+   extra if that reads better than the UI face. */
+.architectureMap {
+  --map-font: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+
+  /* The phone versions are Pele SVGs (scripts/pele-diagrams.mjs), coloured
+     through these. Outlined boxes on a faint tint, like the tldraw ink, and
+     they follow the theme because they are the site's own variables. */
+  --pele-bg: transparent;
+  --pele-fg: var(--text-primary);
+  --pele-muted: var(--text-secondary);
+  --pele-line: color-mix(in oklab, var(--text-primary) 55%, transparent);
+  --pele-surface: color-mix(in oklab, var(--text-primary) 4%, transparent);
+  --pele-surface-alt: color-mix(in oklab, var(--text-primary) 3%, transparent);
+  --pele-border: color-mix(in oklab, var(--text-primary) 24%, transparent);
+  --pele-font: var(--map-font);
+  --pele-radius: 10px;
+
+  display: block;
+  width: 100%;
+  color: var(--text-primary);
+}
+
+/* Below 768px the phone version shows instead of the tldraw map, which is
+   drawn about 1,600px wide and left its labels at 3.5px on a phone. It keeps
+   its own width up to a column a thumb can follow, centred. */
+.architectureMapPhone {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .architectureMapWide {
+    display: none;
+  }
+
+  .architectureMapPhone {
+    display: block;
+    max-width: 26rem;
+    margin-inline: auto;
+  }
+}
+
+/* On a phone, the diagram takes 12px of the card's 20px side padding back:
+   the five-lane sequence is at its narrowest, so width is what lifts its
+   labels from about 12px to 13px. */
+@media (max-width: 639px) {
+  .architectureMapPhone {
+    max-width: none;
+    margin-inline: -12px;
+  }
+}
+
+.architectureMap text {
+  font-family: var(--map-font);
+}
+
+.architectureMap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Draw-on. pathLength="1" is set on every stroked path in the generated markup,
+   so one dash length works for a short arrowhead and a long box outline alike.
+   Boxes and arrows come in together, then the labels fade up after them. */
+.architectureMap path[pathLength] {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.architectureMap text {
+  opacity: 0;
+}
+
+.architectureMap[data-drawn="true"] path[pathLength] {
+  animation: architecture-draw 1100ms var(--ease-out) forwards;
+}
+
+.architectureMap[data-drawn="true"] text {
+  animation: architecture-label 420ms var(--ease-out) 700ms forwards;
+}
+
+@keyframes architecture-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes architecture-label {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .architectureMap path[pathLength] {
+    stroke-dashoffset: 0;
+  }
+
+  .architectureMap text {
+    opacity: 1;
+  }
+
+  .architectureMap[data-drawn="true"] path[pathLength],
+  .architectureMap[data-drawn="true"] text {
+    animation: none;
+  }
+}
+
+/* The shared title gets its own row beneath the phone navigation controls. */
+@media (max-width: 639px) {
+  .masthead:has([data-ghost-title]) {
+    flex-wrap: wrap;
+  }
+  .masthead [data-ghost-title] {
+    flex-basis: 100%;
+    margin: 16px 0 0;
+  }
+}
+
+/* ---------- The hub in Metro (30 November 2026) ---------------------------
+   Rahul: the YamDrive treatment, after Trade Lab. The hub opens on the shared
+   Metro head (MetroPageHead). Here: the claim and section heads large and
+   light (YamDs subheader), body at 15px in the text colour, eyebrows as 13px
+   captions where they were 11px spaced capitals, square YamDs buttons (the
+   App in the accent), and 8px corners. Scoped to `.metro`, the hub's shell,
+   because the deep dives share these sections and keep their look for now. */
+.metro .hero {
+  padding-top: 24px;
+}
+
+.metro .claim {
+  margin: 0;
+  font-size: clamp(26px, 2.4vw, 32px);
+  font-weight: 300;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.metro .heroCopy > p:not(.eyebrow) {
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.metro .eyebrow {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.5;
+  text-transform: none;
+}
+
+.metro .sectionIntro h2,
+.metro .caseFooter h2 {
+  font-size: clamp(26px, 2.4vw, 30px);
+  font-weight: 300;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.metro .sectionIntro p {
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.metro .job h3 {
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.metro .diveCard,
+.metro .heroFrame {
+  border-radius: 8px;
+}
+
+.metro .diveCard h3 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+.metro :is(.primaryCta, .nextLink) {
+  min-height: 48px;
+  border-radius: 4px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.metro .primaryCta {
+  background: var(--accent);
+  color: var(--bg-color);
+}
+
+.metro .nextLink {
+  border: 1px solid var(--text-primary);
+  background: var(--bg-color);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .metro .primaryCta:hover {
+    transform: none;
+    opacity: 0.88;
+  }
+}
+
+@media (min-width: 640px) {
+  .metro .heroCopy > p:not(.eyebrow),
+  .metro .sectionIntro p {
+    font-size: 16px;
+  }
+}
+
+/* ---------- /agentux/mac: one decision as a story in four steps ----------
+   The card is the repeatable unit of the Mac page (MacDecisionCard.tsx). It
+   reuses the .decision card's surface, so the two decision pages read as one
+   family. Inside, four numbered steps run top to bottom: what shaped it, what
+   I looked at, what I chose, where it is now.
+
+   No block here has an accent border on its left (Rahul, 12 December 2026:
+   "AI-ish left borders"). A dot marks the chosen option, and Rahul's words
+   are set larger, in italics. Keep it that way, in the flow below too. */
+
+.macDecisionList {
+  display: grid;
+  gap: 16px;
+}
+
+.macDecision {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--surface-color);
+  scroll-margin-top: 24px;
+}
+
+.macDecisionHead {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.macDecisionHead h3 {
+  color: var(--text-primary);
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+.macDecisionMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.macDecisionId {
+  padding: 2px 7px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-family: var(--font-mono, ui-monospace), monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.macStatus {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  font-size: 10.5px;
+  font-weight: 550;
+}
+
+.macStatus[data-status="merged"],
+.macStatus[data-status="live"] {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent);
+}
+
+.macStatus[data-status="planned"] {
+  border-style: dashed;
+}
+
+/* The four steps. Each has a number, a name, and a body. From 640px the body
+   sits under the name, clear of the number; on a phone it takes the full
+   width, so a screen is not squeezed. */
+.macStory {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.macStep {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 10px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.macStep:last-child {
+  padding-bottom: 0;
+}
+
+.macStepNum {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono, ui-monospace), monospace;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* The choice is the point of the card, so its number is the filled one. */
+.macStep[data-step="choice"] .macStepNum,
+.macFlowStep[data-step="choice"] .macStepNum {
+  border-color: var(--accent);
+  background: var(--accent);
+  /* The page colour, not white: the accent is light in the Dark theme. */
+  color: var(--bg-color);
+}
+
+.macStepLabel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.macStepLabel small {
+  font-size: 12px;
+  font-weight: 450;
+  letter-spacing: 0;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.macStepBody {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 14px;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .macStepBody {
+    grid-column: 2;
+  }
+}
+
+/* Step 1: what shaped the decision. A small name for the kind of input, then
+   the input. Rahul's own words are larger and in italics. */
+.macInputs {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.macInputs li {
+  display: grid;
+  gap: 2px;
+}
+
+.macInputs li > span,
+.macLater > span,
+.macThreadLabel {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+
+.macInputs li p {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.macInputs li[data-kind="quote"] p {
+  font-size: 16.5px;
+  font-style: italic;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+/* Step 2: the options. A filled dot is the chosen one, as in the flow. */
+.macOptions {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.macOptions li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 20px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.macOptions li::before {
+  content: "";
+  position: absolute;
+  top: 0.45em;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid color-mix(in srgb, var(--text-secondary) 55%, transparent);
+  border-radius: 999px;
+}
+
+.macOptions li[data-chosen]::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.macOptionName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  color: var(--text-primary);
+}
+
+.macOptions li[data-chosen] .macOptionName {
+  font-weight: 550;
+}
+
+.macOptions li:not([data-chosen]) .macOptionName {
+  color: var(--text-secondary);
+}
+
+.macOptionTag {
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.macOptionNote {
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  opacity: 0.85;
+}
+
+.macFrames {
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 640px) {
+  .macFrames[data-layout="grid"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.macFrame {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.macFrameImage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.macFrameImage img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Options that lost stay readable but step back, so the chosen frame is the
+   one the eye lands on first. A hover brings a frame back to full strength. */
+.macFrame[data-role="not-chosen"] .macFrameImage img,
+.macFrame[data-role="replaced"] .macFrameImage img {
+  opacity: 0.72;
+  transition: opacity 160ms ease;
+}
+
+.macFrame:hover .macFrameImage img {
+  opacity: 1;
+}
+
+.macFrame[data-role="chosen"] .macFrameImage {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.macFrameRole {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #f4f4f5;
+  font-size: 10.5px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.macFrame[data-role="chosen"] .macFrameRole {
+  background: var(--accent);
+  /* The page colour, not white: white on the Dark theme's light accent was
+     about 2:1. */
+  color: var(--bg-color);
+}
+
+.macFrame figcaption {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* A card with no screens yet says so in one line. It was a dashed box, which
+   was the heaviest thing on the 8 cards that have it. */
+.macFramesNote {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Step 3: the choice is the bright line, the reason the quiet one. */
+.macChoice {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 15.5px;
+  font-weight: 550;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+
+.macWhy,
+.macNow,
+.macLater p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.macWhy {
+  color: var(--text-secondary);
+}
+
+.macNow,
+.macLater p {
+  color: var(--text-primary);
+}
+
+.macQuote {
+  display: block;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.45;
+}
+
+.macLater {
+  display: grid;
+  gap: 2px;
+}
+
+/* Links to other cards: "Builds on" in step 1, "Led to" at the foot. */
+.macThread {
+  display: grid;
+  gap: 4px;
+}
+
+.macThread ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.macThread li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.macThread a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.macThread a:hover .macThreadTitle {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.macThread a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.macThreadTitle {
+  font-weight: 550;
+}
+
+.macThreadHow {
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+
+.macLedTo {
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+}
+
+.macUpdated {
+  margin-top: 14px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.macHeroShot {
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.macHeroShot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ---------- /agentux/mac: the decision flow. -------------------------------
+   One horizontal track of boxes, wider than the reading column, so it breaks
+   out to the full window and scrolls sideways. Arcs over the boxes join a
+   decision to the earlier one it builds on. The widths come from
+   MacDecisionFlow.tsx as --flow-*, and the arcs are drawn from the same
+   numbers, so change them there, not here. */
+
+.macFlow {
+  width: 100vw;
+  margin: 8px calc(50% - 50vw) 0;
+  padding: 0;
+}
+
+.macFlowBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  width: min(48rem, calc(100% - 32px));
+  margin: 0 auto 4px;
+}
+
+.macFlowCount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 32px;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.macFlowOf {
+  color: var(--text-secondary);
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+
+.macFlowControls {
+  display: flex;
+  gap: 6px;
+}
+
+.macFlowButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--surface-color);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+.macFlowButton:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text-primary) 7%, var(--surface-color));
+}
+
+.macFlowButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.macFlowButton:focus-visible,
+.macFlowViewport:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.macFlowViewport {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  padding-bottom: 12px;
+}
+
+.macFlowTrack {
+  position: relative;
+  padding: 0 var(--flow-pad);
+}
+
+/* The day ruler: one thin bracket over the boxes of each day. */
+.macFlowDays {
+  position: relative;
+  height: 30px;
+  margin: 0 calc(-1 * var(--flow-pad));
+  padding: 0;
+  list-style: none;
+}
+
+.macFlowDays li {
+  position: absolute;
+  top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.macFlowArcs {
+  display: block;
+  margin: 0 calc(-1 * var(--flow-pad));
+  overflow: visible;
+}
+
+.macFlowArcs path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text-secondary) 55%, transparent);
+  stroke-width: 1.25;
+  transition: stroke 160ms ease, stroke-width 160ms ease;
+}
+
+.macFlowArcs marker path {
+  stroke: none;
+}
+
+.macFlowArcs marker path[data-tone="off"] {
+  fill: color-mix(in srgb, var(--text-secondary) 55%, transparent);
+}
+
+.macFlowArcs marker path[data-tone="on"] {
+  fill: var(--accent);
+}
+
+.macFlowArcs text {
+  fill: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 550;
+  paint-order: stroke;
+  stroke: var(--bg-color);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  transition: fill 160ms ease;
+}
+
+.macFlowArcs g[data-on] path {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.macFlowArcs g[data-on] text {
+  fill: var(--accent);
+}
+
+.macFlowNodes {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--flow-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.macFlowNode {
+  position: relative;
+  display: flex;
+  flex: 0 0 var(--flow-node);
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--surface-color);
+  cursor: pointer;
+  transition: opacity 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+
+/* The arrow to the next box in time, in the gap at the height of the title. */
+.macFlowNode:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 26px;
+  left: calc(100% + 10px);
+  width: calc(var(--flow-gap) - 20px);
+  height: 8px;
+  background:
+    linear-gradient(var(--border-color), var(--border-color)) left center / calc(100% - 6px) 1px no-repeat,
+    conic-gradient(from 225deg at 100% 50%, var(--text-secondary) 0 90deg, transparent 0) right center / 6px 8px no-repeat;
+  opacity: 0.8;
+}
+
+.macFlowNode[data-state="linked"] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-color));
+}
+
+.macFlowNode[data-state="focus"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.macFlowTrack[data-focus] .macFlowNode[data-state="dim"] {
+  opacity: 0.35;
+}
+
+.macFlowTitle {
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+/* A box holds the card's first three steps in short form, with the same
+   numbers and names. A hairline over each step keeps them apart. */
+.macFlowStep {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.macFlowLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.macFlowLabel .macStepNum {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+.macFlowLabel small {
+  margin-left: auto;
+  font-size: 11.5px;
+  font-weight: 450;
+  letter-spacing: 0;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* What shaped the decision: a small name, then the input, as plain text. No
+   block behind it and no bar beside it. Rahul's words are in italics. */
+.macFlowInputs {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.macFlowInputs li {
+  display: grid;
+  gap: 1px;
+}
+
+.macFlowInputs li > span {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 550;
+}
+
+.macFlowInputs li p {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.macFlowInputs li[data-kind="quote"] p {
+  font-size: 14.5px;
+  font-style: italic;
+  line-height: 1.4;
+}
+
+.macFlowOptions {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.macFlowOptions li {
+  position: relative;
+  padding-left: 14px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.macFlowOptions li::before {
+  content: "";
+  position: absolute;
+  top: 0.5em;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  /* The same ring as the card's options. The border colour alone did not
+     show in the Dark theme. */
+  border: 1px solid color-mix(in srgb, var(--text-secondary) 55%, transparent);
+  border-radius: 999px;
+}
+
+.macFlowOptions li[data-chosen] {
+  color: var(--text-primary);
+  font-weight: 550;
+}
+
+.macFlowOptions li[data-chosen]::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.macFlowChoice {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.macFlowThumb {
+  overflow: hidden;
+  margin-top: 2px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--border-color);
+}
+
+.macFlowThumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.macFlowFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+  font-size: 12px;
+}
+
+.macFlowFoot a {
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.macFlowFoot a:hover {
+  color: var(--text-primary);
+}
+
+.macFlowKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  width: min(48rem, calc(100% - 32px));
+  margin: 4px auto 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.macFlowKey span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.macFlowKey span::before {
+  content: "";
+  display: inline-block;
+}
+
+.macFlowKey [data-key="next"]::before {
+  width: 18px;
+  height: 1px;
+  background: var(--text-secondary);
+}
+
+.macFlowKey [data-key="arc"]::before {
+  width: 16px;
+  height: 8px;
+  border: 1.25px solid var(--text-secondary);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+}
+
+.macFlowKey [data-key="chosen"]::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+/* Present: the figure fills the window, the track sits in the middle, and
+   everything grows a step so it reads from across a room. */
+.macFlow[data-present] {
+  position: fixed;
+  inset: 0;
+  /* Over the site's own fixed controls (Ask, the theme switch, at 10000). */
+  z-index: 10001;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: auto;
+  margin: 0;
+  padding: 24px 0;
+  background: var(--bg-color);
+  overflow: hidden;
+}
+
+.macFlow[data-present] .macFlowBar,
+.macFlow[data-present] .macFlowKey {
+  width: calc(100% - 80px);
+}
+
+/* The viewport takes the height between the bar and the key, and centers
+   the track in it. A track taller than that scrolls down. */
+.macFlow[data-present] .macFlowViewport {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: safe center;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.macFlow[data-present] .macFlowTrack {
+  flex: 0 0 auto;
+}
+
+.macFlow[data-present] .macFlowViewport:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .macFlowNode,
+  .macFlowArcs path,
+  .macFlowArcs text {
+    transition: none;
+  }
+}

@@ -1,0 +1,690 @@
+.dog {
+  position: fixed;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  z-index: 9999;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.left {
+  transform: scaleX(-1);
+}
+
+.dog[data-home-sleeping='true'] {
+  animation: dogEnterHome 420ms var(--ease-in) both !important;
+}
+
+/* Bottom left. Everything the dock owns is anchored to the same side, so the
+   three `left: 0` rules below (food picker, credit popover) and `justify-items:
+   start` are part of this move, not incidental: left them on `right` and each
+   panel would open away from the control that spawned it. */
+.careDock {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 9998;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  overflow: visible;
+}
+
+/* Reversed, so the kennel keeps the corner and the ball and food tray slide out
+   to its right, into the page. The source order is toys then house, which put
+   the house on the right and sent the toys toward whichever edge the dock sat
+   against. That was correct at the bottom right, where "out of the house" meant
+   leftward into the page. From the bottom left the same order pushed them at
+   the screen edge, so the tray had barely 40px to live in. Reversing here
+   rather than reordering CARE_ITEMS keeps the stagger intact: .toySlot delays
+   its transitions per `data-toy`, so the two still emerge one after the other
+   rather than together. */
+.careCorner {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-end;
+  gap: 10px;
+  overflow: visible;
+}
+
+/* Ball + Food live "inside" the doghouse. Each sits in a slot that slides
+   toward the house and fades when stowed; clicking the house so Mello comes
+   out lets them slide slowly back to their spots (food first, ball trailing).
+   Slots keep their layout space (visibility, not display) so the house never
+   shifts. */
+.toySlot {
+  display: grid;
+  transition:
+    transform 620ms var(--ease-spring),
+    opacity 420ms var(--ease-smooth),
+    visibility 0s;
+}
+
+.toySlot[data-toy='feed'] {
+  transition-delay: 60ms;
+}
+
+.toySlot[data-toy='play'] {
+  transition-delay: 180ms;
+}
+
+.toySlot[data-stowed='true'] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 480ms var(--ease-smooth),
+    opacity 320ms var(--ease-smooth),
+    visibility 0s 480ms;
+  transition-delay: 0ms, 0ms, 480ms;
+}
+
+/* Negative, because the kennel is on the left. These were +58/+116 from when the
+   dock lived in the bottom right and the house was the rightmost thing in the
+   row; `.careCorner` going `row-reverse` moved the house to the left but left
+   the signs alone, so stowing pushed the toys away from the house and coming
+   out read as arriving right to left, into the house rather than out of it.
+   The magnitudes are each slot's own resting centre back to the house centre
+   (x 62): the tray rests at 142, the ball at 200. They stay 58px apart, which
+   is what keeps the stagger reading as one following the other. */
+.toySlot[data-toy='play'][data-stowed='true'] {
+  transform: translateX(-138px) scale(0.55);
+}
+
+.toySlot[data-toy='feed'][data-stowed='true'] {
+  transform: translateX(-80px) scale(0.55);
+}
+
+.careButton {
+  position: relative;
+  display: grid;
+  width: 48px;
+  min-height: 48px;
+  place-items: center;
+  padding: 6px 5px 5px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  overflow: visible;
+  transition:
+    color 160ms var(--ease-smooth),
+    background-color 160ms var(--ease-smooth),
+    transform 160ms var(--ease-spring);
+}
+
+.careButton:hover,
+.careButton:focus-visible,
+.careButton[data-active='true'] {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-color));
+  color: var(--text-primary);
+}
+
+.careButton[data-action='home']:hover,
+.careButton[data-action='home']:focus-visible,
+.careButton[data-action='home'][data-active='true'] {
+  background: transparent;
+}
+
+.careButton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.careButton[data-active='true'] .careItemSprite {
+  animation: objectPop 360ms var(--ease-spring);
+}
+
+.careButton[data-action='home'] {
+  width: 92px;
+  min-height: 96px;
+  margin-top: -36px;
+  padding: 0 5px 5px;
+}
+
+/* Teaser tooltip. Hover and focus-visible both, so it is not mouse-only, and
+   pointer-events stay off so it can never sit between the cursor and the link. */
+.teaserDog[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  /* Left-aligned to Mello rather than centred on him: he sits 16px from the
+     viewport edge and is narrower than this label, so centring would hang it
+     off-screen. Anchoring left keeps the whole thing inside. */
+  left: 0;
+  bottom: calc(100% + 6px);
+  transform: translate(0, 4px);
+  z-index: 1;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--text-primary);
+  color: var(--bg-color);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 160ms var(--ease-smooth),
+    transform 160ms var(--ease-spring);
+}
+
+.teaserDog[data-tooltip]:hover::after,
+.teaserDog[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .teaserDog[data-tooltip]::after {
+    transition: none;
+  }
+}
+
+/* Mello's own corner on the landing, matching where the dock used to sit. The
+   link is the positioned, clickable box; the sprite inside is a plain block so
+   it does not re-fix itself out of it. */
+.teaserDog {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 9998;
+  display: block;
+  line-height: 0;
+  border-radius: 10px;
+}
+
+.teaserDog:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.teaserSprite {
+  display: block;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.careButton[data-disabled='true'] {
+  cursor: default;
+  opacity: 0.42;
+  filter: saturate(0.72);
+}
+
+.careButton[data-disabled='true']:hover,
+.careButton[data-disabled='true']:focus-visible {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.homeSprite {
+  width: 82px;
+  height: 82px;
+  margin-bottom: -2px;
+  object-fit: contain;
+  overflow: visible;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  /* Mirrored to face the page, the same move Mello himself makes. The artwork
+     is drawn with its opening toward the left, which read correctly while the
+     dock sat bottom-right and pointed the kennel inward. From the bottom left
+     that opening faced the screen edge, so the house and the dog it belongs to
+     were looking opposite ways. */
+  transform: scaleX(-1);
+}
+
+.careItemSprite {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  overflow: visible;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.sleepSignal {
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  display: flex;
+  width: max-content;
+  align-items: baseline;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: sleepSignalIn 360ms var(--ease-out) both;
+}
+
+.sleepSignal span {
+  animation: sleepZ 1.8s ease-in-out infinite;
+}
+
+.sleepSignal span:last-child {
+  font-size: 8px;
+  opacity: 0.72;
+  animation-delay: 360ms;
+}
+
+.careLabel {
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 9px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+.thrownBall {
+  position: fixed;
+  z-index: 10000;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  appearance: none;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  background: transparent;
+  transform-origin: center;
+}
+
+.ballSprite {
+  position: absolute;
+  inset: 7px;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.thrownBall[data-phase='ready'] {
+  animation: ballReadyIn 520ms var(--ease-out) both;
+}
+
+.thrownBall[data-phase='dragging'] {
+  cursor: grabbing;
+  animation: none;
+  transform: scale(1.14);
+  outline: 2px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  outline-offset: 1px;
+}
+
+.thrownBall[data-phase='flying'] {
+  pointer-events: none;
+  cursor: default;
+  animation: ballSpin 360ms linear infinite;
+}
+
+.thrownBall[data-phase='returning'] {
+  pointer-events: none;
+  cursor: default;
+  animation: ballCarry 480ms ease-in-out infinite;
+}
+
+.thrownBall[data-phase='caught'] {
+  animation: ballCatch 420ms var(--ease-spring) both;
+}
+
+.thrownBall:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+}
+
+.foodObject {
+  position: fixed;
+  z-index: 9998;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  object-fit: contain;
+  pointer-events: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.foodObject[data-phase='moving'] {
+  animation: foodDropIn 420ms var(--ease-spring) both;
+}
+
+.foodObject[data-phase='reacting'] {
+  animation: foodEat 2s ease-in both;
+}
+
+/* Opens left to right, out of the bowl and into the page, which is the same
+   direction the toys now travel. `pickerIn` is a centre-origin rise shared with
+   the credit popover, so it grew from the middle outward and read as arriving
+   from the right at this size. Its own keyframe rather than editing that one,
+   which the popover still wants. */
+.foodPicker {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 44px);
+  transform-origin: left center;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  width: 212px;
+  padding: 5px;
+  border: 1px solid var(--border-color);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--surface-color) 94%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  overflow: visible;
+  animation: foodPickerOpen 220ms var(--ease-out) both;
+}
+
+@keyframes foodPickerOpen {
+  from {
+    opacity: 0;
+    transform: translateX(-10px) scaleX(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scaleX(1);
+  }
+}
+
+.foodOption {
+  display: grid;
+  min-width: 0;
+  min-height: 52px;
+  place-items: center;
+  gap: 1px;
+  padding: 3px 2px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  overflow: visible;
+}
+
+.foodOption:hover,
+.foodOption:focus-visible,
+.foodOption[data-selected='true'] {
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-color));
+  color: var(--text-primary);
+}
+
+.foodOption:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.foodOption img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  overflow: visible;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.foodOption span {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 8px;
+  font-weight: 620;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.creditDetails {
+  position: relative;
+}
+
+/* 28px. Matching the bio's 40px headshot made the pair too heavy for a corner
+   ornament, so this is scale by role rather than by parity with the profile. */
+.creditAvatarButton {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  height: 28px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.creditAvatar {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.creditPopover {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 7px);
+  /* 244 rather than 218: the description grew from one sentence to two short
+     paragraphs, and at 218 the second one ran to five very short lines. */
+  width: 244px;
+  padding: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface-color) 96%, transparent);
+  color: var(--text-secondary);
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 10px;
+  line-height: 1.45;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  animation: pickerIn 180ms var(--ease-out) both;
+}
+
+.creditPopover .creditLink {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 9px;
+  padding-top: 8px;
+  /* A rule rather than more space: the credit is a different kind of thing from
+     the description above it, and at 10px a gap alone does not say so. */
+  border-top: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.creditPopover .creditLink span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--text-secondary);
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.creditPopover p {
+  margin: 0;
+}
+
+.creditPopover p + p {
+  margin-top: 6px;
+}
+
+.careStatus {
+  position: fixed;
+  z-index: 10001;
+  width: max-content;
+  max-width: 120px;
+  padding: 4px 7px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px 7px 7px 2px;
+  background: var(--surface-color);
+  color: var(--text-primary);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.2;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  animation: statusIn 260ms var(--ease-spring) both;
+}
+
+@keyframes objectPop {
+  0% { transform: scale(0.72) rotate(-8deg); }
+  65% { transform: scale(1.12) rotate(3deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@keyframes dogEnterHome {
+  0% {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+  72% {
+    opacity: 0.48;
+    clip-path: inset(20% 24% 10%);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(38% 42% 18%);
+  }
+}
+
+@keyframes sleepSignalIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 5px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes sleepZ {
+  0%, 100% { transform: translateY(1px); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes ballReadyIn {
+  0% {
+    opacity: 0;
+    transform: translate(40px, 70px) scale(0.5) rotate(0);
+  }
+  58% {
+    opacity: 1;
+    transform: translate(0, -14px) scale(1.08) rotate(220deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(300deg);
+  }
+}
+
+@keyframes ballSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ballCarry {
+  0%, 100% { transform: scale(0.82) translateY(4px) rotate(-4deg); }
+  50% { transform: scale(0.82) translateY(2px) rotate(4deg); }
+}
+
+@keyframes ballCatch {
+  0% { transform: scale(1); }
+  55% { transform: scale(0.7); }
+  100% { transform: scale(0.82) translateY(5px); }
+}
+
+@keyframes foodDropIn {
+  0% { opacity: 0; transform: translateY(12px) scale(0.64); }
+  70% { opacity: 1; transform: translateY(-3px) scale(1.08); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes foodEat {
+  0%, 32% { opacity: 1; transform: scale(1); }
+  58% { opacity: 1; transform: scale(0.78) rotate(-3deg); }
+  82% { opacity: 0.82; transform: scale(0.56) rotate(3deg); }
+  100% { opacity: 0; transform: scale(0.34) translateY(6px); }
+}
+
+@keyframes statusIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% + 5px)) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -100%) scale(1);
+  }
+}
+
+@keyframes pickerIn {
+  from { opacity: 0; transform: translateY(5px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 640px) {
+  .careDock {
+    left: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
+}
+
+/* /mello's arrangement. With that page's copy gone the dock is the only thing
+   on it, and a stage tucked in a corner is not a stage. Horizontal only: the
+   kennel stays on the floor, so there is height above it for Mello to run and
+   for a thrown ball to arc. A modifier rather than an edit to .careDock, so the
+   corner stays what a dock does unless a page asks otherwise.
+
+   It has to sit below the small-screen rule above, not up beside .careDock:
+   both are single-class selectors, so that rule's `left: 10px` was winning on
+   source order and dragging the centred dock 94px off the left of a phone. */
+.careDockCentre {
+  left: 50%;
+  transform: translateX(-50%);
+  justify-items: center;
+}
+
+/* On a phone the Ask button moves to the bottom centre (globals.css), on top
+   of this dock: it covered the food tray, so Food could not be tapped. The
+   dock and Mello's floor stay where they are, and Ask steps aside on this
+   stage only. */
+@media (max-width: 639px) {
+  :global(body):has(.careDockCentre) :global(.ask-trigger) {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* No button, so no room for one under the page either. */
+  :global(body):has(.careDockCentre)::after {
+    display: none;
+  }
+}
+
+/* Reduced motion used to hide all of this, back when Mello was an ornament and
+   the page underneath him still said something. /mello has no copy by design,
+   so hiding the dock left nothing at all. Everything stays; what goes is the
+   motion — the two infinite loops on the ball, the drifting Zzz over the
+   kennel, and the entrance flourishes, which land on their end state instead of
+   travelling to it. `both` fill on every one of them is what makes the near-zero
+   duration safe. */
+@media (prefers-reduced-motion: reduce) {
+  .careDock,
+  .careDock *,
+  .careStatus,
+  .thrownBall,
+  .thrownBall *,
+  .foodObject {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

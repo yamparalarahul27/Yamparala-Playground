@@ -1,0 +1,484 @@
+/* The VLC redesign's layout in the site's own colours (ClipPlayer.tsx says
+   where it comes from): charcoal glass, with white as the only accent. Rahul
+   kept the shapes and dropped the reference's orange and lime, which are not
+   the brand (18 October 2026). The player sits on video, so it keeps these
+   colours in every site theme. */
+.root {
+  --vp-accent: #fff;
+  --vp-accent-deep: rgb(255 255 255 / 0.62);
+  --vp-glow: rgb(255 255 255 / 0.35);
+  --vp-ink: rgb(255 255 255 / 0.92);
+  --vp-ink-dim: rgb(255 255 255 / 0.62);
+  --vp-glass: rgb(22 22 23 / 0.78);
+  --vp-line: rgb(255 255 255 / 0.08);
+  --vp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background: #000;
+  color: var(--vp-ink);
+  font-size: 12px;
+  container-type: inline-size;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.root:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--vp-accent);
+}
+
+.root:not([data-shown]) {
+  cursor: none;
+}
+
+.video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.surface {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- before the first play ---------- */
+
+.bigPlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--vp-accent);
+  color: #111;
+  font-size: 22px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.35);
+  transform: translate(-50%, -50%);
+  transition:
+    transform 180ms var(--vp-ease),
+    filter 180ms ease;
+}
+
+.bigPlay:hover {
+  filter: brightness(1.06);
+  transform: translate(-50%, -50%) scale(1.04);
+}
+
+.root[data-started] .bar {
+  visibility: visible;
+}
+
+.root:not([data-started]) .bar {
+  visibility: hidden;
+}
+
+.status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+/* ---------- the bar ---------- */
+
+.bar {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 6px;
+  border: 1px solid var(--vp-line);
+  border-radius: 10px;
+  background: var(--vp-glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 220ms ease,
+    transform 260ms var(--vp-ease);
+  pointer-events: none;
+}
+
+.root[data-shown] .bar {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  color: var(--vp-ink-dim);
+  font-size: 16px;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.icon:hover,
+.icon[data-on] {
+  color: var(--vp-ink);
+  background: rgb(255 255 255 / 0.08);
+}
+
+.icon[data-on] {
+  color: var(--vp-accent);
+}
+
+.play {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--vp-accent);
+  color: #111;
+  font-size: 15px;
+  transition: filter 150ms ease;
+}
+
+.play:hover {
+  filter: brightness(1.08);
+}
+
+.time {
+  flex: none;
+  min-width: 40px;
+  padding: 0 6px;
+  color: var(--vp-ink-dim);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+/* ---------- seek ---------- */
+
+.seek {
+  position: relative;
+  flex: 1;
+  min-width: 60px;
+  height: 28px;
+}
+
+.track {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 10px;
+  overflow: visible;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.07);
+  transform: translateY(-50%);
+  transition: height 180ms var(--vp-ease);
+}
+
+.seek[data-hover] .track {
+  height: 12px;
+}
+
+.loaded,
+.played {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+}
+
+.loaded {
+  width: var(--loaded);
+  background: rgb(255 255 255 / 0.07);
+}
+
+.played {
+  width: var(--played);
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.28), var(--vp-accent-deep));
+}
+
+/* The thumb is a bar, as in the reference, not a dot. */
+.thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--played);
+  width: 4px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--vp-accent);
+  box-shadow: 0 0 10px var(--vp-glow);
+  transform: translate(-50%, -50%);
+}
+
+.hoverTime {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  padding: 3px 6px;
+  border: 1px solid var(--vp-line);
+  border-radius: 6px;
+  background: rgb(18 18 19 / 0.92);
+  color: var(--vp-ink);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* Every slider is a native range input laid over its drawing, so it keeps the
+   keyboard, the pointer and the screen reader for free. */
+.seek input,
+.level input,
+.speed input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.seek input:focus-visible + .hoverTime,
+.seek:has(input:focus-visible) .track {
+  box-shadow: 0 0 0 2px var(--vp-glow);
+}
+
+/* ---------- volume ---------- */
+
+.volume {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.level {
+  position: relative;
+  width: 56px;
+  height: 24px;
+  margin-right: 4px;
+}
+
+/* VLC's volume wedge, at Rahul's request: a triangle that grows taller toward
+   loud, filled with VLC's own green, yellow and red. It is the one place the
+   player has colour besides white (18 October 2026). The gradient spans the
+   whole wedge and the fill is cut to the level, so yellow and red only show
+   once the level reaches them. */
+.level i {
+  position: absolute;
+  right: 0;
+  bottom: 5px;
+  left: 0;
+  height: 14px;
+  background: rgb(255 255 255 / 0.14);
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+
+.level i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #2fcf5b 0%, #a6df3c 40%, #ffd43b 68%, #ff3b30 100%);
+  clip-path: inset(0 calc(100% - var(--level)) 0 0);
+  transition: clip-path 120ms linear;
+}
+
+.level:has(input:focus-visible) i {
+  background: rgb(255 255 255 / 0.28);
+}
+
+/* ---------- settings ---------- */
+
+.settings {
+  position: absolute;
+  right: 8px;
+  bottom: 56px;
+  width: min(260px, calc(100% - 16px));
+  padding: 6px 12px 12px;
+  border: 1px solid var(--vp-line);
+  border-radius: 12px;
+  background: rgb(24 24 25 / 0.94);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.4);
+  animation: panel-in 200ms var(--vp-ease);
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.panelTab {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 6px 2px;
+  border-bottom: 2px solid var(--vp-accent);
+  color: var(--vp-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px 0 6px;
+  color: var(--vp-ink-dim);
+}
+
+.chip {
+  min-width: 44px;
+  padding: 3px 8px;
+  border: 1px solid var(--vp-line);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.05);
+  color: var(--vp-ink);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.speed {
+  position: relative;
+  height: 34px;
+}
+
+.ticks {
+  position: absolute;
+  top: 6px;
+  right: 0;
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  height: 8px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.06);
+}
+
+.ticks i {
+  width: 2px;
+  height: 100%;
+  background: rgb(255 255 255 / 0.16);
+}
+
+.ticks i[data-on] {
+  background: var(--vp-accent-deep);
+}
+
+.ticks::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: var(--at);
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--vp-accent);
+  box-shadow: 0 0 10px var(--vp-glow);
+  transform: translate(-50%, -50%);
+}
+
+.speed input {
+  height: 20px;
+}
+
+.speed:has(input:focus-visible) .ticks {
+  box-shadow: 0 0 0 2px var(--vp-glow);
+}
+
+.tickLabels {
+  position: absolute;
+  right: -4px;
+  bottom: 0;
+  left: -4px;
+  display: flex;
+  justify-content: space-between;
+  color: rgb(255 255 255 / 0.4);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.pill {
+  min-width: 38px;
+  padding: 3px 8px;
+  border: 1px solid var(--vp-line);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.05);
+  color: var(--vp-ink-dim);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.pill[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--vp-accent);
+  color: #111;
+}
+
+/* ---------- small players ----------
+   Cards in the carousels are often under 400px wide: the bar keeps play, the
+   track and the settings, and drops what a phone or a small card can live
+   without. */
+@container (max-width: 520px) {
+  .level,
+  .total {
+    display: none;
+  }
+}
+
+@container (max-width: 400px) {
+  .skip {
+    display: none;
+  }
+  .bar {
+    right: 6px;
+    bottom: 6px;
+    left: 6px;
+    height: 36px;
+  }
+}
+
+@container (max-width: 260px) {
+  .volume,
+  .time {
+    display: none;
+  }
+}
+
+.root[data-fullscreen] .bar {
+  right: 24px;
+  bottom: 24px;
+  left: 24px;
+  height: 46px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .bigPlay,
+  .track,
+  .settings {
+    transition: none;
+    animation: none;
+  }
+}

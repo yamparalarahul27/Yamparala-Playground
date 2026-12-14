@@ -1,0 +1,14 @@
+.cursor {
+  position: fixed;
+  inset: 0 auto auto 0;
+  /* Width and height come from BOX in PixelCursor.tsx: the cursor's SIZE
+     with room round it for a change of state to blur into. */
+  z-index: 2147483646;
+  pointer-events: none;
+  user-select: none;
+  image-rendering: pixelated;
+  visibility: hidden;
+}
+@media (hover: none), (pointer: coarse) {
+  .cursor { display: none; }
+}

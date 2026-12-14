@@ -1,0 +1,2142 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, [data-theme="night"], [data-theme="night"] *));
+
+:root {
+  /* Minimal Editorial/Brutalist Theme */
+  --bg-color: #F8F9FA;
+  /* Softened from #111111. Near-absolute black at 18:1 read hard against a
+     page whose body text is 400 weight, especially where headings carry it at
+     650. This holds 15:1, still comfortably past AAA, and lets the weight do
+     the emphasis instead of the value. */
+  --text-primary: #1B1F24;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+  /* Darkened from #0891B2, which was 3.49:1 on this background and so failed
+     WCAG AA for anything at body size — and this token is a text colour in 104
+     places. cyan-600 to cyan-700 is one step, holds the hue, and measures
+     5.08:1. Day was the only theme that failed; night is 10.95 against its
+     own background. Anything replacing
+     this value needs to clear 4.5:1 on #F8F9FA. */
+  --accent: #0E7490;
+  --surface-color: #FFFFFF;
+  --stamp-perforation-edge: #D1D5DB;
+
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-72: 72px;
+  --space-132: 132px;
+
+  --grid-line: 1px solid var(--border-color);
+  --grid-line-bold: 2px solid var(--text-primary);
+
+  /* Motion — house easing set. Tuned by feel, reused across the site.
+     Adopt via var(--ease-*); never ship a one-off cubic-bezier. */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);    /* default for UI transitions */
+  --ease-out: cubic-bezier(0.17, 1, 0.32, 1);       /* decorative entrances */
+  --ease-spring: cubic-bezier(0.35, 1.55, 0.65, 1); /* badges, pops, overshoot */
+  --ease-in-out: cubic-bezier(0.66, 0, 0.34, 1);    /* symmetric A→B moves */
+  --ease-in: cubic-bezier(0.32, 0, 0.67, 0);        /* exits / dismissals */
+
+  --acc-expand: 250ms;
+  --acc-collapse: 250ms;
+  --acc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"],
+[data-theme="night"] {
+  --bg-color: #0A0A0A;
+  --text-primary: #F1F1F1;
+  --text-secondary: #9CA3AF;
+  --border-color: #2A2A2A;
+  --accent: #22D3EE;
+  --surface-color: #141414;
+  --stamp-perforation-edge: var(--surface-color);
+}
+
+
+
+html, body {
+  height: 100%;
+  min-height: 100vh;
+  background-color: var(--bg-color);
+}
+
+/* Reserve the scrollbar's width on BOTH edges so centered content stays on the
+   true viewport centre. Chrome honours `scrollbar-width: thin` (set on body) as
+   a classic, space-taking bar, which otherwise pulls mx-auto content ~half a
+   scrollbar to the left and offsets the 100vw full-bleed sections. A no-op for
+   overlay scrollbars, where the reserved width is zero. */
+html {
+  scrollbar-gutter: stable both-edges;
+  /* The window's scrollbar takes its colour from here, the root, and every
+     scroller inherits it, the sideways rows on the landing included. A quarter
+     of the secondary text over nothing, so it blends with either theme
+     instead of standing out (Rahul, 3 November 2026: the grey thumb was
+     "very contrasty"). */
+  scrollbar-color: color-mix(in srgb, var(--text-secondary) 28%, transparent) transparent;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+
+body {
+  margin: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-geist-sans), sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-secondary) 28%, transparent) transparent;
+  line-height: 1.6;
+  overflow-x: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Typography Overrides
+ *
+ * Inside @layer base, for the same reason as the focus ring below: Tailwind v4
+ * emits its utilities in @layer utilities, and an *unlayered* rule beats any
+ * layered one regardless of specificity. Unlayered, this quietly won over every
+ * `font-*`, `tracking-*` and `leading-*` utility in the codebase, so a heading
+ * that asked for a different weight silently got 700 and the only escape was a
+ * CSS module or `!important`. Layered, a utility on the element wins as
+ * expected and this stays the default for headings that ask for nothing.
+ *
+ * 650 rather than 700: Geist at bold, against body copy that runs 400, made
+ * headings read punchy rather than emphatic. Size still carries the hierarchy. */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-geist-sans), sans-serif;
+    font-weight: 650;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+  }
+}
+
+/* Balanced lines by default, on every page (Rahul, 19 November 2026): a
+ * heading, paragraph, list item or caption that wraps splits its words
+ * evenly across its lines rather than filling the first and leaving a word
+ * or two on the last. Zero specificity (`:where`) inside the base layer, so
+ * any `text-*` wrap utility on an element still wins.
+ *
+ * Browsers balance only short blocks (Chromium up to six lines); a longer
+ * paragraph wraps as normal. So the long reading paragraphs keep
+ * `text-wrap: pretty`, set where they are (the case studies' body text, the
+ * wiki, the CV): balance would not reach them, and pretty still keeps a
+ * word from being left alone on their last line. */
+@layer base {
+  :where(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption, caption, label, legend, summary, th, td) {
+    text-wrap: balance;
+  }
+}
+
+/* Glow edge: a short glow on a card's edge, where the pointer is (Rahul, 19
+ * November 2026). It replaced an accent edge that rose from the bottom on
+ * hover. No outline: nothing traces the rest of the card, and the glow does
+ * not run along the sides; it is a compact patch of edge, brightest and
+ * thickest (2px) nearest the pointer, gone within 100px of it. With the
+ * pointer in the middle of a large card, the edges stay dark. Only the edge
+ * lights, never the card's face, and a card's own shadow is left as it is.
+ * (A first version also drew a 1px hairline lit far along the sides, which
+ * read as a border; Rahul asked for none.)
+ *
+ * The pointer's position comes in as --glow-x and --glow-y, set by
+ * GlowEdgeTracker (src/components/ui/GlowEdgeTracker.tsx), which the page
+ * mounts once. Without them, as on keyboard focus, the glow sits at the
+ * middle of the bottom edge. The card needs `position: relative`,
+ * `isolation: isolate` and a border-radius; the glow is masked to the edge,
+ * so nothing is drawn inside. */
+.glow-edge::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  padding: 2px;
+  border-radius: inherit;
+  background: radial-gradient(
+    100px circle at var(--glow-x, 50%) var(--glow-y, 100%),
+    var(--accent) 0%,
+    color-mix(in srgb, var(--accent) 55%, transparent) 45%,
+    transparent 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms var(--ease-out);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .glow-edge:hover::before {
+    opacity: 1;
+  }
+}
+
+.glow-edge:focus-visible {
+  outline: none;
+}
+
+.glow-edge:focus-visible::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-edge::before {
+    transition: none;
+  }
+}
+
+/* Interface chrome should feel pressable, not selectable. Reading content,
+   links, email addresses, and long-form text intentionally remain copyable. */
+:where(button, [role="button"], [role="slider"], summary) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Tactile press feedback — every button gets a subtle scale-up on click.
+   Uses :where() so existing active:scale-* utility classes still win on the
+   handful of links / anchors styled as buttons. Skipped under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(button, [role="button"]) {
+    transition: transform 120ms var(--ease-out);
+  }
+  :where(button, [role="button"]):active {
+    transform: scale(1.03);
+  }
+}
+
+/* Keyboard focus indicator — a themed ring that follows each element's own
+   border-radius (unlike the browser's default square box). Uses `outline` so
+   the ring inherits the corner curve.
+
+   Declared inside @layer base so it *loses* to Tailwind's @layer utilities:
+   any component that ships its own focus styling (`focus-visible:outline-none`
+   + a `focus-visible:ring-*` box-shadow) overrides this, so those keep their
+   single bespoke ring. This only fills the gap for elements with no focus
+   styling of their own, and only for keyboard nav (:focus-visible).
+
+   The resting `outline-color` is set to the accent up front so the ring snaps
+   on instantly: Tailwind v4's `transition-colors` animates `outline-color`, so
+   without this the ring would fade in from the element's text color over the
+   transition's duration. Only width/style flip on focus, and neither is
+   transitioned, so the ring appears immediately at full contrast. */
+@layer base {
+  :where(a, button, [role="button"], summary, input, select, textarea, [tabindex]) {
+    outline-color: var(--accent);
+  }
+  :where(a, button, [role="button"], summary, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+}
+
+/* Hide scrollbars on horizontal carousels (used by /apps) */
+.scrollbar-hide {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.site-back-choice {
+  position: relative;
+  z-index: 50;
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+}
+
+.site-back-choice::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: 0;
+  height: 2.25rem;
+  width: 0.5rem;
+}
+
+.site-back-choice-trigger {
+  display: inline-flex;
+  height: 2.25rem;
+  width: 2.25rem;
+  align-items: center;
+  justify-content: flex-start;
+  color: var(--text-secondary);
+  transition:
+    color 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+
+.site-back-choice:hover .site-back-choice-trigger,
+.site-back-choice:focus-within .site-back-choice-trigger {
+  color: var(--text-primary);
+  transform: translateX(-1px);
+}
+
+.site-back-choice-options {
+  position: absolute;
+  left: calc(100% + 0.35rem);
+  top: 0;
+  display: inline-flex;
+  height: 2.25rem;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+  transform-origin: left center;
+}
+
+.site-back-choice-option {
+  appearance: none;
+  pointer-events: none;
+  display: inline-flex;
+  height: 2.25rem;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.82rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-color) 94%, transparent);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateX(-7px) scale(0.94);
+  box-shadow: 0 10px 26px color-mix(in srgb, #000 10%, transparent);
+  backdrop-filter: blur(10px);
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 260ms var(--ease-out),
+    filter 260ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    color 180ms var(--ease-out);
+}
+
+/* Staggered on opacity only. This used to delay transform and filter too, and
+   because both options reveal from scale(0.94) + blur(8px), the lagging one was
+   briefly smaller and softer than its neighbour: reviewers read it as "Back is
+   shorter than Home" when the two boxes are in fact both exactly 36px. Fading
+   in sequence keeps the cascade without ever implying two sizes.
+   Order matches the transition-property list: opacity, transform, filter, then
+   the three colour properties. */
+.site-back-choice-option-back {
+  transition-delay: 36ms, 0ms, 0ms, 0ms, 0ms, 0ms;
+}
+
+.site-back-choice:hover .site-back-choice-option,
+.site-back-choice:focus-within .site-back-choice-option {
+  pointer-events: auto;
+  opacity: 1;
+  filter: blur(0);
+  transform: translateX(0) scale(1);
+}
+
+.site-back-choice-option:hover,
+.site-back-choice-option:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--border-color));
+  background: var(--bg-color);
+  color: var(--text-primary);
+}
+
+/* Staggered Entrance Animations */
+.animate-enter {
+  animation: enter 0.8s var(--ease-out) backwards;
+}
+
+.delay-100 {
+  animation-delay: 100ms;
+}
+
+.delay-200 {
+  animation-delay: 200ms;
+}
+
+.delay-300 {
+  animation-delay: 300ms;
+}
+
+.delay-400 {
+  animation-delay: 400ms;
+}
+
+/* Only a `from` keyframe, held with `backwards`, so the entrance leaves nothing
+   behind once it ends. The delay shows the `from` state (hidden), the run eases
+   to the element's own styles, and then the animation stops applying at all.
+
+   The obvious way, `to { transform: none; filter: none }` held with `forwards`,
+   does not work, though this file used to say it did. An animation between
+   `translateY(8px)` and `none` interpolates through the identity function, so
+   the value it holds is `translateY(0)` and `blur(0px)`: still a transform and
+   still a filter. Every element using .animate-enter stayed a containing block
+   for `position: fixed` descendants and a stacking context for their z-index.
+   That put the landing's mobile email sheet inside the contact block instead
+   of across the foot of the screen, and broke the expandable diagrams on
+   /agentux/architecture before they were portalled out. Measured in Chromium:
+   the held value was `matrix(1, 0, 0, 1, 0, 0)` with the old rule. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(2px);
+  }
+}
+
+/* FlipDigit: the old top half falls away from the hinge, then the new bottom
+   half lands on it. */
+@keyframes flap-fall {
+  from {
+    transform: rotateX(0deg);
+  }
+  to {
+    transform: rotateX(-90deg);
+  }
+}
+
+@keyframes flap-land {
+  from {
+    transform: rotateX(90deg);
+  }
+  to {
+    transform: rotateX(0deg);
+  }
+}
+
+/* /equicom view switch. Run it with a backwards fill, never both or
+   forwards: a held "none" end state computes to an identity matrix and
+   blur(0px), which still make the wrapper a containing block for fixed
+   descendants. */
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.96);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes chip-out {
+  from {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-10px) scale(0.94);
+    filter: blur(6px);
+  }
+}
+
+/* The month chips' staggered entrance and exit. These live as classes, not as
+   an animation passed in through an inline custom property: Tailwind drops
+   @keyframes that no CSS rule references, so chip-in and chip-out never
+   reached the build and the chips appeared and vanished with no motion.
+   --chip-i is each chip's place in the stagger. */
+@media (prefers-reduced-motion: no-preference) {
+  .chip-in {
+    animation: chip-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--chip-i, 0) * 24ms);
+  }
+  .chip-out {
+    animation: chip-out 280ms cubic-bezier(0.32, 0, 0.67, 0) both;
+    animation-delay: calc(var(--chip-i, 0) * 24ms);
+  }
+}
+
+/* Opacity-only entrance: a shorter, quieter .animate-enter. Same `from` plus
+   `backwards` shape, and for a reason of its own: an opacity animation held
+   with `forwards` keeps a stacking context even at opacity 1, which traps a
+   fixed descendant's z-index under whatever comes later in the page. */
+.animate-fade {
+  animation: fade-from 0.35s var(--ease-out) backwards;
+}
+
+@keyframes fade-from {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+.animate-shake {
+  animation: shake 0.3s ease-in-out;
+}
+
+/* Bottom-sheet slide-up + scrim fade for the inline email menu on mobile.
+   Desktop renders the same panel as an anchored popover with no slide. */
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes scrim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* Desktop open motion: the panel expands out of the trigger (scale + fade)
+   instead of popping in; the backdrop (resume modal) fades with it. */
+@keyframes menu-expand {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+/* Dismissal, the mirror of each entrance above so closing reads as a reversal
+   rather than a cut. Opt-in via [data-closing], because it only works where the
+   host holds the panel mounted for the length of the exit (see
+   ResumeDownloadModal); surfaces that unmount on click keep their old behaviour. */
+@keyframes sheet-down {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
+}
+@keyframes scrim-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes menu-collapse {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.97); }
+}
+/* Cross-fade the whole UI between theme palettes on switch. Scoped to the
+   moment of change (a temporary .theme-transition class on <html>) so it never
+   animates hovers or the first paint. */
+html.theme-transition,
+html.theme-transition * {
+  transition:
+    background-color 350ms ease,
+    color 350ms ease,
+    border-color 350ms ease,
+    fill 350ms ease,
+    box-shadow 350ms ease !important;
+}
+
+/* Theme-slider knob: slides vertically on mobile (day top → night bottom),
+   horizontally on desktop. `--theme-i` is the active stop index (fractional
+   while dragging), set inline. */
+.theme-knob {
+  transform: translateY(calc(var(--theme-i) * 100%));
+  transition: transform 250ms var(--ease-smooth);
+  will-change: transform;
+}
+@media (min-width: 640px) {
+  .theme-knob {
+    transform: translateX(calc(var(--theme-i) * 100%));
+  }
+}
+/* The palette cross-fade uses an !important transition on descendants. Keep
+   transform in the knob's list so selecting a stop visibly slides instead of
+   jumping while the rest of the palette eases. */
+html.theme-transition .theme-knob {
+  transition:
+    transform 250ms var(--ease-smooth),
+    background-color 350ms ease,
+    color 350ms ease,
+    border-color 350ms ease,
+    fill 350ms ease,
+    box-shadow 350ms ease !important;
+}
+
+/* While the knob is being dragged, kill every transition so the interpolated
+   palette (and the knob itself) tracks the pointer with no lag. Released →
+   the class drops and .theme-transition eases the small snap to the stop. */
+html.theme-dragging,
+html.theme-dragging * {
+  transition: none !important;
+}
+@media (max-width: 639px) {
+  .email-sheet { animation: sheet-up 0.32s var(--ease-out) forwards; }
+  .email-scrim { animation: scrim-in 0.22s var(--ease-out) forwards; }
+  .email-sheet[data-closing] { animation: sheet-down 0.26s var(--ease-in) forwards; }
+  .email-scrim[data-closing] { animation: scrim-out 0.26s var(--ease-in) forwards; }
+}
+@media (min-width: 640px) {
+  .email-sheet { animation: menu-expand 0.19s var(--ease-out) both; transform-origin: top; }
+  .email-scrim { animation: scrim-in 0.18s var(--ease-out) both; }
+  .email-sheet[data-closing] { animation: menu-collapse 0.18s var(--ease-in) forwards; }
+  .email-scrim[data-closing] { animation: scrim-out 0.18s var(--ease-in) forwards; }
+}
+
+/* Section-landing flourish — set transiently by SectionNav on the heading you
+   land on via the scrubber. A glossy accent+white bead eases out beside the
+   title, holds, then fades. Scrubber-only; free scroll leaves headings clean.
+
+   The heading makes room for the bead instead of the bead squeezing in at its
+   edge: its start padding opens as the bead arrives, so the words slide right,
+   holds while it shows, and closes again as it fades. The bead sits at the
+   start of that padding with half an em (never under 7px, for the small
+   eyebrow headings) between it and the first letter (Rahul, October 2026: the bead touched the text and nothing moved
+   for it). */
+[data-section-flash] {
+  position: relative;
+  animation: sectionLandMakeRoom 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+[data-section-flash]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  /* theme colour with a white specular shine */
+  background: radial-gradient(
+    circle at 34% 30%,
+    #fff 0%,
+    #fff 14%,
+    var(--accent) 62%
+  );
+  box-shadow:
+    0 0 8px 1px color-mix(in srgb, var(--accent) 70%, transparent),
+    0 0 2px 0 #fff;
+  pointer-events: none;
+  transform-origin: center;
+  animation: sectionLandFlash 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sectionLandMakeRoom {
+  0% { padding-inline-start: 0; }
+  28% { padding-inline-start: calc(9px + max(0.55em, 7px)); }
+  72% { padding-inline-start: calc(9px + max(0.55em, 7px)); }
+  100% { padding-inline-start: 0; }
+}
+
+@keyframes sectionLandFlash {
+  0% {
+    opacity: 0;
+    transform: translate(-4px, -50%) scale(0.3);
+  }
+  28% {
+    opacity: 1;
+    transform: translate(0, -50%) scale(1);
+  }
+  72% {
+    opacity: 1;
+    transform: translate(0, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, -50%) scale(0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No sliding text: the bead shows in place beside the heading and fades. */
+  [data-section-flash] {
+    animation: none;
+  }
+  [data-section-flash]::before {
+    left: calc(-9px - max(0.55em, 7px));
+  }
+}
+
+/* Accessibility — collapse motion for users who ask for less of it.
+   Decorative loops stop; transitions and entrances resolve near-instantly,
+   and the entrance blur/offset are dropped so content never arrives soft. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-enter {
+    filter: none !important;
+    transform: none !important;
+  }
+  .site-back-choice-trigger,
+  .site-back-choice-options,
+  .site-back-choice-option {
+    filter: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .email-sheet,
+  .email-scrim {
+    animation: none !important;
+  }
+}
+
+/* Brutalist Structural Elements */
+.structural-border {
+  border-bottom: var(--grid-line);
+}
+
+.structural-border-right {
+  border-right: var(--grid-line);
+}
+
+.brutal-card {
+  position: relative;
+  background: var(--surface-color);
+  padding: 16px;
+  border: var(--grid-line);
+  transition: all 0.4s var(--ease-out);
+  overflow: hidden;
+  display: block;
+}
+
+.brutal-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--text-primary);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.4s var(--ease-out);
+  z-index: -1;
+}
+
+.brutal-card:hover {
+  border-color: var(--text-primary);
+  transform: translateY(-4px);
+  box-shadow: 4px 4px 0px 0px var(--text-primary);
+}
+
+/* Image reveal effect for cards */
+.brutal-card .project-image-wrapper {
+  overflow: hidden;
+  border-radius: 2px;
+  border: var(--grid-line);
+  background-color: var(--surface-color);
+}
+
+.brutal-card .project-image {
+  transition: transform 0.6s var(--ease-out);
+  filter: grayscale(100%);
+}
+
+.brutal-card:hover .project-image {
+  transform: scale(1.05);
+  filter: grayscale(0%);
+}
+
+.brutal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  padding: 10px 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  background-color: transparent;
+  color: var(--text-primary);
+  border: 1.5px solid var(--text-primary);
+  transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
+  z-index: 1;
+}
+
+/* Square by default, which is the whole point of the name, but declared inside
+   @layer base so a `rounded-*` utility on one instance actually wins. Unlayered
+   (where the rest of .brutal-btn lives) it beat every utility regardless of
+   specificity, which is the same trap documented on the headings and the focus
+   ring above: the only escape was !important. Layered, the CV and outbound-guard
+   buttons keep their hard corners and the resume modal's can ask for soft ones. */
+@layer base {
+  .brutal-btn {
+    border-radius: 0;
+  }
+}
+
+/* The fill sweeps down from the top edge, not in from the left. Every button
+   wearing this class is wider than it is tall, so a horizontal wipe has to
+   cross the long axis and the label sits in the middle of that journey,
+   half-inverted for most of the 300ms. Falling the short way, the label flips
+   as one word. Direction is set here rather than per-instance so the site keeps
+   a single hover grammar. */
+.brutal-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--text-primary);
+  transform: translateY(-100%);
+  transition: transform 0.3s var(--ease-out);
+  z-index: -1;
+}
+
+.brutal-btn:hover {
+  color: var(--surface-color);
+}
+
+.brutal-btn:hover::before {
+  transform: translateY(0);
+}
+
+.accent-text {
+  color: var(--accent);
+}
+
+/* Minimalist Utilities */
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Page Layout Grids */
+.page-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+
+@media (min-width: 640px) {
+  .brutal-card {
+    padding: 24px;
+  }
+  .brutal-btn {
+    padding: var(--space-12) 24px;
+  }
+}
+
+@media (min-width: 768px) {
+  .page-container {
+    padding: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .page-container {
+    padding: 2rem;
+  }
+  .brutal-card {
+    padding: var(--space-32);
+  }
+}
+
+/* Hide the native scrollbar while keeping scroll behaviour intact.
+   Used by ScrollArea, where gradient + chevron edge cues replace the
+   scrollbar as the affordance that content is scrollable. */
+.no-scrollbar {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* old Edge */
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none; /* Chrome, Safari */
+}
+
+/* Ramka locks the root scroller. `hidden` would then make our fixed-height
+   body a second scroll container, resetting the window during the morph.
+   Clip sideways overflow without changing which element scrolls the page. */
+body[data-lightbox-open] { overflow-x: clip; }
+
+/* Hide the global Settings widget while a lightbox is open (its z-[10000] would
+   otherwise overlap the lightbox close button). Set by EmbeddedPrototypeLightbox
+   and ImageZoomProvider. */
+body[data-lightbox-open] [data-site-settings] {
+  display: none;
+}
+
+/* The Ask button stays while a lightbox is open, so a visitor can ask about
+   what they are looking at, but it leaves the top right, where it sat over
+   the lightbox's "Open in new tab" and Close buttons, and floats at the
+   bottom centre (Rahul, 4 November 2026). Unlayered, so it beats the
+   button's Tailwind placement. On the landing it is there already, and the
+   dock's inline translate still wins. */
+body[data-lightbox-open] .ask-trigger {
+  top: auto;
+  right: auto;
+  left: 50%;
+  bottom: max(1.25rem, calc(env(safe-area-inset-bottom) + 0.75rem));
+  translate: -50% 0;
+  box-shadow: var(--shadow-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body[data-lightbox-open] .ask-trigger {
+    animation: ask-float-in 320ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
+  }
+}
+
+@keyframes ask-float-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+/* Shared Ramka viewer: all content images and custom image galleries. */
+[data-ramka-portal] { position: relative; z-index: 10000; }
+.ramka-backdrop { position: fixed; inset: 0; background: color-mix(in srgb, var(--bg-color) 90%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); opacity: calc(1 - var(--lightbox-pull-progress, 0)); }
+.ramka-viewer { position: fixed; inset: 0; color: var(--text-primary); outline: none; overflow: hidden; }
+.ramka-slides { width: 100%; height: 100%; }
+.ramka-slide { flex: 0 0 100%; min-width: 0; height: 100%; padding: max(72px, env(safe-area-inset-top)) 3vw max(80px, env(safe-area-inset-bottom)); }
+.ramka-item { width: 100%; height: 100%; }
+.ramka-media { border-radius: 12px; overflow: hidden; box-shadow: 0 12px 60px rgb(0 0 0 / 30%); }
+.ramka-media img { object-fit: contain; }
+.ramka-media-plain, .ramka-media:has(.ramka-frame) { border-radius: 0; box-shadow: none; overflow: visible; }
+.ramka-frame { width: 100%; height: 100%; display: grid; place-items: center; }
+.ramka-toolbar { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--surface-color); box-shadow: 0 4px 16px color-mix(in srgb, var(--text-primary) 14%, transparent); font-size: 13px; font-variant-numeric: tabular-nums; }
+.ramka-toolbar button { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 999px; cursor: pointer; background: transparent; color: inherit; transition: background 150ms ease-out; } /* Each button is 44px square, so 999px makes a circle. Hover and focus ring follow it. */
+.ramka-toolbar button:hover { background: color-mix(in srgb, var(--surface-color) 90%, var(--text-primary)); }
+.ramka-toolbar button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.ramka-toolbar button:disabled { opacity: .35; cursor: default; }
+.ramka-caption { position: absolute; bottom: max(20px, env(safe-area-inset-bottom)); left: 5%; right: 5%; text-align: center; font-size: 13px; line-height: 1.5; pointer-events: none; }
+ .ramka-navigation { display: contents; }
+@media (max-width: 639px) {
+  .ramka-toolbar { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); border-radius: 20px; }
+  .ramka-navigation { display: flex; align-items: center; gap: 6px; margin-left: auto; order: 2; }
+  .ramka-close { order: -1; }
+  .ramka-caption { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 68px); }
+  .ramka-slide { padding-top: max(24px, env(safe-area-inset-top)); padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 116px); }
+}
+@media (max-width: 639px) and (pointer: coarse) { .ramka-toolbar .ramka-zoom-control { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ramka-toolbar button { transition: none; } }
+
+
+/* ---------- image load fallback (ImageFallbackProvider) ------------------- */
+
+/* Opacity rather than visibility, so the failed image's alt text stays in the
+   accessibility tree while the panel covers its box. */
+img[data-img-failed] {
+  opacity: 0;
+}
+
+.img-fallback {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: var(--surface-color);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.img-fallback-retry {
+  display: inline-flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-color);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 180ms var(--ease-out);
+}
+.img-fallback-retry:hover {
+  border-color: var(--text-secondary);
+}
+.img-fallback-retry svg {
+  transition: transform 300ms var(--ease-out);
+}
+.img-fallback-retry:hover svg {
+  transform: rotate(90deg);
+}
+.img-fallback-retry:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A thumbnail-sized box has room for the button and nothing else. */
+.img-fallback--compact .img-fallback-text {
+  display: none;
+}
+
+/* ---------- rough-notation annotations ------------------------------------ */
+
+/* rough-notation draws its strokes in an SVG layered over the annotated element
+   and sets no blend mode of its own, so a "highlight" would paint on top of the
+   words. multiply pushes it behind the text on light backgrounds, the way a real
+   highlighter reads. On the dark theme multiply against a near-black page would
+   erase the stroke entirely, so it flips to screen, which lightens instead.
+   Applies to every annotation on the site: the marker on /agentux and the circled
+   "New" badge in ProjectList. */
+.rough-annotation {
+  mix-blend-mode: multiply;
+}
+
+[data-theme="dark"] .rough-annotation {
+  mix-blend-mode: screen;
+}
+
+/* ---- Elevation ---------------------------------------------------------- *
+ * Three steps, layered, themed. Replaces a habit of writing a fresh
+ * `box-shadow` at each call site, which had produced 30 distinct values across
+ * 49 declarations with no two agreeing on a light source.
+ *
+ * Three principles, none of them new:
+ *
+ * 1. ONE LIGHT SOURCE. Every shadow here is straight down (x = 0) with a
+ *    positive y. The old set implied light from below (`0 -18px 55px`) and from
+ *    the right (`-18px 0 55px`) on the same page, which is what made surfaces
+ *    read as stickers rather than as things at different heights.
+ *
+ * 2. LAYERED, NOT ONE BIG BLUR. Each step stacks two or three shadows whose
+ *    offset and blur roughly double. A single large gaussian reads as fog; the
+ *    stack reads as a contact shadow plus its falloff, which is what an object
+ *    actually casts.
+ *
+ * 3. TINTED, NOT BLACK. `--shadow-color` is a hue per theme, not `#000`. Pure
+ *    black over a cream background (the archived `afternoon` theme, see
+ *    docs/archive/themes.md) reads as dirt; a shadow tinted toward the
+ *    surrounding light reads as shade. This is also what makes the set survive
+ *    both themes: `--shadow-strength` lifts the alpha on dark
+ *    backgrounds, where the same shadow would otherwise vanish into the page.
+ *
+ * Use the steps for elevation only. `box-shadow` is also load-bearing here for
+ * focus rings, inset hairlines and the brutalist `4px 4px 0px` offset; those are
+ * different jobs wearing the same property and are deliberately left alone.
+ */
+:root {
+  /* Cool, to match the #F8F9FA ground. */
+  --shadow-color: 215deg 20% 12%;
+  --shadow-strength: 1;
+}
+
+[data-theme="dark"],
+[data-theme="night"] {
+  /* Nothing to tint toward at #0A0A0A, so the shadow goes neutral and leans on
+     alpha instead. */
+  --shadow-color: 0deg 0% 0%;
+  --shadow-strength: 2.2;
+}
+
+:root {
+  /* Resting: a card sitting on the page. */
+  --shadow-1:
+    0 1px 2px hsl(var(--shadow-color) / calc(0.055 * var(--shadow-strength))),
+    0 2px 4px hsl(var(--shadow-color) / calc(0.045 * var(--shadow-strength)));
+
+  /* Raised: popovers, sheets, anything that has left the page. */
+  --shadow-2:
+    0 2px 4px hsl(var(--shadow-color) / calc(0.045 * var(--shadow-strength))),
+    0 6px 10px hsl(var(--shadow-color) / calc(0.04 * var(--shadow-strength))),
+    0 12px 20px hsl(var(--shadow-color) / calc(0.035 * var(--shadow-strength)));
+
+  /* Lifted: modals, and the large soft drop under a device mockup. */
+  --shadow-3:
+    0 4px 8px hsl(var(--shadow-color) / calc(0.04 * var(--shadow-strength))),
+    0 12px 24px hsl(var(--shadow-color) / calc(0.035 * var(--shadow-strength))),
+    0 24px 48px hsl(var(--shadow-color) / calc(0.03 * var(--shadow-strength)));
+}
+
+/* Printing the cover letter.
+   ---------------------------------------------------------------------------
+   `/cv` offers "Save as PDF" on the cover letter, which is the browser's own print
+   pipeline. The letter names a company and a role that the reader types in, so it
+   cannot be a pre-rendered static file like the resumes are, and generating a PDF
+   per keystroke would mean shipping @react-pdf to the client or rendering on the
+   Worker. Both were ruled out; see the note in CoverLetter.tsx.
+
+   `display: none` rather than `visibility: hidden` for the hiding pass. Hidden
+   elements keep their boxes, so the first attempt printed the letter on page 1 and
+   then two blank A4 pages for the rest of the page's height. `:has()` keeps the
+   letter's own ancestors displayed, since collapsing those would take the letter
+   down with them.
+
+   Colours are forced to black on white. The letter inherits theme variables, and a
+   reader printing from dark mode would otherwise get a page of near-white ink. */
+@media print {
+  body *:not(:has([data-print-region])):not([data-print-region]):not([data-print-region] *) {
+    display: none !important;
+  }
+
+  [data-print-hide] {
+    display: none !important;
+  }
+
+  /* Ancestors survive, but drop the layout that sized the letter into a column. */
+  body :has([data-print-region]) {
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: #ffffff !important;
+    gap: 0 !important;
+  }
+
+  [data-print-region] {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 11pt;
+    line-height: 1.6;
+  }
+
+  [data-print-region] * {
+    color: #000000 !important;
+    background: transparent !important;
+  }
+
+  [data-print-region] hr {
+    border-color: #cccccc !important;
+  }
+
+  @page {
+    size: A4;
+    margin: 18mm;
+  }
+}
+
+/* The QR plate's corner smoothing.
+   ---------------------------------------------------------------------------
+   The shape is a superellipse, applied as an inline `clip-path: path(...)` from
+   `appleCornerPath` in WhatsAppQr.tsx. The radius lives here rather than on the
+   element because the two fight: clipping takes the intersection of `border-radius`
+   and `clip-path`, and a circular 14px radius cuts away exactly the corner area the
+   superellipse exists to keep, so the plate rendered as a plain rounded rect.
+
+   Scoped to browsers without `path()` support, where the inline clip is ignored and a
+   circular radius is the correct approximation. Every current browser takes the clip. */
+@supports not (clip-path: path("M0 0L1 0Z")) {
+  .qr-plate {
+    border-radius: 14px;
+    /* The SVG outline traces the smoothed curve, which this browser is not drawing,
+       so it is hidden and a plain border stands in. */
+    border: 1px solid var(--border-color);
+  }
+
+  .qr-plate + svg {
+    display: none;
+  }
+}
+
+/* Password-UX visual tries: the three strength variants sit in one grid cell as
+   an overlapping deck and cycle themselves, so the weak-to-strong progression
+   plays without the reader scrolling three separate mocks. Padding on the right
+   and bottom leaves room for the offset cards to sit inside the column. */
+.pw-deck {
+  display: grid;
+  padding-right: 2rem;
+  padding-bottom: 2rem;
+}
+
+.pw-deck > * {
+  grid-area: 1 / 1;
+  animation: pw-deck-cycle 7.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.pw-deck > *:nth-child(2) {
+  animation-delay: -2.5s;
+}
+
+.pw-deck > *:nth-child(3) {
+  animation-delay: -5s;
+}
+
+@keyframes pw-deck-cycle {
+  0%,
+  26% {
+    transform: none;
+    opacity: 1;
+    z-index: 3;
+  }
+  33%,
+  59% {
+    transform: translate(1rem, 0.75rem) scale(0.97);
+    opacity: 0.55;
+    z-index: 2;
+  }
+  66%,
+  92% {
+    transform: translate(2rem, 1.5rem) scale(0.94);
+    opacity: 0.28;
+    z-index: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+    z-index: 3;
+  }
+}
+
+/* The global reduce block only freezes the loop, which would leave three cards
+   piled on one spot. Fall back to the plain vertical stack instead. */
+@media (prefers-reduced-motion: reduce) {
+  .pw-deck {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0;
+  }
+
+  .pw-deck > * {
+    grid-area: auto;
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
+
+/* /videos — the featured panel.
+   ---------------------------------------------------------------------------
+   Since 18 November 2026 (Rahul's sketch) the panel plays the selected clip's
+   first five seconds behind its contents (VideoPreviewLoop), where it used to
+   sit on the clip's poster, blurred and tinted with its dominant colour. Video
+   on black is dark in every theme, so the panel always carries
+   `data-tone="dark"` and white ink. */
+.videos-billboard {
+  /* Captured so the dark-tone block below can lighten the accent without a
+     custom property referring to itself, which is invalid at computed-value
+     time and would drop the accent entirely. */
+  --videos-theme-accent: var(--accent);
+  background: #000000;
+}
+
+/* Lift the panel while its player is docked.
+   ---------------------------------------------------------------------------
+   The docked player is a `position: fixed` element that stays inside this
+   section, because moving it in the DOM would reload the YouTube iframe and
+   restart the clip. The section is a stacking context (`isolate`, which the
+   -z-10 backdrop needs), so the docked player's own z-index only ranks it
+   against its siblings in here, and the library section below is later in the
+   DOM and painted straight over the mini. Only the dock's buttons escaped it,
+   being rendered outside the section, which is why they sat on top of a video
+   that did not.
+
+   Raising the section is what puts the whole thing above the grid. It costs
+   nothing visually: the strip is scrolled out of view whenever this applies,
+   and it does not overlap the grid at any scroll position. Below the dock
+   buttons at z-41, so the two keep their order. */
+.videos-billboard[data-docked="true"] {
+  z-index: 40;
+}
+
+/* Keeps the panel's text readable over any frame of any clip: dark at the top
+   for the back control and the fixed site controls, darkest at the bottom
+   where the title and the strip sit, and on the left behind the title. */
+.videos-billboard-scrim {
+  background:
+    linear-gradient(to bottom, rgb(0 0 0 / 0.55), transparent 22%),
+    linear-gradient(to top, rgb(0 0 0 / 0.9), rgb(0 0 0 / 0.55) 32%, transparent 64%),
+    linear-gradient(to right, rgb(0 0 0 / 0.45), transparent 60%);
+}
+
+/* The real player arriving in the panel after Play. */
+@keyframes videos-player-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+.videos-player-in {
+  animation: videos-player-in 260ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .videos-player-in {
+    animation: none;
+  }
+}
+
+/* The strip of other clips, which never shows a thumbnail cut off at rest
+   (Rahul, 18 November 2026: running off the edge, and then a blur over the
+   ends, both read as cut short). A whole number of thumbnails (`--n`) fills
+   the row exactly, chosen by the row's own width, and scrolling snaps to a
+   thumbnail's edge, so wherever it stops the row holds `--n` whole ones. The
+   last page lines up too: the scroll range is a whole number of thumbnails.
+
+   The 2px inline padding keeps the hover edge and the focus ring off the
+   clip, and is too narrow to show any of the 12px gap's neighbour. The gap
+   matches STRIP_GAP in VideosLibrary, which pages by it. */
+.videos-strip {
+  container-type: inline-size;
+}
+
+.videos-strip-row {
+  --n: 2;
+  /* So a thumbnail's offsetLeft is measured from the row, which the scroll
+     back to the selected clip's neighbour relies on. */
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - (var(--n) - 1) * 12px) / var(--n));
+  gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  padding: 8px 2px;
+  scroll-padding-inline: 2px;
+  scrollbar-width: none;
+}
+
+.videos-strip-row::-webkit-scrollbar {
+  display: none;
+}
+
+@container (min-width: 380px) {
+  .videos-strip-row {
+    --n: 3;
+  }
+}
+
+@container (min-width: 600px) {
+  .videos-strip-row {
+    --n: 4;
+  }
+}
+
+@container (min-width: 800px) {
+  .videos-strip-row {
+    --n: 5;
+  }
+}
+
+/* White ink over the panel.
+   ---------------------------------------------------------------------------
+   Rather than restyling each control, the theme variables are redefined for
+   the panel's content only: the heading, the description, the episode tablist
+   and the back control all resolve their colours through these already, so
+   they follow automatically. Absolute rather than the theme's, because the
+   panel is black in every theme.
+
+   Declared on the content wrapper rather than on `.videos-billboard` itself,
+   because the background there resolves `--bg-color` on that element and
+   redefining it would shift the ground a second time.
+
+   The `color` declaration re-resolves from these variables on the same element
+   that redefines them. Without it the panel's `<h2>` stays dark: it sets no
+   colour of its own and inherits the *already resolved* value from
+   `<main class="text-[var(--text-primary)]">`, and inheritance passes a
+   computed colour, not the var reference, so redefining the variable further
+   down cannot reach it. */
+.videos-billboard-content {
+  color: var(--text-primary);
+}
+
+.videos-billboard[data-tone="dark"] .videos-billboard-content {
+  --text-primary: #ffffff;
+  --text-secondary: color-mix(in srgb, #ffffff 88%, transparent);
+  --border-color: color-mix(in srgb, #ffffff 24%, transparent);
+  --bg-color: color-mix(in srgb, #000000 34%, transparent);
+  --surface-color: color-mix(in srgb, #000000 24%, transparent);
+  --accent: color-mix(in srgb, var(--videos-theme-accent) 45%, #ffffff);
+}
+
+/* The theme control is `position: fixed` in the root layout, so it is not a
+   descendant of the panel and cannot pick up the ink above. VideosLibrary sets
+   `data-media-tone="dark"` on the document while the panel is actually behind
+   the control's band, and clears it on scroll away and on unmount.
+
+   The drop-shadow is what carries the icon across the middle of the range,
+   where the band is committed to one ink but not emphatically: the glyph is a
+   19px stroke with no fill to lean on. `filter` rather than `text-shadow`
+   because it is an SVG path. */
+[data-media-tone="dark"] [data-site-settings] > button {
+  color: color-mix(in srgb, #ffffff 86%, transparent);
+  opacity: 1;
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, #000000 45%, transparent));
+}
+
+[data-media-tone="dark"] [data-site-settings] > button:hover,
+[data-media-tone="dark"] [data-site-settings] > button:focus-visible {
+  color: #ffffff;
+}
+
+/* Ask Rahul panel (src/components/ask-rahul). One element, two axes: a bottom
+   sheet on phones, a right-hand side panel from `sm`, both driven by a single
+   data-open attribute so the transform lives here and not in two utility sets.
+   The panel stays mounted while closed (inert) so both transitions play. */
+/* The panel is modal (focus trapped, outside click closes), so the page behind
+   it is frosted rather than left live-looking: the image zoom's recipe, lighter,
+   so the sheet still reads as grown out of the page. Tinted with --bg-color, not
+   black, so it works in both themes. Only opacity animates; the blur radius
+   never does. Hidden once faded out so a closed panel costs no blur pass over
+   the page behind it. */
+.ask-scrim {
+  background: color-mix(in srgb, var(--bg-color) 40%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition:
+    opacity 240ms var(--ease-smooth),
+    visibility 0s linear 240ms;
+}
+.ask-scrim[data-open="false"] {
+  visibility: hidden;
+}
+.ask-scrim[data-open="true"] {
+  transition: opacity 240ms var(--ease-smooth);
+}
+.ask-panel {
+  transition:
+    transform 340ms var(--ease-smooth),
+    opacity 340ms var(--ease-smooth);
+  will-change: transform;
+}
+.ask-panel[data-open="false"] {
+  transform: translateY(104%);
+  /* Invisible as well as off screen: the panel switches between its side and
+     sheet variants while closed (minimising the landing bar does it), and an
+     opaque closed panel would cross the screen on the way. */
+  opacity: 0;
+}
+@media (min-width: 640px) {
+  .ask-panel[data-open="false"] {
+    transform: translateX(calc(100% + 24px));
+  }
+}
+.ask-panel[data-open="true"] {
+  transform: none;
+  opacity: 1;
+}
+
+/* The trigger's gradient ring, so the one interactive way to ask Rahul a
+   question reads as something to try rather than as more chrome beside the
+   Settings gear. A 1.5px conic gradient behind an opaque centre, turning once
+   every 6s: slow enough to sit in peripheral vision without pulling the eye off
+   the page. Cyan is the dark themes' accent and violet the Solana treatment the
+   bio already uses; pink and amber close the loop. It rests while the panel is
+   open, since by then the trigger has done its job, and under reduced motion it
+   is a still gradient. `@property` is what lets an angle animate; browsers
+   without it get the same still ring. */
+@property --ask-ring-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes ask-ring-turn {
+  to { --ask-ring-angle: 360deg; }
+}
+/* Keep the decorative layer behind the label without compositing masks.
+   WebKit can paint the old excluded mask as a solid gradient. */
+.ask-trigger,
+.ask-bar-surface,
+.ask-mini {
+  isolation: isolate;
+}
+.ask-trigger::before,
+.ask-bar-surface::before,
+.ask-mini::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1.5px solid transparent;
+  border-radius: inherit;
+  background:
+    linear-gradient(var(--surface-color) 0 0) padding-box,
+    conic-gradient(
+      from var(--ask-ring-angle),
+      #22d3ee, #9945ff, #f472b6, #f59e0b, #22d3ee
+    ) border-box;
+  pointer-events: none;
+  animation: ask-ring-turn 6s linear infinite;
+}
+.ask-trigger[aria-expanded="true"]::before {
+  animation-play-state: paused;
+}
+
+/* The 👋 that leads the Ask entries on the landing waves once on hover or
+   keyboard focus: a hello, not a loop. Pivots from the wrist (lower right),
+   the way the emoji is drawn. */
+@keyframes ask-wave {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(14deg); }
+  40% { transform: rotate(-8deg); }
+  60% { transform: rotate(14deg); }
+  80% { transform: rotate(-4deg); }
+}
+.ask-wave {
+  display: inline-block;
+  transform-origin: 70% 70%;
+}
+.ask-trigger:hover .ask-wave,
+.ask-trigger:focus-visible .ask-wave,
+.ask-bar-surface:hover .ask-wave,
+.ask-bar-surface:focus-within .ask-wave,
+.ask-mini:hover .ask-wave,
+.ask-mini:focus-visible .ask-wave {
+  animation: ask-wave 900ms var(--ease-in-out) 1;
+}
+
+/* Rahul's face on the trigger, the bar and the minimised button on every
+   other route. A hairline ring keeps a light photo edge off a light surface,
+   and on hover or keyboard focus the face lifts a little: the trigger is
+   alive, with no gesture to read. */
+.ask-avatar {
+  box-shadow: 0 0 0 1px var(--border-color);
+  transition: transform 160ms var(--ease-out);
+}
+.ask-trigger:hover .ask-avatar,
+.ask-trigger:focus-visible .ask-avatar,
+.ask-bar-surface:hover .ask-avatar,
+.ask-bar-surface:focus-within .ask-avatar,
+.ask-mini:hover .ask-avatar,
+.ask-mini:focus-visible .ask-avatar {
+  transform: scale(1.12);
+}
+
+/* The panel's sheet variant: the landing bar grown upward into the
+   conversation. Anchored where the bar sits and scaled from its bottom edge, so
+   opening reads as the same object expanding rather than a second surface
+   arriving. Higher specificity than the side panel's translateX rule above, so
+   it wins at every width. */
+.ask-panel[data-variant="sheet"] {
+  transform-origin: 50% 100%;
+}
+.ask-panel[data-variant="sheet"][data-open="false"] {
+  transform: translateY(12px) scale(0.97);
+  opacity: 0;
+}
+.ask-panel[data-variant="sheet"][data-open="true"] {
+  transform: none;
+  opacity: 1;
+}
+
+/* The panel's header and composer: sticky inside the one scroller, on
+   translucent surface with a backdrop blur, so the thread passes under them
+   instead of being cut off by a hard line. Each shades the edge it shares
+   with the text, a short fade from the chrome's own tint to nothing, which
+   is what replaced the composer's top border. */
+.ask-chrome-top,
+.ask-chrome-bottom {
+  background: color-mix(in srgb, var(--surface-color) 82%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
+}
+.ask-chrome-top::after,
+.ask-chrome-bottom::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 20px;
+  pointer-events: none;
+}
+.ask-chrome-top::after {
+  top: 100%;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--surface-color) 82%, transparent),
+    transparent
+  );
+}
+.ask-chrome-bottom::before {
+  bottom: 100%;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--surface-color) 82%, transparent),
+    transparent
+  );
+}
+
+/* iOS Safari zooms the page into a focused field whose text is under 16px,
+   and it does not zoom back out after the send. The composer and the bar
+   input are 14px, so on a touch screen they take 16px. A pointer query, not a
+   width one: a phone held sideways is wider than `sm`. Unlayered, so it wins
+   over the `text-sm` utility. */
+@media (pointer: coarse) {
+  .ask-field {
+    font-size: 16px;
+  }
+}
+
+/* A tap area of at least 44px for a small control on a touch screen, and no
+   change to how the control looks: an invisible box centred on it. It sets
+   `position: relative`, so use it only on a control that is not positioned,
+   and not inside a box that clips (`truncate`, `overflow-hidden`). */
+@media (pointer: coarse) {
+  .touch-target {
+    position: relative;
+  }
+
+  .touch-target::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    translate: -50% -50%;
+  }
+}
+
+/* Tooltips on the Ask panel's header buttons, after the AgentUX logo tips:
+   a CSS label from `data-tip`, under the button, inverted against the theme.
+   It waits a beat on the way in so a cursor passing along the row does not
+   flash every label, and leaves at once. `data-tip-align="end"` pins the
+   rightmost one to its button's right edge, where centring would clip it
+   against the panel. Native `title` tooltips are gone, so there is one. */
+.ask-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  z-index: 20;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--text-primary);
+  color: var(--bg-color);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -3px);
+  transition:
+    opacity 120ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+.ask-tip[data-tip-align="end"]::after {
+  left: auto;
+  right: 0;
+  transform: translateY(-3px);
+}
+.ask-tip:hover::after,
+.ask-tip:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition-delay: 350ms;
+}
+.ask-tip[data-tip-align="end"]:hover::after,
+.ask-tip[data-tip-align="end"]:focus-visible::after {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-tip::after,
+  .ask-tip[data-tip-align="end"]::after {
+    transform: none;
+    transition: opacity 120ms linear;
+  }
+  .ask-tip:hover::after,
+  .ask-tip:focus-visible::after {
+    transform: none;
+  }
+}
+
+/* The landing's floating Ask bar (AskRahulBar), three sizes. It starts as the
+   compact button in the dock at the bottom centre; the button opens the full
+   bar above the dock and folds it back. The bar sinks while the sheet is
+   open. Both stay mounted (inert when hidden) so
+   every direction animates. The wrapper never takes pointer events. */
+.ask-bar-full,
+.ask-mini {
+  pointer-events: auto;
+  transition:
+    transform 320ms var(--ease-smooth),
+    opacity 240ms var(--ease-smooth);
+}
+.ask-bar-full {
+  transform-origin: 50% 100%;
+}
+.ask-bar[data-state="away"] .ask-bar-full {
+  transform: translateY(calc(100% + 2rem));
+  opacity: 0;
+  pointer-events: none;
+}
+.ask-bar[data-state="minimised"] .ask-bar-full {
+  transform: scale(0.6);
+  opacity: 0;
+  pointer-events: none;
+}
+/* The button sits in the landing's dock, left of the settings controls: it
+   moves left by half their width and the gap, so the pair centres as one row
+   (AskRahul.tsx). It shows whenever the bar is minimised or up, and hides
+   only while the panel is open. */
+.ask-mini {
+  --ask-dock-shift: calc(-50% - (var(--settings-width, 0px) + 8px) / 2);
+  transform: translateX(var(--ask-dock-shift)) scale(0.85);
+  transform-origin: 50% 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.ask-bar[data-state="minimised"] .ask-mini,
+.ask-bar[data-state="shown"] .ask-mini {
+  transform: translateX(var(--ask-dock-shift));
+  opacity: 1;
+  pointer-events: auto;
+}
+.ask-bar[data-state="shown"] .ask-mini {
+  color: var(--text-primary);
+}
+
+/* While the router decides, the panel says what it is doing in words: see
+   AskPending in src/components/ask-rahul/AskMessages.tsx. */
+
+/* Each new turn rises in by 6px. A `from` keyframe held `backwards`, for the
+   same reason as .animate-enter: a held end state, even `transform: none`,
+   stays a transform and would make the message the containing block for
+   anything fixed inside it. */
+@keyframes ask-rise {
+  from { opacity: 0; transform: translateY(6px); }
+}
+.ask-rise {
+  animation: ask-rise 280ms var(--ease-out) backwards;
+}
+
+/* An arriving answer's parts, staggered by an inline animation-delay
+   (AskMessages' Reveal). Same rise as a turn, a touch slower. */
+.ask-reveal {
+  animation: ask-rise 340ms var(--ease-out) backwards;
+}
+
+/* The signature writes itself on: a left-to-right wipe once its line has
+   risen in, eased so it starts quick and settles like a pen lifting. The
+   clip runs past the box on three sides so Caveat's loops and overhang are
+   never cut. */
+@keyframes ask-sign {
+  from { clip-path: inset(-30% 100% -30% -10%); }
+  to { clip-path: inset(-30% -20% -30% -10%); }
+}
+.ask-signature {
+  animation: ask-sign 760ms cubic-bezier(0.55, 0.1, 0.25, 1) both;
+  animation-delay: calc(var(--reveal-delay, 0ms) + 180ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ask-panel,
+  .ask-scrim[data-open="true"] {
+    transition: opacity 150ms linear;
+  }
+  .ask-scrim {
+    transition:
+      opacity 150ms linear,
+      visibility 0s linear 150ms;
+  }
+  .ask-panel[data-open="false"],
+  .ask-panel[data-variant="sheet"][data-open="false"] {
+    transform: none;
+    opacity: 0;
+  }
+  .ask-rise,
+  .ask-reveal,
+  .ask-signature,
+  .ask-trigger::before,
+  .ask-bar-surface::before,
+  .ask-mini::before,
+  .ask-wave {
+    animation: none;
+  }
+  .ask-avatar {
+    transition: none;
+  }
+  .ask-bar-full,
+  .ask-mini {
+    transition: opacity 150ms linear;
+  }
+  .ask-bar[data-state="away"] .ask-bar-full,
+  .ask-bar[data-state="minimised"] .ask-bar-full {
+    transform: none;
+  }
+  .ask-mini,
+  .ask-bar[data-state="minimised"] .ask-mini,
+  .ask-bar[data-state="shown"] .ask-mini {
+    transform: translateX(var(--ask-dock-shift));
+  }
+}
+
+/* ── Card expand ──────────────────────────────────────────────────────────
+ * A card that opens into its page (Rahul, 4 November 2026). The parts are in
+ * src/components/ui/CardExpand.tsx; React gives each one the class named here.
+ *
+ * Open, in about 800ms. The box grows first and the content changes after it,
+ * with a beat between (Rahul, 4 November 2026: at 600ms the two ran together):
+ * - the card's box grows to the screen, its corners square off and its fill
+ *   turns into the page colour (`card-open`);
+ * - the card's words and picture fade out with blur and a small scale-up;
+ * - the source page fades out with blur behind it (`page-out`);
+ * - the new page fades in on top as its blur clears (`page-in`).
+ * The source page fades with no scale: it is taller than the screen, and a
+ * scale about its own centre drifts the part the visitor sees. Back is
+ * instant; CardExpand.tsx says why.
+ */
+::view-transition-group(.card-open) {
+  animation-duration: 700ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* The box's surface. Clipped, so the card's content never shows past it. The
+   fill starts as the card's own, from .projectCard. */
+::view-transition-image-pair(.card-open) {
+  overflow: clip;
+  animation: 700ms cubic-bezier(0.32, 0.72, 0, 1) both card-surface;
+}
+
+/* The Experiments tiles start from their own 16px corners, not 20px. */
+::view-transition-image-pair(.card-open.card-tile) {
+  animation-name: card-surface-tile;
+}
+
+/* The card's content at its own size in the middle of the box, so it does not
+   stretch while the box changes shape. */
+::view-transition-old(.card-open) {
+  inline-size: auto;
+  block-size: auto;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  animation: 260ms ease-out both card-content-out;
+}
+
+/* The other end of the pair is the empty full-screen box on the target page:
+   the surface above draws it. */
+::view-transition-new(.card-open) {
+  display: none;
+}
+
+::view-transition-old(.page-out) {
+  animation: 300ms ease-out both page-out;
+}
+
+::view-transition-new(.page-in) {
+  transform-origin: 50% 0;
+  /* Starts once the box has nearly filled the screen. */
+  animation: 440ms cubic-bezier(0.32, 0.72, 0, 1) 360ms both page-in;
+}
+
+@keyframes card-surface {
+  from {
+    border-radius: 20px;
+    background-color: color-mix(in srgb, var(--surface-color) 70%, var(--bg-color));
+  }
+  to {
+    border-radius: 0;
+    background-color: var(--bg-color);
+  }
+}
+
+@keyframes card-surface-tile {
+  from {
+    border-radius: 16px;
+    background-color: color-mix(in srgb, var(--surface-color) 70%, var(--bg-color));
+  }
+  to {
+    border-radius: 0;
+    background-color: var(--bg-color);
+  }
+}
+
+@keyframes card-content-out {
+  to {
+    opacity: 0;
+    filter: blur(8px);
+    scale: 1.06;
+  }
+}
+
+/* For a page a card opens part way down: no scale, see CardTargetPage. */
+::view-transition-new(.page-in-flat) {
+  animation: 440ms cubic-bezier(0.32, 0.72, 0, 1) 360ms both page-in-flat;
+}
+
+@keyframes page-in-flat {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+  }
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
+/* The new page opens at scroll 0, so a scale from its top edge is safe. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    scale: 0.98;
+  }
+}
+
+/* The site's fixed controls (the settings row and the Ask button or bar) stay
+   out of the motion. Named, they lift above the moving card and pages; with no
+   animation and no old picture, each one is simply in its new place from the
+   first frame. Unnamed, they sat in the page under the card and popped in
+   when it ended. */
+[data-site-settings] {
+  view-transition-name: site-settings;
+}
+
+.ask-trigger {
+  view-transition-name: site-ask;
+}
+
+.ask-bar {
+  view-transition-name: site-ask-bar;
+}
+
+::view-transition-group(site-settings),
+::view-transition-group(site-ask),
+::view-transition-group(site-ask-bar) {
+  z-index: 100;
+  animation: none;
+}
+
+::view-transition-old(site-settings),
+::view-transition-old(site-ask),
+::view-transition-old(site-ask-bar) {
+  display: none;
+}
+
+::view-transition-new(site-settings),
+::view-transition-new(site-ask),
+::view-transition-new(site-ask-bar) {
+  animation: none;
+}
+
+/* ── Paper lift ───────────────────────────────────────────────────────────
+ * From /interactive to the minimal home, the screen peels away like a real
+ * sheet of paper lifted by its bottom-right corner (Rahul, 25 November
+ * 2026). The lifted corner at the screen's bottom right (PeelCorner in
+ * src/app/interactive/CanvasParts.tsx) carries the "paper-lift" type, and a
+ * marker on the page has React start the view transition
+ * (src/app/interactive/page.tsx).
+ *
+ * The sheet is the root's old picture, the screen as it was. A crease at 45
+ * degrees, x + y = k, sweeps from the bottom-right corner to the top-left
+ * as --peel runs from 0 to 1. k starts at the screen's width plus height
+ * less 96px, where the corner's crease sits when a pointer lifts it, so the
+ * peel goes on from the lifted corner; it ends at 0:
+ * - the sheet keeps what is on the near side of the crease (clip-path);
+ * - what is past it folds back over the crease, as the paper's back: the
+ *   marker's layer, stretched to the screen, draws that flap as the sheet's
+ *   part mirrored across the crease, (x, y) to (k - y, k - x), lighter at
+ *   its tip and darker at the crease, with its shadow on what lies under;
+ * - the new page is live under both from the first frame.
+ * The root group sits above the site's fixed controls, so they appear only
+ * once the sheet has gone. Under reduced motion it ends at once (the rule
+ * below). Other navigations are untouched.
+ */
+@property --peel {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes paper-peel {
+  from {
+    --peel: 0;
+  }
+
+  to {
+    --peel: 1;
+  }
+}
+
+/* The group keeps its own (here still) animation: with "animation: none"
+   React reads the root as not animating and hides it, sheet and all. */
+html:active-view-transition-type(paper-lift)::view-transition-group(root) {
+  z-index: 200;
+}
+
+html:active-view-transition-type(paper-lift)::view-transition-old(root) {
+  --k: calc((1 - var(--peel)) * (100vw + 100vh - 96px));
+  z-index: 1;
+  clip-path: polygon(
+    0 0,
+    min(var(--k), 100vw) 0,
+    min(var(--k), 100vw) max(0px, calc(var(--k) - 100vw)),
+    max(0px, calc(var(--k) - 100vh)) min(var(--k), 100vh),
+    0 min(var(--k), 100vh)
+  );
+  animation: 950ms cubic-bezier(0.6, 0.02, 0.28, 1) both paper-peel;
+}
+
+html:active-view-transition-type(paper-lift)::view-transition-new(root) {
+  animation: none;
+}
+
+/* The flap. The marker's group is stretched over the screen, above the
+   sheet, and casts the flap's shadow; its image pair is the flap itself. */
+::view-transition-group(.paper-lift-cue) {
+  z-index: 201;
+  width: 100vw;
+  height: 100vh;
+  transform: none;
+  animation: none;
+  filter: drop-shadow(5px 8px 12px rgb(0 0 0 / 0.3));
+}
+
+::view-transition-image-pair(.paper-lift-cue) {
+  --k: calc((1 - var(--peel)) * (100vw + 100vh - 96px));
+  /* Along the 135deg gradient, a point's distance is (x + y) / sqrt(2), so
+     the crease sits at k * 0.7071. */
+  background: linear-gradient(
+    135deg,
+    #fdfcf8 0,
+    #f6f3ec calc(var(--k) * 0.7071 - 60px),
+    #e3ded2 calc(var(--k) * 0.7071 - 6px),
+    #c9c3b6 calc(var(--k) * 0.7071)
+  );
+  clip-path: polygon(
+    min(var(--k), 100vw) max(0px, calc(var(--k) - 100vw)),
+    min(var(--k), 100vw) calc(var(--k) - 100vw),
+    calc(var(--k) - 100vh) calc(var(--k) - 100vw),
+    calc(var(--k) - 100vh) min(var(--k), 100vh),
+    max(0px, calc(var(--k) - 100vh)) min(var(--k), 100vh)
+  );
+  animation: 950ms cubic-bezier(0.6, 0.02, 0.28, 1) both paper-peel;
+}
+
+/* The marker's own picture shows nothing. */
+::view-transition-old(.paper-lift-cue) {
+  display: none;
+}
+
+/* Under reduced motion every view transition ends at once: the next page is
+   simply there. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* A consistent thumb-reachable Ask action on every phone route. Settings and
+   the landing's contact controls keep the top corner; desktop keeps its dock. */
+@media (max-width: 639px) {
+  /* Room under the last line, so the Ask button never covers it. A block
+     after the content, not padding: body is `height: 100%`, so padding sat
+     at the foot of the first screen, and on a long page the button covered
+     the final link ("Next: ..." on every AgentUX page). */
+  body:has(.ask-trigger)::after {
+    content: "";
+    display: block;
+    height: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  .ask-trigger {
+    top: auto;
+    right: auto;
+    left: 50%;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    translate: -50% 0 !important;
+    min-height: 44px;
+  }
+
+  [data-site-settings] {
+    top: 0.75rem;
+    right: 0.75rem;
+    bottom: auto;
+    left: auto;
+    translate: none !important;
+  }
+
+  /* Pair the phone contact actions at the bottom; settings stays above.
+     The row is Ask, an 8px gap, WhatsApp, then `--dock-pause-slot`: 0 here,
+     52px (the showcase's 44px pause button and its 8px gap) while the
+     showcase is on screen and the button shows in the row
+     (ProjectShowcase.module.css). Both positions live
+     only here and read the slot, so the row stays centred. A second rule
+     that moved them from the showcase's stylesheet lost to these whenever
+     production loaded that sheet first, and WhatsApp slid over Ask. */
+  [data-whatsapp-dock] {
+    position: fixed;
+    top: auto;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    left: calc(50% + (var(--ask-dock-width, 116px) + 8px - 7.5rem - var(--dock-pause-slot, 0px)) / 2);
+    width: 7.5rem;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  body:has([data-whatsapp-dock]) .ask-trigger {
+    translate: calc(-50% - (7.5rem + 8px + var(--dock-pause-slot, 0px)) / 2) 0 !important;
+  }
+
+  body[data-lightbox-open] .ask-trigger,
+  body:has([role="dialog"][aria-modal="true"]:not([aria-hidden="true"]):not([hidden])) .ask-trigger,
+  body:has([data-video-expanded]) .ask-trigger {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* Ask and WhatsApp glide aside together, at one speed, so neither crosses
+   the other. Set here because the button-wide press transition in this file
+   (`:where(button)`) overrides Tailwind's transition classes on Ask. A top
+   level query: the CSS build dropped this block when it was nested. */
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  body:has([data-whatsapp-dock]) .ask-trigger {
+    transition: transform 120ms var(--ease-out), translate 160ms var(--ease-out);
+  }
+
+  [data-whatsapp-dock] {
+    transition: left 160ms var(--ease-out);
+  }
+}
+
+/* Return actions must not require hover on a phone. */
+.site-back-choice-trigger-label { display: none; }
+@media (max-width: 639px) {
+  .site-back-choice { gap: 12px; margin-top: 8px; }
+  .site-back-choice::after { display: none; }
+  .site-back-choice-trigger { width: auto; min-height: 44px; gap: 7px; }
+  .site-back-choice-trigger-label { display: inline; font-size: 13px; }
+  .site-back-choice-options { position: static; height: 44px; }
+  .site-back-choice-option-back { display: none; }
+  .site-back-choice .site-back-choice-option-home {
+    opacity: 1; pointer-events: auto; transform: none; filter: none;
+    min-height: 44px; padding: 0 10px; box-shadow: none; transition: none;
+  }
+}

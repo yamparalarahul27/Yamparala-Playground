@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stamp fold, iPhone Duo style</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<!--
+  An experiment for the career stamps on the home page (Rahul, 4 November
+  2026): the stamp unfolds like the iPhone Duo, Apple's book-style foldable.
+
+  Each stamp is folded in two, like the phone when it is shut. At rest the top
+  leaf lies on the stamp, and its outside is the stamp face. On hover the leaf
+  lifts at its free edge, stands up toward the viewer and lays down flat on the
+  other side of the hinge, 180 degrees from one end to the other (Rahul: "from
+  one end to the other end it should be opening"). Its inside carries the
+  details, and the stamp under it shows in its colours. A damped spring drives
+  it, so it lands a little past flat and settles. The two left stamps open to
+  the right and the two right stamps open to the left, toward the middle.
+
+  The look copies the live stamps (CursorTooltipBio.module.css): the paper, the
+  perforations, the one-pixel cut edge, the inner frame, the tilt. The spring
+  runs in JavaScript here, not in CSS, so a hover-out mid-fold reverses from
+  where the leaf is, and the panel can tune it live.
+
+  Reads ?theme=light|dark, like the site's other embeds.
+-->
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --surface: #ffffff;
+    --ink: #1b1f24;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --accent: #0e7490;
+    --edge: #d1d5db;
+    --panel: #ffffff;
+    --perspective: 2000px;
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --ink: #f1f1f1;
+    --muted: #9ca3af;
+    --line: #2a2a2a;
+    --accent: #22d3ee;
+    --edge: #141414;
+    --panel: #141414;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.5 "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 32px 16px 64px;
+  }
+
+  h1 { margin: 0 0 6px; font-size: 22px; text-align: center; letter-spacing: -0.01em; }
+  .lead { margin: 0 auto 28px; max-width: 620px; color: var(--muted); text-align: center; }
+
+  /* ── The stamps ─────────────────────────────────────────────────────── */
+
+  .row {
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+    padding: 2.5rem 1rem 3rem;
+    overflow-x: auto;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: var(--depth);
+    flex: 0 0 11rem;
+  }
+
+  .wrap.is-open { z-index: 20; }
+
+  /* The stamp and its leaf move as one: the lift, the straightening and the
+     small grow are on this box. Its perspective is the leaf's camera, set at
+     the hinge, so the leaf's far edge never crosses back over the face. */
+  .stamp {
+    position: relative;
+    perspective: var(--perspective);
+    perspective-origin: 100% 50%;
+    transform: translateY(var(--lift, 0px)) rotate(var(--tilt, 0deg)) scale(var(--grow, 1));
+    transform-origin: center bottom;
+    transition: opacity 150ms ease, filter 180ms ease;
+  }
+
+  .wrap[data-side="left"] .stamp { perspective-origin: 0% 50%; }
+
+  /* The stamps behind the open one: dimmed and blurred, as on the site. */
+  .row[data-focus] .wrap:not(.is-open) .stamp {
+    opacity: 0.7;
+    filter: blur(1.5px);
+  }
+
+  /* One sheet of stamp paper: a flat fill inset from the edges, and a row of
+     circles round the edge that the fill does not cover, which reads as the
+     perforation. Four one-pixel drop shadows trace the cut edge. */
+  .paper {
+    --r: 0.58rem;
+    --paper: color-mix(in srgb, var(--surface) 96%, var(--ink));
+    background-image:
+      linear-gradient(var(--paper) 0 0),
+      radial-gradient(var(--r), transparent calc(100% - 0.5px), var(--paper));
+    background-repeat: no-repeat, round;
+    background-position: 50%, calc(var(--r) * -1.5) calc(var(--r) * -1.5);
+    background-size:
+      calc(100% - var(--r) * 3) calc(100% - var(--r) * 3),
+      calc(var(--r) * 3) calc(var(--r) * 3);
+    filter:
+      drop-shadow(1px 0 0 var(--edge))
+      drop-shadow(-1px 0 0 var(--edge))
+      drop-shadow(0 1px 0 var(--edge))
+      drop-shadow(0 -1px 0 var(--edge));
+  }
+
+  /* The inner frame line, in the company's colour. The inside of the fold
+     has its colour from the start (Rahul, 4 November 2026): it is there,
+     under the cover, before the fold opens, not tinted as it opens. Only the
+     cover, the outside, is in plain ink. */
+  .paper::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--r) + 0.28rem);
+    border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+    border-radius: 0.2rem;
+    pointer-events: none;
+  }
+
+  .face {
+    position: relative;
+    display: flex;
+    min-height: 11.5rem;
+    flex-direction: column;
+    align-items: center;
+    padding: 1.18rem;
+    text-align: center;
+  }
+
+  /* The logo, at each company's own width and shape, as on the home page.
+     On the inside of the fold it is the real logo in its own colours, from
+     its file in public/logos, with the light-ink twin in Dark (Rahul, 4
+     November 2026: one flat colour looked odd on a logo that has several).
+     SafeGold's mark is one colour, so it has no real file and takes its gold.
+     The cover keeps the plain ink mark. */
+  .logo-slot {
+    display: flex;
+    width: 100%;
+    min-height: 2.4rem;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo {
+    width: var(--logo-w);
+    aspect-ratio: var(--logo-ratio);
+    -webkit-mask: var(--logo) center / contain no-repeat;
+    mask: var(--logo) center / contain no-repeat;
+    background: var(--tone);
+  }
+
+  .wrap[data-real] .face:not(.cover) .logo {
+    -webkit-mask: none;
+    mask: none;
+    background: var(--logo-real) center / contain no-repeat;
+  }
+
+  .years { margin-top: 0.5rem; font-size: 1.125rem; font-weight: 700; }
+
+  .count {
+    font-family: "Geist Mono", ui-monospace, monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .count b { font-weight: 400; color: var(--accent); }
+
+  .arc {
+    margin-top: 0.75rem;
+    font-family: "Caveat", cursive;
+    font-size: 1.2rem;
+    line-height: 1;
+    color: color-mix(in srgb, var(--ink) 78%, var(--muted));
+  }
+
+  .cta {
+    margin-top: auto;
+    padding-top: 0.75rem;
+    font-size: 11px;
+    font-weight: 500;
+    color: color-mix(in srgb, var(--tone) 80%, var(--ink));
+  }
+
+  /* The leaf: the top half of the fold, as wide as the face and hinged at
+     its edge. It turns about the hinge from -180deg (folded flat on the face,
+     outside up) to 0 (flat beside it, inside up), lifting toward the viewer on
+     the way. The left pair's leaf is a mirror image.
+
+     Two sides, each its own sheet of paper: the outside (the cover, the stamp
+     face as it is at rest) and the inside (the details). Each hides its back,
+     so the cover shows while the leaf is past upright on the face's side and
+     the inside shows after. No filter, opacity or overflow on the leaf itself:
+     any of them would flatten the two sides into one. */
+  .leaf {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    width: 100%;
+    transform-style: preserve-3d;
+    transform-origin: left center;
+    transform: rotateY(var(--angle, -180deg));
+    pointer-events: none;
+  }
+
+  .wrap[data-side="left"] .leaf {
+    left: auto;
+    right: 100%;
+    transform-origin: right center;
+  }
+
+  .side {
+    position: absolute;
+    inset: 0;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+  }
+
+  /* The cover faces the other way, so it reads the right way round when the
+     leaf lies on the face. */
+  .side.cover { transform: rotateY(180deg); }
+
+  .side.inside {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 1.18rem 1.35rem;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--muted);
+    text-align: left;
+  }
+
+  .wrap[data-side="left"] .side.inside { text-align: right; }
+
+  .side.inside .role { color: var(--ink); font-size: 13px; font-weight: 600; }
+  .side.inside .proof { margin-top: 6px; text-wrap: pretty; }
+  .side.inside .text { position: relative; opacity: var(--text-on, 0); }
+
+  /* The cover keeps the resting ink; only the face under it takes colour. */
+  .side.cover .logo { background: var(--ink); }
+  .side.cover .cta { color: var(--muted); }
+  .side.cover::before {
+    border-color: color-mix(in srgb, var(--muted) 20%, transparent);
+  }
+
+  /* Dark only: light falls across the leaf as it turns, darkest when it
+     stands upright and at the crease, gone when it lies flat; and the face
+     under the leaf darkens a little where the leaf is about to lift off it.
+     In Light the grey read as dirt on the paper (Rahul, 4 November 2026), so
+     there the fold shows by its shape alone. Inset to the paper's flat fill,
+     so the holes round the edge stay clear. */
+  .shade {
+    position: absolute;
+    inset: calc(var(--r) * 1.5);
+    display: none;
+    opacity: var(--shade, 0);
+    pointer-events: none;
+  }
+
+  :root[data-theme="dark"] .shade { display: block; }
+
+  .side.inside .shade { background: linear-gradient(to right, rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.04)); }
+  .side.cover .shade { background: linear-gradient(to left, rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.04)); }
+  .wrap[data-side="left"] .side.inside .shade { background: linear-gradient(to left, rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.04)); }
+  .wrap[data-side="left"] .side.cover .shade { background: linear-gradient(to right, rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.04)); }
+
+  .face .cast {
+    position: absolute;
+    inset: calc(var(--r) * 1.5);
+    display: none;
+    background: rgb(0 0 0 / 0.2);
+    opacity: var(--cast, 0);
+    pointer-events: none;
+  }
+
+  :root[data-theme="dark"] .face .cast { display: block; }
+
+  /* ── The tuning panel ───────────────────────────────────────────────── */
+
+  .panel {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+    display: grid;
+    gap: 12px 24px;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    font-size: 13px;
+  }
+
+  .panel label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
+  .panel .head { display: flex; justify-content: space-between; color: var(--ink); }
+  .panel output { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .panel .hint { font-size: 12px; color: var(--muted); }
+  .panel input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .panel .checks { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+  .panel .checks label { flex-direction: row; align-items: center; gap: 8px; color: var(--ink); }
+  .panel select, .panel button {
+    font: inherit;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 12px;
+  }
+  .panel button { cursor: pointer; }
+  .panel .buttons { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+
+  .readout {
+    margin: 14px auto 0;
+    max-width: 760px;
+    text-align: center;
+    font-family: "Geist Mono", ui-monospace, monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+  <h1>Stamp fold, iPhone Duo style</h1>
+  <p class="lead">Hover a stamp. Each stamp is folded in two, like the iPhone Duo when it is shut. The top half lifts at its free edge and opens to the other side, with the details inside. Use the panel to change the bounce, the speed and the depth, or drag the fold by hand.</p>
+
+  <div class="row" id="row"></div>
+
+  <div class="panel">
+    <label>
+      <span class="head">Bounce <output id="bounceOut"></output></span>
+      <input id="bounce" type="range" min="0.35" max="1" step="0.01" value="0.85">
+    </label>
+    <label>
+      <span class="head">Speed <output id="speedOut"></output></span>
+      <input id="speed" type="range" min="250" max="1600" step="10" value="760">
+    </label>
+    <label>
+      <span class="head">Depth <output id="depthOut"></output></span>
+      <input id="depth" type="range" min="300" max="3000" step="10" value="2000">
+      <small class="hint">How far your eye is from the stamp. Lower is stronger 3D.</small>
+    </label>
+    <label>
+      <span class="head">Fold by hand <output id="foldOut"></output></span>
+      <input id="fold" type="range" min="0" max="110" step="1" value="0">
+    </label>
+    <div class="checks">
+      <label><input id="slow" type="checkbox"> Slow motion (6 times slower)</label>
+      <label><input id="closeBounce" type="checkbox"> Bounce on close too</label>
+    </div>
+    <div class="buttons">
+      <label>
+        <span class="head">Hold open</span>
+        <select id="hold"><option value="">None</option></select>
+      </label>
+      <button id="replay" type="button">Replay</button>
+      <button id="theme" type="button">Dark</button>
+    </div>
+  </div>
+  <p class="readout" id="readout">Hover a stamp to start.</p>
+
+<script>
+  /* The four stamps, as on the home page (CursorTooltipBio.tsx). */
+  const STAMPS = [
+    { company: "Equicomtech", logo: "/logos/Equicom%20Logo.svg", real: "/logos/Equicom%20Logo.svg",
+      realDark: "/logos/Equicom%20Logo-night.svg", logoW: "7.1rem", ratio: "266 / 79", years: "2025 – Now", count: "1 yr", current: true,
+      arc: "Leadership arc", role: "Design Lead", sector: "Fintech",
+      proof: "Built the design team, 0 to 4 · product under NDA", tone: "#de4701", toneDark: "#ff712f" },
+    { company: "Entytle", logo: "/logos/Entytle%20Logo.png", real: "/logos/Entytle%20Logo.png",
+      realDark: "/logos/Entytle%20Logo-night.webp", logoW: "6.75rem", ratio: "266 / 68", years: "2022 – 2024", count: "2 yrs",
+      arc: "Productivity arc", role: "UX Designer", sector: "B2B SaaS",
+      proof: "Sole designer · 4 products · retention up 7%", cta: true, tone: "#3060b0", toneDark: "#6b97e6" },
+    { company: "Detrix / Synclo", logo: "/logos/Synclo%20Logo.svg", real: "/logos/Synclo%20Logo.svg",
+      realDark: "/logos/Synclo%20Logo-night.svg", logoW: "7rem", ratio: "266 / 83", years: "2020 – 2022", count: "2 yrs",
+      arc: "Grinding arc", role: "UI/UX Designer", sector: "Web3 · Healthcare",
+      proof: "4 OPD products · adopted by 3 hospitals", cta: true, tone: "#725ff5", toneDark: "#9a8cff" },
+    { company: "SafeGold and other internships", logo: "/logos/safegold-mark.webp",
+      logoW: "7rem", ratio: "473 / 120", years: "2019 – 2020", count: "1 yr",
+      arc: "Learning arc", role: "Internships", sector: "Graphic · Web",
+      proof: "12+ commercial websites · 40+ graphics", tone: "#b8901f", toneDark: "#d9b44a" },
+  ];
+
+  const row = document.getElementById("row");
+  const $ = (id) => document.getElementById(id);
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* Theme: ?theme=dark|light, then the button. */
+  const params = new URLSearchParams(location.search);
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    $("theme").textContent = theme === "dark" ? "Light" : "Dark";
+    stamps.forEach((s) => {
+      const dark = theme === "dark";
+      s.wrap.style.setProperty("--tone", dark ? s.data.toneDark : s.data.tone);
+      if (s.data.real) s.wrap.style.setProperty("--logo-real", `url("${dark ? s.data.realDark : s.data.real}")`);
+    });
+  }
+
+  /* Build the stamps. */
+  const stamps = STAMPS.map((data, i) => {
+    const side = i < STAMPS.length / 2 ? "right" : "left";
+    const tilt = -3 + (6 * i) / (STAMPS.length - 1);
+    const wrap = document.createElement("div");
+    wrap.className = "wrap";
+    wrap.dataset.side = side;
+    wrap.style.setProperty("--depth", String(STAMPS.length - i));
+    wrap.style.setProperty("--logo", `url("${data.logo}")`);
+    wrap.style.setProperty("--logo-w", data.logoW);
+    wrap.style.setProperty("--logo-ratio", data.ratio);
+    if (data.real) wrap.dataset.real = "";
+    const faceContent = `
+          <span class="logo-slot"><span class="logo" role="img" aria-label="${data.company}"></span></span>
+          <span class="years">${data.years}</span>
+          <span class="count">${data.count}${data.current ? ' <b>· Current</b>' : ""}</span>
+          <span class="arc">${data.arc}</span>
+          ${data.cta ? '<span class="cta">Read the case study →</span>' : ""}`;
+    wrap.innerHTML = `
+      <div class="stamp">
+        <div class="face paper">
+          ${faceContent}
+          <span class="cast"></span>
+        </div>
+        <div class="leaf">
+          <div class="side cover paper face" aria-hidden="true">
+            ${faceContent}
+            <span class="shade"></span>
+          </div>
+          <div class="side inside paper">
+            <span class="shade"></span>
+            <span class="text role">${data.role}</span>
+            <span class="text">${data.sector}</span>
+            <span class="text proof">${data.proof}</span>
+          </div>
+        </div>
+      </div>`;
+    row.append(wrap);
+    $("hold").append(new Option(data.company, String(i)));
+    return { data, wrap, leaf: wrap.querySelector(".leaf"), side, tilt, x: 0, v: 0, target: 0, frozen: false };
+  });
+
+  setTheme(params.get("theme") === "dark" ? "dark" : "light");
+
+  /* ── The spring ──────────────────────────────────────────────────────
+     A damped spring, stepped each frame: the bounce is the damping ratio
+     (1 is no overshoot; 0.85 runs about 1% past, which on a 180 degree turn
+     is about 2 degrees past flat), the speed is the time of one swing.
+     Closing uses a damping of 1 unless "Bounce on close" is on. */
+  /* Rahul's tuning, 4 November 2026: bounce 0.85 (about 1% past flat),
+     speed 760 ms, depth 2000 px. */
+  const tune = { bounce: 0.85, speed: 760, depth: 2000, slow: false, closeBounce: false, hold: -1 };
+
+  function overshoot(z) {
+    return z >= 1 ? 0 : Math.exp((-Math.PI * z) / Math.sqrt(1 - z * z)) * 100;
+  }
+
+  function step(s, dt) {
+    const opening = s.target > s.x || s.target === 1;
+    const zeta = opening || tune.closeBounce ? tune.bounce : 1;
+    const response = (opening ? tune.speed : tune.speed * 0.7) / 1000;
+    const w = (2 * Math.PI) / response;
+    const a = -w * w * (s.x - s.target) - 2 * zeta * w * s.v;
+    s.v += a * dt;
+    s.x += s.v * dt;
+    if (Math.abs(s.x - s.target) < 0.0005 && Math.abs(s.v) < 0.0005) {
+      s.x = s.target;
+      s.v = 0;
+    }
+  }
+
+  /* Everything on screen comes from one number per stamp, x: 0 folded, 1 open,
+     a little over 1 while it overshoots. */
+  function apply(s) {
+    const x = s.x;
+    const sign = s.side === "right" ? -1 : 1;
+    const angle = sign * 180 * (1 - x);
+    const rad = (Math.abs(angle) * Math.PI) / 180;
+    const st = s.wrap.style;
+    st.setProperty("--angle", `${angle.toFixed(2)}deg`);
+    st.setProperty("--shade", Math.min(1, Math.abs(Math.sin(rad)) * 1.2).toFixed(3));
+    /* The face under the leaf is shaded while the leaf is low over it. */
+    st.setProperty("--cast", (x > 0.005 && x < 0.5 ? Math.sin(Math.min(1, x * 4) * Math.PI / 2) * (1 - x * 2) : 0).toFixed(3));
+    st.setProperty("--text-on", Math.min(1, Math.max(0, (x - 0.5) / 0.3)).toFixed(3));
+    st.setProperty("--lift", `${(-5 * x).toFixed(2)}px`);
+    st.setProperty("--tilt", `${(s.tilt * (1 - x)).toFixed(3)}deg`);
+    st.setProperty("--grow", (1 + 0.04 * x).toFixed(4));
+    s.leaf.style.pointerEvents = x > 0.4 ? "auto" : "none";
+    s.wrap.classList.toggle("is-open", x > 0.02 || s.target === 1);
+  }
+
+  function focusRow() {
+    const any = stamps.some((s) => s.target === 1 || s.x > 0.02);
+    if (any) row.dataset.focus = "";
+    else delete row.dataset.focus;
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    let dt = Math.min(0.034, (now - last) / 1000);
+    last = now;
+    if (tune.slow) dt /= 6;
+    for (const s of stamps) {
+      if (s.frozen) continue;
+      if (reduceMotion) {
+        s.x = s.target;
+        s.v = 0;
+      } else if (s.x !== s.target || s.v !== 0) {
+        step(s, dt);
+      }
+      apply(s);
+    }
+    focusRow();
+    const active = stamps.find((s) => s.target === 1 || s.x > 0.02);
+    $("readout").textContent = active
+      ? `${active.data.company}: fold ${(active.x * 100).toFixed(0)}%, leaf at ${(180 * (1 - active.x)).toFixed(1)}° from flat`
+      : "Hover a stamp to start.";
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* Hover opens; leaving closes. A tap on a touch screen toggles. */
+  stamps.forEach((s, i) => {
+    s.wrap.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "mouse") s.target = 1;
+    });
+    s.wrap.addEventListener("pointerleave", (e) => {
+      if (e.pointerType === "mouse" && tune.hold !== i) s.target = 0;
+    });
+    s.wrap.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse" && tune.hold !== i) s.target = s.target === 1 ? 0 : 1;
+    });
+  });
+
+  /* ── The panel ────────────────────────────────────────────────────── */
+
+  function syncOutputs() {
+    $("bounceOut").textContent = `${tune.bounce.toFixed(2)} · ${overshoot(tune.bounce).toFixed(0)}% past`;
+    $("speedOut").textContent = `${tune.speed} ms`;
+    $("depthOut").textContent = `${tune.depth} px`;
+    document.documentElement.style.setProperty("--perspective", `${tune.depth}px`);
+  }
+
+  $("bounce").addEventListener("input", (e) => { tune.bounce = Number(e.target.value); syncOutputs(); });
+  $("speed").addEventListener("input", (e) => { tune.speed = Number(e.target.value); syncOutputs(); });
+  $("depth").addEventListener("input", (e) => { tune.depth = Number(e.target.value); syncOutputs(); });
+  $("slow").addEventListener("change", (e) => { tune.slow = e.target.checked; });
+  $("closeBounce").addEventListener("change", (e) => { tune.closeBounce = e.target.checked; });
+
+  $("hold").addEventListener("change", (e) => {
+    tune.hold = e.target.value === "" ? -1 : Number(e.target.value);
+    stamps.forEach((s, i) => {
+      s.frozen = false;
+      s.target = i === tune.hold ? 1 : 0;
+    });
+  });
+
+  /* Fold by hand: drives the held stamp, or the first one, straight to the
+     slider's position, with the spring off while the slider is held. */
+  const fold = $("fold");
+  const handStamp = () => stamps[tune.hold >= 0 ? tune.hold : 0];
+  fold.addEventListener("pointerdown", () => { handStamp().frozen = true; });
+  fold.addEventListener("input", () => {
+    const s = handStamp();
+    s.frozen = true;
+    s.x = Number(fold.value) / 100;
+    s.v = 0;
+    apply(s);
+    focusRow();
+    $("foldOut").textContent = `${fold.value}%`;
+  });
+  const letGo = () => {
+    const s = handStamp();
+    if (!s.frozen) return;
+    s.frozen = false;
+    s.target = tune.hold >= 0 ? 1 : 0;
+  };
+  fold.addEventListener("pointerup", letGo);
+  fold.addEventListener("change", letGo);
+
+  $("replay").addEventListener("click", () => {
+    const s = handStamp();
+    s.x = 0;
+    s.v = 0;
+    s.target = 1;
+    if (tune.hold < 0) setTimeout(() => { s.target = 0; }, (tune.slow ? 6 : 1) * (tune.speed * 2 + 600));
+  });
+
+  $("theme").addEventListener("click", () => {
+    setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  });
+
+  $("foldOut").textContent = "0%";
+  syncOutputs();
+</script>
+</body>
+</html>

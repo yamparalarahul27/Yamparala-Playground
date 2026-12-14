@@ -1,0 +1,21 @@
+/* One fixed layer over the whole page for the petals. Under the Ask bar
+   (z 10000) so the composer stays clean, over everything else. */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+/* A lens with two pointed ends reads as a petal at 8 to 16px. The top-left
+   origin keeps the keyframes' translate in page pixels. */
+.petal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 150% 0 150% 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
