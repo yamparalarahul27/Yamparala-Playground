@@ -55,6 +55,15 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    slug: "daxp",
+    title: "DaxP",
+    status: "Exploring",
+    summary: "A mobile healthcare app for booking vaccines, managing prescriptions and finding care.",
+    standing: "Explore 109 screens and panels. Swipe between views or scan the QR code to continue on your phone. All services are simulated.",
+    href: "/daxp",
+    preview: { src: "/portfolio/Experiments/daxp-480.webp", alt: "DaxP welcome, home and family care screens" },
+  },
+  {
     slug: "teampuzzle",
     title: "Team Puzzle",
     status: "Exploring",

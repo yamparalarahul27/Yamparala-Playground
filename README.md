@@ -7,6 +7,7 @@ The interaction pieces I am trying out, each one you can try, with where it stan
 | Path | Piece | Where it stands |
 | --- | --- | --- |
 | `/` | The Playground: every piece, with a still and a link to try it | |
+| `/daxp` | DaxP mobile healthcare prototype | Exploring |
 | `/teampuzzle` | Team Puzzle task boards, dialogs and calendars | Exploring |
 | `/freightquote` | FreightQuote guest flow and quote request | Exploring |
 | `/finfold` | FinFold portfolio dashboard and Jin assistant | Exploring |
@@ -67,6 +68,12 @@ The views and screen registry live in `src/app/finfold`, with local artwork in `
 ## FreightQuote
 
 Open `/freightquote` and choose **Get a Quote Now** and **Continue as Guest**. The seven views use the shared screen controls. Shipment entries stay in memory for the current visit. The map, prices, sign-in screens and carrier offers are design examples. No credentials are collected and no shipment is booked.
+
+## DaxP
+
+Open `/daxp` for the mobile healthcare prototype. Click through the linked screens, swipe horizontally or choose a view from the desktop selector. On a phone, tap the top left corner to show the selector. Each screen has its own URL, including `/daxp#home`. Forms, health services, camera access and payments are simulated.
+
+The shared MobileShowcase component provides Canvas and Device views. For local QR testing set `NEXT_PUBLIC_PREVIEW_HOST` to your computer’s LAN address before running the server or building. Hosted previews use the current URL.
 
 ## Team Puzzle
 
