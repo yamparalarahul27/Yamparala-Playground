@@ -1,0 +1,76 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { screens } from "./screens";
+import styles from "./showcase.module.css";
+
+const groups = Array.from(new Set(screens.map(s => s.group)));
+function subscribe(notify: () => void) {
+  window.addEventListener("hashchange", notify);
+  return () => window.removeEventListener("hashchange", notify);
+}
+
+function currentScreen() {
+  return Math.max(0, screens.findIndex(s => s.slug === location.hash.slice(1)));
+}
+
+export default function Showcase() {
+  const index = useSyncExternalStore(subscribe, currentScreen, () => 0);
+  const { View, title } = screens[index];
+  const stage = useRef<HTMLDivElement>(null);
+  const [hidden, setHidden] = useState(false);
+  const [actualSize, setActualSize] = useState(false);
+
+  useEffect(() => {
+    const element = stage.current!;
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      const fit = Math.min(contentRect.width / 1512, contentRect.height / 982);
+      element.style.setProperty("--fit", String(fit));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    stage.current?.scrollTo(0, 0);
+    function navigate(event: KeyboardEvent) {
+      if (event.target instanceof HTMLSelectElement || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === "Escape") setHidden(value => !value);
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        const next = screens[index + (event.key === "ArrowLeft" ? -1 : 1)];
+        if (next) location.hash = next.slug;
+      }
+    }
+    window.addEventListener("keydown", navigate);
+    return () => window.removeEventListener("keydown", navigate);
+  }, [index]);
+
+  return (
+    <main className={styles.viewer}>
+      <div ref={stage} className={styles.stage}>
+        <section aria-label={title} className={styles.frame} style={actualSize ? { zoom: 1 } : undefined}>
+          <View />
+        </section>
+      </div>
+      {hidden ? (
+        <button className={styles.reveal} onClick={() => setHidden(false)} aria-label="Show screen controls">⌃</button>
+      ) : (
+        <nav aria-label="PubKey design screens" className={styles.controls}>
+          <Link href="/" aria-label="Return to Playground">↖ <span>Playground</span></Link>
+          <button aria-label="Previous screen" disabled={!index} onClick={() => location.hash = screens[index - 1].slug}>←</button>
+          <select aria-label="Choose screen" value={screens[index].slug} onChange={e => location.hash = e.target.value}>
+            {groups.map(group => <optgroup key={group} label={group}>
+              {screens.map((screen, n) => screen.group === group &&
+                <option key={screen.id} value={screen.slug}>{String(n + 1).padStart(2,"0")} / {screens.length}　{screen.title}</option>)}
+            </optgroup>)}
+          </select>
+          <button aria-label="Next screen" disabled={index === screens.length - 1} onClick={() => location.hash = screens[index + 1].slug}>→</button>
+          <button onClick={() => setActualSize(!actualSize)} title="Toggle actual size">{actualSize ? "Fit" : "100%"}</button>
+          <button onClick={() => setHidden(true)} aria-label="Hide screen controls" title="Hide controls (Esc)">⌄</button>
+        </nav>
+      )}
+    </main>
+  );
+}

@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="40" height="20" viewBox="0 0 40 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Switch">
+<rect x="0.299155" y="0.299155" width="39.4017" height="19.4017" rx="9.70084" stroke="#9CA3AF" stroke-width="0.59831"/>
+<path id="Vector" d="M10 2C5.576 2 2 5.576 2 10C2 14.424 5.576 18 10 18C14.424 18 18 14.424 18 10C18 5.576 14.424 2 10 2ZM14 12.872L12.872 14L10 11.128L7.128 14L6 12.872L8.872 10L6 7.128L7.128 6L10 8.872L12.872 6L14 7.128L11.128 10L14 12.872Z" fill="#9CA3AF"/>
+</g>
+</svg>

@@ -55,6 +55,15 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    slug: "pubkey",
+    title: "PubKey",
+    status: "Exploring",
+    summary: "A desktop interface for joining Solana communities, browsing NFT collections and managing Discord roles.",
+    standing: "Explore 60 screens from my Figma designs. Sign-in, wallet linking and admin actions are simulated.",
+    href: "/pubkey",
+    preview: { src: "/portfolio/Experiments/pubkey-480.webp", alt: "PubKey’s IslandDAO collection with pixel art NFTs" },
+  },
+  {
     slug: "previous-homepage",
     title: "The previous homepage",
     status: "Shipped",

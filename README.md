@@ -7,6 +7,7 @@ The interaction pieces I am trying out, each one you can try, with where it stan
 | Path | Piece | Where it stands |
 | --- | --- | --- |
 | `/` | The Playground: every piece, with a still and a link to try it | |
+| `/pubkey` | PubKey desktop design showcase with 60 linked screens | Exploring |
 | `/previous-homepage` | My previous homepage, preserved as it was | Shipped |
 | `/interactive` | My site as a design canvas, on a green cutting mat | Exploring, and a demo here |
 | `/blossom` | A pixel blossom tree, inspired by Bangalore's pink trumpet trees | Exploring |
@@ -46,3 +47,10 @@ The code is MIT (see `LICENSE`). The licence does not cover:
 - Mello's art and John Phamous's picture are John's, and they are not in this repo: Mello's playground loads them from www.hirahul.xyz (`src/lib/mello-assets.ts`).
 - Product screenshots, illustrations, photos and logos under `public/`: they belong to their owners, and are here only to show my work.
 - The Allo font (`src/app/interactive/allo/`), under the SIL Open Font License (`OFL.txt` beside it).
+
+
+## PubKey
+
+The screen picker and left/right arrow keys step through the original desktop frames. Esc hides or restores the controls. Use 100% to inspect details at native size and Fit to see the whole layout. Each state has a shareable URL, for example `/pubkey#admin-dashboard`.
+
+The screen registry in `src/app/pubkey/screens.tsx` maps Figma frame IDs to React views. Shared compositions live in Common.tsx and the individual flows live in Discovery, Community, NFT, Admin and Profile. Artwork is local to `public/pubkey`. This is a visual prototype with selected links between states. No account, blockchain, Discord or admin operations are performed.
