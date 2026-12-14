@@ -1,0 +1,344 @@
+section.frame {
+  color-scheme: light;
+  font:
+    16px/20px var(--freight-inter),
+    sans-serif;
+  color: #153056;
+}
+section.frame a:hover {
+  filter: brightness(0.94);
+}
+.frame :is(button, select, summary) {
+  cursor: pointer;
+}
+.frame :is(input, select, textarea, button):focus-visible {
+  outline: 2px solid #388bff;
+  outline-offset: 1px;
+}
+.logo {
+  width: 56.69px;
+  height: 35px;
+  background: url("/freightquote/logo.png") 58.78% 31.03% / 151.26% 244.98%;
+}
+.flag {
+  width: 23px;
+  height: 17px;
+  background:
+    radial-gradient(circle, transparent 1px, #163588 1px 2px, transparent 2px),
+    linear-gradient(#ff941a 33%, white 33% 67%, #198508 67%);
+}
+.canvas {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-inline: 24px;
+  height: 802px;
+  background: #f9fafb;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  padding-inline: 60px;
+}
+.canvas::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -56.6px;
+  top: 129px;
+  width: 1632.34px;
+  height: 577.96px;
+  opacity: 0.3;
+  transform: rotate(0.36deg) skewX(0.59deg);
+  background: url("/freightquote/wave.svg") center/100% 100%;
+}
+.start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 16px;
+  color: white;
+  background: #1d7afc;
+  border-radius: 40px;
+  font-size: 18px;
+  font-weight: 500;
+}
+.start::after {
+  content: "";
+  width: 32px;
+  height: 32px;
+  background: url("/freightquote/arrow.svg") center/contain;
+}
+.card {
+  background: white;
+  width: 1000px;
+  height: 738px;
+  padding: 20px;
+  border-radius: 4px;
+  box-shadow: 0 4px 4px #00000024;
+}
+.close {
+  width: 24px;
+  height: 24px;
+  background: url("/freightquote/close.svg") center/contain;
+}
+.progress {
+  width: 204px;
+  border-right: 1px solid #e5e7eb;
+  padding-top: 12px;
+}
+.progress a {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 18px;
+  font-weight: 500;
+  position: relative;
+  margin-bottom: 67px;
+  color: #9ca3af;
+}
+.progress a:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 44px;
+  left: 12px;
+  height: 43px;
+  border-left: 1px solid #d1d5db;
+}
+.progress span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+  border-radius: 50%;
+  border: 1px solid #d1d5db;
+}
+.progress a[aria-current] {
+  color: #1d7afc;
+}
+.progress a[aria-current] span {
+  color: white;
+  background: #388bff;
+  border: none;
+}
+.progress .done {
+  color: #22a06b;
+}
+.progress .done span {
+  border: 0;
+  color: transparent;
+  background: url("/freightquote/check.svg") center/contain;
+}
+.primary,
+.secondary {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  height: 52px;
+  font-weight: 500;
+  border-radius: 6px;
+  background: #4879f8;
+  color: white;
+}
+.secondary {
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 14px;
+  height: 46px;
+  border-radius: 4px;
+}
+.title,
+.label {
+  font-size: 18px;
+  font-weight: 500;
+  color: #020d19;
+}
+.label {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.card i {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  vertical-align: bottom;
+  background: url("/freightquote/info.svg") center/contain;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  margin-bottom: 4px;
+  font-weight: 500;
+  color: #020d19;
+  font-size: 14px;
+}
+.field,
+.unit {
+  display: block;
+  width: 100%;
+  height: 48px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: 11px;
+  font:
+    400 16px/24px var(--freight-inter),
+    sans-serif;
+  color: #153056;
+}
+.field::placeholder,
+select.field:has(option[value=""]:checked) {
+  color: #6b7280;
+}
+select.field,
+.unit,
+.review summary {
+  appearance: none;
+  background: url("/freightquote/down.svg") no-repeat right 12px center/18px;
+}
+.unit {
+  width: 71px;
+  height: 32px;
+  background-color: #f9fafb;
+  font-size: 14px;
+  padding: 3px 10px;
+}
+textarea.field {
+  height: 84px;
+  margin-top: 8px;
+  resize: none;
+}
+.map {
+  width: 100%;
+  height: 346px;
+  border-radius: 4px;
+  margin-top: 12px;
+  background: url("/freightquote/map.png") center/cover;
+}
+.toggle {
+  width: 44px;
+  height: 24px;
+  border-radius: 24px;
+  background: #e2e8f0;
+  padding: 2px;
+}
+.toggle::before {
+  display: block;
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #0002;
+}
+.toggle[aria-checked="true"] {
+  background: #4879f8;
+}
+.toggle[aria-checked="true"]::before {
+  transform: translateX(20px);
+}
+.review {
+  position: relative;
+  height: 48px;
+}
+.review summary {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  background-color: #f9fafb;
+  padding-inline: 12px;
+  border-radius: 6px;
+  color: #020d19;
+  font-size: 18px;
+  font-weight: 500;
+}
+.review[open] {
+  position: relative;
+  z-index: 1;
+  margin-bottom: -192px;
+  height: 240px;
+  background: white;
+  overflow: auto;
+  box-shadow: 0 2px 8px #0002;
+}
+.review[open] summary {
+  position: sticky;
+  top: 0;
+}
+.review :is(p, a) {
+  display: block;
+  padding: 6px 12px;
+  overflow-wrap: anywhere;
+}
+.estimate,
+.offers article {
+  padding: 12px;
+  box-shadow: inset 0 0 0 1px #f3f4f6;
+  border-radius: 8px;
+}
+.estimate {
+  height: 168px;
+}
+.estimate h3 {
+  margin-bottom: 12px;
+}
+.estimate div {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 500;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.estimate div:not(:last-child) span {
+  font-weight: 400;
+}
+.estimate div:last-child {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid #f3f4f6;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.offers {
+  display: flex;
+  gap: 12px;
+  width: 742px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.offers article {
+  display: flex;
+  flex: none;
+  width: 270px;
+  flex-direction: column;
+  gap: 12px;
+}
+.offers .secondary {
+  flex: none;
+  height: 36px;
+}
+.frame :is(h1, h2, h3) {
+  font-family: inherit;
+  letter-spacing: normal;
+}
+.frame :is(h1, h2, h3, p) {
+  text-wrap: wrap;
+}
+.frame input[list] {
+  background: url("/freightquote/down.svg") no-repeat right 12px center/18px;
+}
+.frame input[list]::-webkit-calendar-picker-indicator {
+  opacity: 0;
+}
+.frame input[list]::placeholder {
+  color: #9ca3af;
+}
+.frame textarea::placeholder {
+  letter-spacing: -0.12px;
+}

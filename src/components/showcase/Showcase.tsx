@@ -47,7 +47,7 @@ export default function Showcase({ screens, name, height, className = "" }: {
   useEffect(() => {
     stage.current?.scrollTo(0, 0);
     function navigate(event: KeyboardEvent) {
-      if (event.target instanceof HTMLSelectElement || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === "Escape") setHidden(value => !value);
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();

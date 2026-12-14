@@ -55,6 +55,15 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    slug: "freightquote",
+    title: "FreightQuote",
+    status: "Exploring",
+    summary: "An air and ocean freight quote from shipment details to carrier offers.",
+    standing: "Continue as a guest to try the four steps. Prices are examples. Signing in and saving a quote are simulated.",
+    href: "/freightquote",
+    preview: { src: "/portfolio/Experiments/freightquote-480.webp", alt: "FreightQuote shipment form and four-step progress indicator" },
+  },
+  {
     slug: "finfold",
     title: "FinFold",
     status: "Exploring",

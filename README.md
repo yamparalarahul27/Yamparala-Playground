@@ -7,6 +7,7 @@ The interaction pieces I am trying out, each one you can try, with where it stan
 | Path | Piece | Where it stands |
 | --- | --- | --- |
 | `/` | The Playground: every piece, with a still and a link to try it | |
+| `/freightquote` | FreightQuote guest flow and quote request | Exploring |
 | `/finfold` | FinFold portfolio dashboard and Jin assistant | Exploring |
 | `/pubkey` | PubKey desktop design showcase with 60 linked screens | Exploring |
 | `/previous-homepage` | My previous homepage, preserved as it was | Shipped |
@@ -61,3 +62,7 @@ The screen registry in `src/app/pubkey/screens.tsx` maps Figma frame IDs to Reac
 Open `/finfold` to view the five desktop states. Select the allocation chart to see the sector breakdown, then select it again to open stock insights. Select Jin in the sidebar and double-click the allocation panel to open the assistant. The figures and prompts are static.
 
 The views and screen registry live in `src/app/finfold`, with local artwork in `public/finfold`. FinFold and PubKey share the screen controls in `src/components/showcase`.
+
+## FreightQuote
+
+Open `/freightquote` and choose **Get a Quote Now** and **Continue as Guest**. The seven views use the shared screen controls. Shipment entries stay in memory for the current visit. The map, prices, sign-in screens and carrier offers are design examples. No credentials are collected and no shipment is booked.
