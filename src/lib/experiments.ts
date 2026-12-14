@@ -45,7 +45,7 @@ export type Experiment = {
    *  runs before the first paint, which a route change never runs. */
   fullLoad?: true;
   /** A still of the piece, 480 by 360, shown in place of anything live. */
-  preview?: { src: string; alt: string };
+  preview: { src: string; alt: string };
   /** A larger still, 16:10 and sharp at 2x, that the Playground shows across
    *  the full column in place of `preview` (Rahul, 19 November 2026: the Metro
    *  card should use the full width, with an HD shot of the running app).
@@ -180,6 +180,7 @@ export const EXPERIMENTS: Experiment[] = [
     summary: "An AgentUX experiment in browsing the catalogue by eye: a hand-picked wall of screens, laid out to be scanned rather than searched.",
     standing: "AgentUX has grown from a catalogue into a tracker for designers who work with AI, so the wall is not shipping. Its page keeps the clip and the questions it is still open on.",
     href: "/gallery-wall",
+    preview: { src: "/portfolio/AgentUX/AgentUXTabFace-1080.webp", alt: "AgentUX catalogue" },
   },
   {
     slug: "notes-signpost",
@@ -201,6 +202,7 @@ export const EXPERIMENTS: Experiment[] = [
     standing:
       "It opened the home page until November 2026, and comes back there once the creative side, the room below, is ready. Trying it here saves nothing.",
     demo: "visitor-path",
+    preview: { src: "/portfolio/Visitor Path/scene-light.webp", alt: "Illustrated visitor desk" },
   },
   {
     slug: "home-in-lines",
