@@ -104,14 +104,13 @@ export function MinimalNavigation({ children }) {
       engine.current.destroy();
       engine.current = null;
       document.documentElement.removeAttribute("data-text-flight");
-      document.documentElement.removeAttribute("data-minimal-home");
     };
   }, [router]);
+  /* On the portfolio, "/" is the minimal home, a sideways panorama that owns
+     the viewport, so this effect marked <html data-minimal-home> there and
+     minimal.css turned page scroll off. Here "/" is the Playground index, an
+     ordinary page, and no page is a panorama, so nothing sets the mark. */
   useLayoutEffect(() => {
-    document.documentElement.toggleAttribute(
-      "data-minimal-home",
-      pathname === "/",
-    );
     if (!ROUTES.has(pathname)) engine.current?.cancel("ordinary route");
   }, [pathname]);
   return (
