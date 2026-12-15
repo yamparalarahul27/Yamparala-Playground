@@ -7,6 +7,7 @@ The interaction pieces I am trying out, each one you can try, with where it stan
 | Path | Piece | Where it stands |
 | --- | --- | --- |
 | `/` | The Playground: every piece, with a still and a link to try it | |
+| `/inveso` | Inveso mobile portfolio and asset charts | Exploring |
 | `/daxp` | DaxP mobile healthcare prototype | Exploring |
 | `/teampuzzle` | Team Puzzle task boards, dialogs and calendars | Exploring |
 | `/freightquote` | FreightQuote guest flow and quote request | Exploring |
@@ -68,6 +69,10 @@ The views and screen registry live in `src/app/finfold`, with local artwork in `
 ## FreightQuote
 
 Open `/freightquote` and choose **Get a Quote Now** and **Continue as Guest**. The seven views use the shared screen controls. Shipment entries stay in memory for the current visit. The map, prices, sign-in screens and carrier offers are design examples. No credentials are collected and no shipment is booked.
+
+## Inveso
+
+Open `/inveso` and select the avatar, either View more button, or the Ethereum and Monero rows. Select See more details in an analysis panel to open its chart. The screen picker includes all six screens and three panels. Prices and charts are static. Trading and account actions are visual only.
 
 ## DaxP
 

@@ -1,0 +1,15 @@
+.canvas {
+  position: relative;
+  width: 360px;
+  height: 100%;
+  zoom: calc(375 / 360);
+  font-weight: 400;
+  color: #202f56;
+}
+.frame {position: relative}
+.canvas:has(.scrim) {overflow: hidden}
+.scrim {position: absolute; inset: 0; background: #10172966}
+.panel {position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%)}
+.link {position: absolute; border-radius: 10px; cursor: pointer}
+.link:focus-visible {outline: 2px solid #4780ff}
+.link:active {background: #1e32561a}

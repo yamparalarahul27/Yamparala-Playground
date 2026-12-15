@@ -55,6 +55,15 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    slug: "inveso",
+    title: "Inveso",
+    status: "Exploring",
+    summary: "A mobile crypto portfolio with asset charts and exchange tracking.",
+    standing: "Browse six screens and three panels with static sample data.",
+    href: "/inveso",
+    preview: { src: "/portfolio/Experiments/inveso-480.webp", alt: "Inveso dashboard and asset charts" },
+  },
+  {
     slug: "daxp",
     title: "DaxP",
     status: "Exploring",
