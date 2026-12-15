@@ -1,0 +1,12 @@
+.board {
+  position:relative;
+  background:#f7f8fa;
+  color:#171b24;
+  font-family:var(--inter),sans-serif;
+  white-space:pre;
+  isolation:isolate;
+}
+.board div,.board a {position:absolute;transform-origin:0 0;background-repeat:no-repeat}
+.board a {border-radius:6px;cursor:pointer}
+.board a:focus-visible {outline:3px solid #4386ff;outline-offset:-3px}
+.board a:active {background:#4386ff19}

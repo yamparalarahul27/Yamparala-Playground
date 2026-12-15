@@ -80,6 +80,15 @@ export const DESIGN_STUDIES: Experiment[] = [
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    slug: "synclo-qms",
+    title: "Synclo QMS",
+    status: "Exploring",
+    summary: "A clinic queue and consultation dashboard.",
+    standing: "Explore queues, referrals, patient records and consultation flows.",
+    href: "/synclo-qms",
+    preview: { sources: cardSources("synclo-qms"), src: `${DIR}/synclo-qms-960.webp`, alt: "Synclo QMS clinic dashboard and live queue" },
+  },
+  {
     slug: "synclo-doctor",
     title: "Synclo Doctor",
     status: "Exploring",

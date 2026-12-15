@@ -10,6 +10,7 @@ The interaction pieces I am trying out, each one you can try, with where it stan
 | `/design-studies` | Independent interface studies | Exploring |
 | `/apple-fitness` | Apple Fitness and Fitness+ UI study | Exploring |
 | `/uber` | Uber rider and driver UI study | Exploring |
+| `/synclo-qms` | Synclo QMS tablet queue and consultation demo | Exploring |
 | `/synclo-doctor` | Synclo Doctor mobile workspace · 44 screens and 3 overlays | Exploring |
 | `/synclo-checkin` | Synclo CheckIn mobile visit and lab reports demo | Exploring |
 | `/telecom-ai` | Telecom AI dashboard and guided assistant | Exploring |

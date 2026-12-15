@@ -123,7 +123,7 @@ const HEADER_ICON =
 /* Routes that pin their own appearance and carry no Ask at all. Settings
    keeps its own list, which still has /interactive. /building is one
    full-page chart with only a back link (Rahul, 27 November 2026). */
-const HIDDEN_ROUTES = ["/", "/design-studies", "/synclo-doctor", "/synclo-checkin", "/apple-fitness", "/uber", "/agentux/architecture/board", "/building"];
+const HIDDEN_ROUTES = ["/", "/design-studies", "/synclo-qms", "/synclo-doctor", "/synclo-checkin", "/apple-fitness", "/uber", "/agentux/architecture/board", "/building"];
 
 /* Routes that open the panel from an entry point of their own, so the
    floating pill stays off. /interactive opens it from Clippy, the paperclip
