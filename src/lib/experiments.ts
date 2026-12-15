@@ -80,6 +80,15 @@ export const DESIGN_STUDIES: Experiment[] = [
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    slug: "realms",
+    title: "Realms UI",
+    status: "Exploring",
+    summary: "A DAO member dashboard for Dean’s List.",
+    standing: "Explore the member map, proposals, tokens, calendar and org chart.",
+    href: "/realms",
+    preview: { sources: cardSources("realms"), src: `${DIR}/realms-960.webp`, alt: "Realms dashboard with a globe and treasury balances" },
+  },
+  {
     slug: "synclo-patient",
     title: "Synclo Patient",
     status: "Exploring",
