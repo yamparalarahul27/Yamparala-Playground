@@ -8,6 +8,7 @@ The interaction pieces I am trying out, each one you can try, with where it stan
 | --- | --- | --- |
 | `/` | The Playground: every piece, with a still and a link to try it | |
 | `/design-studies` | Independent interface studies | Exploring |
+| `/apple-fitness` | Apple Fitness and Fitness+ UI study | Exploring |
 | `/uber` | Uber rider and driver UI study | Exploring |
 | `/telecom-ai` | Telecom AI dashboard and guided assistant | Exploring |
 | `/embark` | Embark mobile coding course profile, plans and settings | Exploring |
@@ -105,6 +106,8 @@ Open `/embark` to view the profile, then select the gear for settings, Upgrade t
 ## Design Studies
 
 The home grid opens on Originals. The Design Studies tab opens `/design-studies`. The Uber study reproduces 53 mobile screens from Rahul’s Figma study of Uber’s rider and driver apps. Original product design by Uber. This independent exercise has no affiliation with Uber.
+
+Apple Fitness reproduces 28 screens from Rahul’s independent Figma study of Apple’s interface. Jump to `/apple-fitness#summary` or `/apple-fitness#jamie-ray`. The landscape player simulates a countdown. No video, health data access or invitations are involved.
 
 Use the Rider/Driver switch or jump to `/uber#home` and `/uber#go`. On phones tap the upper left to show the controls. Tap through waiting states or use the screen picker. Maps and form fields are illustrative. No rides, authentication, location access or payments take place.
 

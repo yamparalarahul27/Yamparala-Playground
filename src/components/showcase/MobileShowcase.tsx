@@ -6,7 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import styles from "./mobile.module.css";
 
-type Screen = {slug:string;title:string;group:string;id:number};
+type Screen = {slug:string;title:string;group:string;id:number;landscape?:boolean};
 type Props = {
   name:string;
   screens:Screen[];
@@ -42,13 +42,15 @@ export default function MobileShowcase({name,screens,render,localAddress,desktop
     const observer=new ResizeObserver(([{contentRect:{width,height}}])=>{
       const mobile=matchMedia("(max-width: 600px)").matches;
       const inset=device?26:0;
-      const scale=mobile?width/375:Math.min(1,(width-32)/(375+inset),(height-24)/(812+inset));
+      const scale=screen.landscape
+        ? Math.min(1,width/(858+inset),(height-12)/(390+inset))
+        : mobile?width/375:Math.min(1,(width-32)/(375+inset),(height-24)/(812+inset));
       el.style.setProperty("--scale",String(scale));
-      el.style.setProperty("--phone-height",mobile?height/scale+"px":"812px");
+      el.style.setProperty("--phone-height",screen.landscape?"390px":mobile?height/scale+"px":"812px");
     });
     observer.observe(el);
     return ()=>observer.disconnect();
-  },[device]);
+  },[device,screen.landscape]);
 
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{
@@ -73,7 +75,7 @@ export default function MobileShowcase({name,screens,render,localAddress,desktop
       </div>
     </header>
     <div ref={stage} className={styles.stage}>
-      <div className={styles.phone} data-device={device}>
+      <div className={styles.phone} data-landscape={screen.landscape} data-device={device}>
         <section ref={viewport} aria-label={screen.title} className={styles.viewport}
           onPointerDown={e=>{
             suppress.current=false;

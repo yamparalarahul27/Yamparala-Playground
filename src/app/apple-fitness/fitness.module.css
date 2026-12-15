@@ -1,0 +1,15 @@
+.frame {
+  position:relative;
+  width:390px;
+  zoom:calc(375 / 390);
+  overflow:hidden;
+  background:black;
+  font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  white-space:pre;
+}
+.frame div,.frame button {position:absolute;transform-origin:0 0}
+.frame button {cursor:pointer;border-radius:8px}
+.frame button:focus-visible {outline:3px solid #bcfc30;outline-offset:-3px}
+.frame button:active {background:#ffffff18}
+.wide {zoom:1;width:858px;height:390px}
+.rotate {top:390px;transform:rotate(-90deg)}

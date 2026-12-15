@@ -59,6 +59,15 @@ function cardSources(slug: string) {
 
 export const DESIGN_STUDIES: Experiment[] = [
   {
+    slug: "apple-fitness",
+    title: "Apple Fitness",
+    status: "Exploring",
+    summary: "An independent study of Apple Fitness and Fitness+.",
+    standing: "Explore 28 screens from activity goals to landscape workout playback.",
+    href: "/apple-fitness",
+    preview: { sources: cardSources("apple-fitness"), src: `${DIR}/apple-fitness-960.webp`, alt: "Apple Fitness activity and workouts" },
+  },
+  {
     slug: "uber",
     title: "Uber",
     status: "Exploring",

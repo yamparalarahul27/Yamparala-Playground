@@ -56,3 +56,6 @@
   .switchFlow span {display:none}
   .footer .switchFlow {padding-inline:6px}
 }
+.phone[data-landscape=true] {width:858px}
+.phone[data-landscape=true][data-device=true]::before {left:11px;top:calc(50% - 55px);width:31px;height:110px}
+.phone[data-landscape=true][data-device=true]::after {display:none}
