@@ -80,6 +80,15 @@ export const DESIGN_STUDIES: Experiment[] = [
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    slug: "synclo-patient",
+    title: "Synclo Patient",
+    status: "Exploring",
+    summary: "A patient’s mobile companion for hospital visits.",
+    standing: "Explore hospital updates, reports, appointments and sample conversations.",
+    href: "/synclo-patient",
+    preview: { sources: cardSources("synclo-patient"), src: `${DIR}/synclo-patient-960.webp`, alt: "Synclo Patient home, appointment calendar and learning library" },
+  },
+  {
     slug: "synclo-qms",
     title: "Synclo QMS",
     status: "Exploring",
