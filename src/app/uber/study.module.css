@@ -1,0 +1,12 @@
+.frame {
+  position: relative;
+  width: 390px;
+  zoom: calc(375 / 390);
+  overflow: hidden;
+  isolation: isolate;
+  color: #030712;
+  font: 400 14px/normal var(--uber-inter), sans-serif;
+}
+.target {position:absolute;cursor:pointer;border-radius:6px}
+.target:focus-visible {outline:3px solid #4376ff;outline-offset:-3px}
+.target:active {background:#6480b022}

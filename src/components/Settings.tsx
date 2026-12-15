@@ -134,7 +134,7 @@ function TriggerIcon({ open, minimal }: { open: boolean; minimal: boolean }) {
    only contradict the page. The whiteboard is deliberately light-only. */
 /* /interactive draws its own header and contact, as a full canvas. /building
    is one full-page chart with only a back link (Rahul, 27 November 2026). */
-const HIDDEN_ROUTES = ["/", "/agentux/architecture/board", "/interactive", "/building"];
+const HIDDEN_ROUTES = ["/", "/design-studies", "/uber", "/agentux/architecture/board", "/interactive", "/building"];
 
 /* The Minimal | Interactive switch in the landing's dock. Parked on 24
    November 2026, the day it was added: the interactive version is still a

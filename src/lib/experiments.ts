@@ -57,6 +57,18 @@ function cardSources(slug: string) {
   return [960, 1440].map(width => ({ src: `${DIR}/${slug}-${width}.webp`, width }));
 }
 
+export const DESIGN_STUDIES: Experiment[] = [
+  {
+    slug: "uber",
+    title: "Uber",
+    status: "Exploring",
+    summary: "An independent study of Uber’s rider and driver interfaces.",
+    standing: "Explore 53 screens with simulated rides, account setup and payments.",
+    href: "/uber",
+    preview: { sources: cardSources("uber"), src: `${DIR}/uber-960.webp`, alt: "Uber rider and driver interface study" },
+  },
+];
+
 export const EXPERIMENTS: Experiment[] = [
   {
     slug: "embark",

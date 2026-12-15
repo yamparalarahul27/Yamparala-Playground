@@ -1,0 +1,108 @@
+/* eslint-disable @next/next/no-img-element -- Fixed-size local design assets */
+export default function SeeRoutes() {
+  return (
+    <div className="bg-white relative size-full">
+      <div className="absolute bg-white content-stretch drop-shadow-[0px_4px_4px_#00000024] flex flex-col items-center justify-center left-[16px] p-[10px] rounded-[58px] size-[54px] top-[34px]">
+        <div className="flex items-center justify-center relative shrink-0">
+          <div className="-scale-y-100 flex-none rotate-180">
+            <div className="relative size-[24px]">
+              <img draggable={false} data-zoom="off" alt="" className="absolute block inset-0 max-w-none size-full" src="/uber/b7c3d5c8b4cc65ae86aa459be6439c76ee4f3621.svg" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="absolute h-[886px] left-0 top-0 w-[389.965px]">
+        <img draggable={false} data-zoom="off" alt="" className="absolute inset-0 max-w-none object-cover pointer-events-none size-full" src="/uber/261c82f7b84299aad6ca638de167706ddb8e7b41.png" />
+      </div>
+      <div className="absolute bg-white bottom-0 content-stretch flex flex-col gap-[14px] items-center justify-center left-0 pb-[32px] pt-[8px] rounded-[16px] w-[390px]">
+        <div className="content-stretch flex flex-col gap-[8px] items-center justify-center relative shrink-0">
+          <div className="bg-[#d9d9d9] h-[4px] relative rounded-[4px] shrink-0 w-[52px]" />
+          <p className="[word-break:break-word] font-medium leading-[24px] not-italic relative shrink-0 text-[18px] text-black whitespace-nowrap">
+            Choose a ride
+          </p>
+        </div>
+        <div className="h-0 relative shrink-0 w-full">
+          <div className="absolute inset-[-1px_0]">
+            <img draggable={false} data-zoom="off" alt="" className="block max-w-none size-full" src="/uber/c3d3ace5ab478cc07307e40c5dd1637499c82a9d.svg" />
+          </div>
+        </div>
+        <div className="bg-white content-stretch flex flex-col items-start px-[16px] py-[6px] relative shrink-0 w-full">
+          <div className="bg-white border-2 border-black border-solid content-stretch flex gap-[16px] items-center justify-center p-[12px] relative rounded-[16px] shrink-0 w-full">
+            <div className="relative rounded-[12px] shrink-0 size-[87px]">
+              <div className="absolute inset-0 overflow-hidden pointer-events-none rounded-[12px]">
+                <img draggable={false} data-zoom="off" alt="" className="absolute h-[1040.23%] left-[-25.35%] max-w-none top-[-480.12%] w-[457.85%]" src="/uber/02a8ffd52fdfe53b1f989feec45afe9b2cfc945b.png" />
+              </div>
+            </div>
+            <div className="content-stretch flex flex-col gap-px items-start relative shrink-0">
+              <div className="content-stretch flex gap-[2px] items-center relative shrink-0">
+                <p className="[word-break:break-word] font-medium leading-[24px] not-italic relative shrink-0 text-[18px] text-black whitespace-nowrap">
+                  UberX
+                </p>
+                <div className="relative shrink-0 size-[16px]">
+                  <img draggable={false} data-zoom="off" alt="" className="absolute block inset-0 max-w-none size-full" src="/uber/125a2c28782677bb90a43de93540e1520535c76c.svg" />
+                </div>
+                <p className="[word-break:break-word] font-normal leading-[20px] not-italic relative shrink-0 text-[14px] text-black whitespace-nowrap">
+                  4
+                </p>
+              </div>
+              <div className="content-stretch flex gap-[4px] items-center justify-center relative shrink-0">
+                <p className="[word-break:break-word] font-normal leading-[24px] not-italic relative shrink-0 text-[16px] text-black whitespace-nowrap">
+                  12:53pm
+                </p>
+                <div className="relative shrink-0 size-[4px]">
+                  <img draggable={false} data-zoom="off" alt="" className="absolute block inset-0 max-w-none size-full" src="/uber/d97e475bfe2090818be941f68f4197a9ff30d6d7.svg" />
+                </div>
+                <p className="[word-break:break-word] font-normal leading-[24px] not-italic relative shrink-0 text-[16px] text-black whitespace-nowrap">
+                  2 min away
+                </p>
+              </div>
+              <div className="bg-[#3b6be8] content-stretch flex items-center justify-center px-[4px] py-px relative rounded-[6px] shrink-0">
+                <p className="[word-break:break-word] font-medium leading-[20px] not-italic relative shrink-0 text-[14px] text-white whitespace-nowrap">
+                  Cheaper
+                </p>
+              </div>
+            </div>
+            <p className="[word-break:break-word] font-medium h-[72px] leading-[24px] not-italic relative shrink-0 text-[18px] text-black w-[60px]">
+              $10.99
+            </p>
+          </div>
+        </div>
+        <div className="h-0 relative shrink-0 w-full">
+          <div className="absolute inset-[-0.5px_0]">
+            <img draggable={false} data-zoom="off" alt="" className="block max-w-none size-full" src="/uber/5da77d864e3e2ad10161e9a1de0650841e8a1f25.svg" />
+          </div>
+        </div>
+        <div className="bg-white content-stretch flex gap-[20px] items-center px-[16px] relative shrink-0 w-full">
+          <div className="bg-[#4b5563] content-stretch flex flex-col items-center justify-center p-[20px] relative rounded-[26px] shrink-0 size-[26px]">
+            <div className="h-[9px] relative shrink-0 w-[15.601px]">
+              <img draggable={false} data-zoom="off" alt="" className="absolute block inset-0 max-w-none size-full" src="/uber/fdd024b26c57fe15cac5b7fcffd20e3582efd11b.svg" />
+            </div>
+          </div>
+          <div className="content-stretch flex flex-[1_0_0] flex-col gap-[20px] items-center min-w-px relative">
+            <p className="[word-break:break-word] font-medium leading-[24px] not-italic relative shrink-0 text-[#111827] text-[16px] whitespace-nowrap">
+              Pay when you reach
+            </p>
+            <div className="h-0 relative shrink-0 w-full">
+              <div className="absolute inset-[-0.5px_0]">
+                <img draggable={false} data-zoom="off" alt="" className="block max-w-none size-full" src="/uber/7929bc5e9fb58c8a58d707687f7827ebea402378.svg" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="content-stretch flex items-center px-[16px] relative shrink-0 w-full">
+          <div className="flex flex-[1_0_0] items-center justify-center min-w-px relative">
+            <div className="flex-none rotate-180 w-full">
+              <div className="bg-[#111827] content-stretch flex items-center justify-center px-[64px] py-[14px] relative rounded-[1px] w-full">
+                <div className="flex items-center justify-center relative shrink-0">
+                  <div className="flex-none rotate-180">
+                    <p className="[word-break:break-word] font-medium leading-[20px] not-italic relative text-[#f9fafb] text-[18px] whitespace-nowrap">See Routes</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Desktop, ArrowLeft, ArrowRight, ArrowUpLeft, CornersOut, QrCode, X, DeviceMobile, Square } from "@phosphor-icons/react/ssr";
+import { Swap, Desktop, ArrowLeft, ArrowRight, ArrowUpLeft, CornersOut, QrCode, X, DeviceMobile, Square } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -13,6 +13,8 @@ type Props = {
   render:(index:number)=>ReactNode;
   localAddress?:string;
   desktopHref?:string;
+  backHref?:string;
+  switchFlow?:(screen:Screen)=>{slug:string;label:string};
 };
 function subscribe(onChange:()=>void) {
   window.addEventListener("hashchange",onChange);
@@ -20,10 +22,11 @@ function subscribe(onChange:()=>void) {
 }
 const currentURL=()=>window.location.href;
 
-export default function MobileShowcase({name,screens,render,localAddress,desktopHref}:Props) {
+export default function MobileShowcase({name,screens,render,localAddress,desktopHref,switchFlow,backHref="/"}:Props) {
   const url=useSyncExternalStore(subscribe,currentURL,()=>"");
   const index=Math.max(0,screens.findIndex(s=>s.slug===url.split("#")[1]));
   const screen=screens[index];
+  const alternate=switchFlow?.(screen);
   const stage=useRef<HTMLDivElement>(null);
   const viewport=useRef<HTMLDivElement>(null);
   const dialog=useRef<HTMLDialogElement>(null);
@@ -59,7 +62,7 @@ export default function MobileShowcase({name,screens,render,localAddress,desktop
 
   return <main ref={root} className={styles.viewer}>
     <header className={styles.header}>
-      <div><Link href="/" aria-label="Back to Playground"><ArrowLeft size={18} aria-hidden /> Playground</Link><strong>{name}</strong></div>
+      <div><Link href={backHref} aria-label="Back to Playground"><ArrowLeft size={18} aria-hidden /> Playground</Link><strong>{name}</strong></div>
       <div className={styles.modes}>{["Canvas","Device"].map((label,i)=>
         <button key={label} aria-pressed={device===!!i} onClick={()=>setDevice(!!i)}>{i ? <DeviceMobile size={18} aria-hidden /> : <Square size={18} aria-hidden />}{label}</button>)}</div>
       <div>
@@ -107,8 +110,11 @@ export default function MobileShowcase({name,screens,render,localAddress,desktop
     </div>
     <footer className={styles.footer} data-open={controls}>
       <nav aria-label="Screen controls">
-        <Link href="/" aria-label="Playground" className={styles.exit}><ArrowUpLeft size={18} aria-hidden /></Link>
+        <Link href={backHref} aria-label="Playground" className={styles.exit}><ArrowUpLeft size={18} aria-hidden /></Link>
         {desktopHref && <Link href={desktopHref} aria-label="Desktop screens" className={styles.desktop}><Desktop size={18} aria-hidden /></Link>}
+        {alternate && <button className={styles.switchFlow} aria-label={"Switch to "+alternate.label} title={"Switch to "+alternate.label} onClick={()=>{location.hash=alternate.slug;setControls(false)}}>
+          <Swap size={18} aria-hidden /><span>{alternate.label}</span>
+        </button>}
         <button aria-label="Previous screen" disabled={!index} onClick={()=>location.hash=screens[index-1].slug}><ArrowLeft size={18} aria-hidden /></button>
         <select aria-label="Choose screen" value={screen.slug} onChange={e=>{location.hash=e.target.value;setControls(false)}}>
           {[...new Set(screens.map(s=>s.group))].map(group=><optgroup key={group} label={group}>
