@@ -7,6 +7,7 @@ The interaction pieces I am trying out, each one you can try, with where it stan
 | Path | Piece | Where it stands |
 | --- | --- | --- |
 | `/` | The Playground: every piece, with a still and a link to try it | |
+| `/cryptopool` and `/cryptopool/mobile` | CryptoPool wallets, checkout and merchant flows | Exploring |
 | `/viggify` | Viggify desktop coaching marketplace and wireframes | Exploring |
 | `/inveso` | Inveso mobile portfolio and asset charts | Exploring |
 | `/daxp` | DaxP mobile healthcare prototype | Exploring |
@@ -88,3 +89,7 @@ Open `/teampuzzle` to browse seven desktop views. Select Core Product Tasks for 
 ## Viggify
 
 Open `/viggify` for 13 desktop screens and five wireframes. Use Explore to find a coach, or choose a game on Home to browse workshops. The viewer fits the width of the design and scrolls vertically. The original Figma page uses flattened artwork. Profile, course, checkout, blog and about sections retain that artwork with linked controls. Forms are local demonstrations. No accounts, messages or payments are created.
+
+## CryptoPool
+
+Use Mobile in the desktop toolbar to open checkout, or the monitor icon in the mobile viewer to return. The picker includes 13 desktop screens and 35 mobile screens and panels. Select Available Wallets on desktop or Pay in Cryptocurrency on mobile to begin. Payment QR codes contain demo text. Forms and transaction steps are illustrative, with no account access, payment processing or data submission.

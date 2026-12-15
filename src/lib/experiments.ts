@@ -59,6 +59,15 @@ function cardSources(slug: string) {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    slug: "cryptopool",
+    title: "CryptoPool",
+    status: "Exploring",
+    summary: "Desktop wallets, mobile checkout and merchant payments.",
+    standing: "Explore 13 desktop and 35 mobile views with simulated payments.",
+    href: "/cryptopool",
+    preview: { sources: cardSources("cryptopool"), src: `${DIR}/cryptopool-960.webp`, alt: "CryptoPool dashboard and mobile payment gateway" },
+  },
+  {
     slug: "viggify",
     title: "Viggify",
     status: "Exploring",

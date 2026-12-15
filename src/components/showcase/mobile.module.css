@@ -50,3 +50,4 @@
   .header strong {display:none}
   .header button {padding-inline:8px}
 }
+.desktop {display:flex;align-items:center;padding:8px}

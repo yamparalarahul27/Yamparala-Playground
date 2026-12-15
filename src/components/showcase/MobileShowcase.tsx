@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ArrowUpLeft, CornersOut, QrCode, X, DeviceMobile, Square } from "@phosphor-icons/react/ssr";
+import { Desktop, ArrowLeft, ArrowRight, ArrowUpLeft, CornersOut, QrCode, X, DeviceMobile, Square } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -12,6 +12,7 @@ type Props = {
   screens:Screen[];
   render:(index:number)=>ReactNode;
   localAddress?:string;
+  desktopHref?:string;
 };
 function subscribe(onChange:()=>void) {
   window.addEventListener("hashchange",onChange);
@@ -19,7 +20,7 @@ function subscribe(onChange:()=>void) {
 }
 const currentURL=()=>window.location.href;
 
-export default function MobileShowcase({name,screens,render,localAddress}:Props) {
+export default function MobileShowcase({name,screens,render,localAddress,desktopHref}:Props) {
   const url=useSyncExternalStore(subscribe,currentURL,()=>"");
   const index=Math.max(0,screens.findIndex(s=>s.slug===url.split("#")[1]));
   const screen=screens[index];
@@ -106,6 +107,7 @@ export default function MobileShowcase({name,screens,render,localAddress}:Props)
     <footer className={styles.footer} data-open={controls}>
       <nav aria-label="Screen controls">
         <Link href="/" aria-label="Playground" className={styles.exit}><ArrowUpLeft size={18} aria-hidden /></Link>
+        {desktopHref && <Link href={desktopHref} aria-label="Desktop screens" className={styles.desktop}><Desktop size={18} aria-hidden /></Link>}
         <button aria-label="Previous screen" disabled={!index} onClick={()=>location.hash=screens[index-1].slug}><ArrowLeft size={18} aria-hidden /></button>
         <select aria-label="Choose screen" value={screen.slug} onChange={e=>{location.hash=e.target.value;setControls(false)}}>
           {[...new Set(screens.map(s=>s.group))].map(group=><optgroup key={group} label={group}>

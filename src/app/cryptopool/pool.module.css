@@ -1,0 +1,51 @@
+.pool :global(.cp-Inter) {
+  font-family: var(--cp-inter);
+}
+.pool :global(.cp-Roboto) {
+  font-family: var(--cp-roboto);
+}
+.pool :global(.cp-Poppins) {
+  font-family: var(--cp-poppins);
+}
+.pool :global(.cp-IBM_Plex_Sans) {
+  font-family: var(--cp-plex);
+}
+.pool :global(.cp-Open_Sans) {
+  font-family: var(--cp-open);
+}
+.pool :global(.cp-Montserrat) {
+  font-family: var(--cp-mont);
+}
+.pool :global(.cp-SF_Pro) {
+  font-family: system-ui;
+}
+.frame {
+  position: relative;
+  isolation: isolate;
+  color: #223158;
+  font: 400 14px/normal var(--cp-inter);
+  overflow: hidden;
+}
+.link {
+  position: absolute;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.link:hover {
+  background: #8475ff12;
+}
+.link:focus-visible {
+  outline: 2px solid #5766ff;
+  outline-offset: -2px;
+}
+.dim {
+  position: absolute;
+  inset: 0;
+  background: #13172955;
+}
+.overlay {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+}

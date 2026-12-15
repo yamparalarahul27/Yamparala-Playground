@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="260" height="296" viewBox="0 0 260 296" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Bounds">
+<path d="M0 20C0 8.95431 8.95431 0 20 0H240C251.046 0 260 8.9543 260 20V276C260 287.046 251.046 296 240 296H20C8.9543 296 0 287.046 0 276V20Z" fill="white"/>
+<mask id="stroke0_101_34188" fill="white">
+<path d="M0 20C0 8.95431 8.95431 0 20 0H240C251.046 0 260 8.9543 260 20V276C260 287.046 251.046 296 240 296H20C8.9543 296 0 287.046 0 276V20Z"/>
+</mask>
+<path d="M20 296H240C251.046 296 260 287.046 260 276V20C260 8.9543 251.046 0 240 0H20C8.95431 0 0 8.95431 0 20V276C0 287.046 8.9543 296 20 296Z" stroke-width="2" stroke="#EFF0F6" mask="url(#stroke0_101_34188)"/>
+</g>
+</svg>

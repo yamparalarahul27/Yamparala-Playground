@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16.8404" height="18.7868" viewBox="0 0 16.8404 18.7868" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Profile">
+<mask id="stroke0_101_34292" fill="white">
+<path d="M13.1433 4.44688C13.1433 6.90283 11.0277 8.89376 8.41796 8.89376C5.80823 8.89376 3.69262 6.90283 3.69262 4.44688C3.69262 1.99094 5.80823 0 8.41796 0C11.0277 0 13.1433 1.99094 13.1433 4.44688Z"/>
+</mask>
+<ellipse id="Ellipse 122" cx="8.41796" cy="4.44688" rx="4.72534" ry="4.44688" stroke-width="3.1475" stroke="#585858" mask="url(#stroke0_101_34292)"/>
+<path id="Vector 69" d="M4.53897 9.32225C7.52492 11.2121 9.23654 11.3072 12.3724 9.32225C16.4281 10.5945 16.6303 14.8036 15.3668 17.1459C9.81875 18.2278 6.81503 18.34 1.75936 17.1459C-0.540121 13.9356 1.58248 9.67895 4.53897 9.32225Z" stroke-width="1.57375" stroke-linejoin="round" stroke="#585858"/>
+</g>
+</svg>
