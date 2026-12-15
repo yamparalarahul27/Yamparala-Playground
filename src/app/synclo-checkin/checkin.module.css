@@ -12,3 +12,5 @@
 .frame button {cursor:pointer;border-radius:8px}
 .frame button:focus-visible {outline:3px solid #1d7afc;outline-offset:-3px}
 .frame button:active,.frame button[aria-pressed=true] {background:#1d7afc16}
+.frame button[data-carousel] {touch-action:none}
+.frame button[aria-pressed=true] {box-shadow:inset 0 0 0 2px #7258ea}

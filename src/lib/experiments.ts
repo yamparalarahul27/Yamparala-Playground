@@ -111,9 +111,9 @@ export const EXPERIMENTS: Experiment[] = [
     title: "Synclo CheckIn",
     status: "Exploring",
     summary: "A mobile companion for hospital visits.",
-    standing: "Explore the waiting queue, care timeline and lab reports.",
+    standing: "Explore check-in, appointments, simulated payments, queue updates and lab reports.",
     href: "/synclo-checkin",
-    preview: { sources: cardSources("synclo-checkin"), src: `${DIR}/synclo-checkin-960.webp`, alt: "Synclo waiting queue, care timeline and lab reports" },
+    preview: { sources: cardSources("synclo-checkin"), src: `${DIR}/synclo-checkin-960.webp`, alt: "Synclo CheckIn waiting room, health dashboard and appointments" },
   },
   {
     slug: "telecom-ai",
