@@ -7,6 +7,7 @@ The interaction pieces I am trying out, each one you can try, with where it stan
 | Path | Piece | Where it stands |
 | --- | --- | --- |
 | `/` | The Playground: every piece, with a still and a link to try it | |
+| `/embark` | Embark mobile coding course profile, plans and settings | Exploring |
 | `/cryptopool` and `/cryptopool/mobile` | CryptoPool wallets, checkout and merchant flows | Exploring |
 | `/viggify` | Viggify desktop coaching marketplace and wireframes | Exploring |
 | `/inveso` | Inveso mobile portfolio and asset charts | Exploring |
@@ -93,3 +94,7 @@ Open `/viggify` for 13 desktop screens and five wireframes. Use Explore to find 
 ## CryptoPool
 
 Use Mobile in the desktop toolbar to open checkout, or the monitor icon in the mobile viewer to return. The picker includes 13 desktop screens and 35 mobile screens and panels. Select Available Wallets on desktop or Pay in Cryptocurrency on mobile to begin. Payment QR codes contain demo text. Forms and transaction steps are illustrative, with no account access, payment processing or data submission.
+
+## Embark
+
+Open `/embark` to view the profile, then select the gear for settings, Upgrade to Pro for membership, or Continue Learning for the learner picker. Tap the side cards or swipe to change a selection. Membership prices follow the selected card. Account actions and purchases are simulated and selections reset when leaving a screen.

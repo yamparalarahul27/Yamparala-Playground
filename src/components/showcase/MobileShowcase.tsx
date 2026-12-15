@@ -74,6 +74,7 @@ export default function MobileShowcase({name,screens,render,localAddress,desktop
         <section ref={viewport} aria-label={screen.title} className={styles.viewport}
           onPointerDown={e=>{
             suppress.current=false;
+            if ((e.target as Element).closest("[data-carousel]")) { drag.current=null; return; }
             if(!e.isPrimary||e.button!==0)return;
             const body=viewport.current?.firstElementChild;
             drag.current={x:e.clientX,y:e.clientY,scroll:body?.scrollTop??0,mouse:e.pointerType==="mouse"};

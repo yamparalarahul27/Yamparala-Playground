@@ -1,0 +1,28 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="30.447" height="29.2937" viewBox="0 0 30.447 29.2937" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 14">
+<g id="Polygon 1" filter="url(#filter0_d_101_37481)">
+<path d="M15.3389 0L27.4242 6.97745V20.9323L15.3389 27.9098L3.25359 20.9323L3.25359 6.97745L15.3389 0Z" fill="#B16B3D"/>
+</g>
+<rect id="Rectangle 63" x="16.5599" y="0.678712" width="11.533" height="24.1265" transform="rotate(30.0717 16.5599 0.678712)" fill="white" fill-opacity="0.2"/>
+<g id="Frame 2609149">
+<g id="Keyboard arrow left">
+<path id="Vector" d="M9.33076 16.5315L6.86962 14.0703L9.33076 11.6092C9.57814 11.3618 9.57814 10.9622 9.33076 10.7148C9.08338 10.4674 8.68376 10.4674 8.43638 10.7148L5.52488 13.6263C5.2775 13.8737 5.2775 14.2733 5.52488 14.5207L8.43638 17.4322C8.68376 17.6796 9.08338 17.6796 9.33076 17.4322C9.5718 17.1848 9.57814 16.7788 9.33076 16.5315Z" fill="white"/>
+</g>
+<g id="Keyboard arrow right">
+<path id="Vector_2" d="M21.1163 16.5314L23.5775 14.0703L21.1163 11.6091C20.869 11.3618 20.869 10.9621 21.1163 10.7148C21.3637 10.4674 21.7633 10.4674 22.0107 10.7148L24.9222 13.6263C25.1696 13.8736 25.1696 14.2733 24.9222 14.5206L22.0107 17.4321C21.7633 17.6795 21.3637 17.6795 21.1163 17.4321C20.8753 17.1848 20.869 16.7788 21.1163 16.5314Z" fill="white"/>
+</g>
+<path id="Line 1" d="M16.7688 8.72365L12.8243 19.5611" stroke-width="2.30659" stroke-linecap="round" stroke="white"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_101_37481" x="3.25359" y="0" width="24.1706" height="29.2937" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="1.38396"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.560784 0 0 0 0 0.32549 0 0 0 0 0.168627 0 0 0 1 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_101_37481"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_101_37481" result="shape"/>
+</filter>
+</defs>
+</svg>

@@ -59,6 +59,15 @@ function cardSources(slug: string) {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    slug: "embark",
+    title: "Embark",
+    status: "Exploring",
+    summary: "A mobile coding course with a learner profile, settings and Pro plans.",
+    standing: "Try the learner and pricing carousels. Selections are temporary.",
+    href: "/embark",
+    preview: { sources: cardSources("embark"), src: `${DIR}/embark-960.webp`, alt: "Embark learner selection, course profile and Pro membership" },
+  },
+  {
     slug: "cryptopool",
     title: "CryptoPool",
     status: "Exploring",

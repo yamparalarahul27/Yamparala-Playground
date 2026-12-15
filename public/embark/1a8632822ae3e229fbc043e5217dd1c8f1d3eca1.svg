@@ -1,0 +1,22 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 21">
+<circle id="Ellipse 984" cx="10" cy="10" r="9.5" fill="url(#paint0_linear_101_37050)" stroke="#4B5563"/>
+<g id="Ellipse 985">
+<ellipse cx="10" cy="10.0001" rx="5.30612" ry="5.30612" fill="url(#paint1_linear_101_37050)"/>
+<mask id="stroke0_101_37050" fill="white">
+<path d="M10 15.3063C7.06951 15.3063 4.69388 12.9306 4.69388 10.0001C4.69388 7.06964 7.06951 4.69401 10 4.69401C12.9305 4.69401 15.3061 7.06964 15.3061 10.0001C15.3061 12.9306 12.9305 15.3063 10 15.3063Z"/>
+</mask>
+<ellipse cx="10" cy="10.0001" rx="5.30612" ry="5.30612" stroke-width="2" stroke="#4B5563" mask="url(#stroke0_101_37050)"/>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_101_37050" x1="5.48754e-06" y1="10" x2="20" y2="10" gradientUnits="userSpaceOnUse">
+<stop offset="0.49" stop-color="white"/>
+<stop offset="0.4901" stop-color="#4B5563"/>
+</linearGradient>
+<linearGradient id="paint1_linear_101_37050" x1="15.3061" y1="10.0001" x2="4.69388" y2="10.0001" gradientUnits="userSpaceOnUse">
+<stop offset="0.49" stop-color="white"/>
+<stop offset="0.4901" stop-color="#4B5563"/>
+</linearGradient>
+</defs>
+</svg>
