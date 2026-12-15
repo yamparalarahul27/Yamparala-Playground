@@ -13,7 +13,7 @@ The interaction pieces I am trying out, each one you can try, with where it stan
 | `/synclo-patient` | Synclo Patient mobile demo · 63 screens and a scan overlay | Exploring |
 | `/synclo-qms` | Synclo QMS tablet queue and consultation demo | Exploring |
 | `/synclo-doctor` | Synclo Doctor mobile workspace · 44 screens and 3 overlays | Exploring |
-| `/synclo-checkin` | Synclo CheckIn · 37 views including registration, appointments and simulated payments | Exploring |
+| `/synclo-checkin` | Synclo CheckIn · 67 mobile views and 2 tablet views covering visits, health tracking and appointments | Exploring |
 | `/telecom-ai` | Telecom AI dashboard and guided assistant | Exploring |
 | `/embark` | Embark mobile coding course profile, plans and settings | Exploring |
 | `/cryptopool` and `/cryptopool/mobile` | CryptoPool wallets, checkout and merchant flows | Exploring |

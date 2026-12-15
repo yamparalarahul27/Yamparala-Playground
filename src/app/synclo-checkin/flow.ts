@@ -37,10 +37,10 @@ export const updatedAreas:Record<string,LinkArea[]>={
   history:[row("review",199,107),row("payment",722,74)],
   payment:[row("success",1153,96)],
   success:[row("queue",537,85)],
-  queue:[row("waiting",112,247),row("home",720,101),row("explore",902,302)],
-  notification:[row("queue",483,110),row("home",598,113)],
-  home:[["notification",312,42,81,65],row("labs",117,132),...nav(892)],
-  hospital:[row("appointments",109,156),row("labs",279,186),...nav(1127)],
+  queue:[row("waiting",112,247),row("app",720,101),row("explore",902,302)],
+  notification:[row("queue",483,110),row("app",598,113)],
+  home:[["notification",312,42,81,65],row("score",117,132),row("medicines",266,188),row("log",692,81),...nav(892)],
+  hospital:[row("appointments",109,156),row("labs",279,186),row("insurance",618,267),...nav(1127)],
   appointments:[["availability",301,672,83,83,"New appointment"],row("availability",326,62),["availability",24,620,164,77],["language",195,620,177,77,"Check in"],...nav(1234)],
   availability:[row("slot",352,80),row("slot",468,103),...slots],
   slot:[row("availability",470,97),row("confirm",624,63),...slots],
@@ -49,5 +49,5 @@ export const updatedAreas:Record<string,LinkArea[]>={
   booked:[row("hospital",486,83),...nav(774)],
   labs:[row("results",444,84),row("info",717,258),row("reports",979,225),...nav(1235)],
   info:[row("labs",47,258),row("results",634,144),...nav(811)],
-  explore:[row("labs",458,102),...nav(807)]
+  explore:[row("nearby",108,82),row("labs",458,102),...nav(807)]
 };
