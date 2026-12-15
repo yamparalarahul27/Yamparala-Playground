@@ -44,14 +44,18 @@ export type Experiment = {
    *  interactive version needs it: its intro is switched on by a script that
    *  runs before the first paint, which a route change never runs. */
   fullLoad?: true;
-  /** A still of the piece, 480 by 360, shown in place of anything live. */
-  preview: { src: string; alt: string };
+  /** The compact still remains available to legacy tiles. */
+  preview: { src: string; alt: string; sources?: { src: string; width: number }[] };
   /** A larger still, 16:10 and sharp at 2x, that the Playground shows across
    *  the full column in place of `preview` (Rahul, 19 November 2026: the Metro
    *  card should use the full width, with an HD shot of the running app).
    *  `preview` stays for the home page's tile. Sizes smallest first. */
   wide?: { sources: { src: string; width: number }[]; width: number; height: number };
 };
+
+function cardSources(slug: string) {
+  return [960, 1440].map(width => ({ src: `${DIR}/${slug}-${width}.webp`, width }));
+}
 
 export const EXPERIMENTS: Experiment[] = [
   {
@@ -61,7 +65,7 @@ export const EXPERIMENTS: Experiment[] = [
     summary: "A gaming and streaming coach marketplace.",
     standing: "Explore coaches, workshop booking, profiles and the original wireframes.",
     href: "/viggify",
-    preview: { src: "/portfolio/Experiments/viggify-480.webp", alt: "Viggify talent enrollment" },
+    preview: { sources: cardSources("viggify"), src: "/portfolio/Experiments/viggify-480.webp", alt: "Viggify talent enrollment" },
   },
   {
     slug: "inveso",
@@ -70,7 +74,7 @@ export const EXPERIMENTS: Experiment[] = [
     summary: "A mobile crypto portfolio with asset charts and exchange tracking.",
     standing: "Browse six screens and three panels with static sample data.",
     href: "/inveso",
-    preview: { src: "/portfolio/Experiments/inveso-480.webp", alt: "Inveso dashboard and asset charts" },
+    preview: { sources: cardSources("inveso"), src: "/portfolio/Experiments/inveso-480.webp", alt: "Inveso dashboard and asset charts" },
   },
   {
     slug: "daxp",
@@ -79,7 +83,7 @@ export const EXPERIMENTS: Experiment[] = [
     summary: "A mobile healthcare app for booking vaccines, managing prescriptions and finding care.",
     standing: "Explore 109 screens and panels. Swipe between views or scan the QR code to continue on your phone. All services are simulated.",
     href: "/daxp",
-    preview: { src: "/portfolio/Experiments/daxp-480.webp", alt: "DaxP welcome, home and family care screens" },
+    preview: { sources: cardSources("daxp"), src: "/portfolio/Experiments/daxp-480.webp", alt: "DaxP welcome, home and family care screens" },
   },
   {
     slug: "teampuzzle",
@@ -88,7 +92,7 @@ export const EXPERIMENTS: Experiment[] = [
     summary: "A team workspace with a task board, weekly calendar and project timeline.",
     standing: "Explore seven screens. Try drafting a task or opening the upload and Pro dialogs. Nothing is uploaded or charged.",
     href: "/teampuzzle",
-    preview: { src: "/portfolio/Experiments/teampuzzle-480.webp", alt: "Team Puzzle task board with the expanded workspace sidebar" },
+    preview: { sources: cardSources("teampuzzle"), src: "/portfolio/Experiments/teampuzzle-480.webp", alt: "Team Puzzle task board with the expanded workspace sidebar" },
   },
   {
     slug: "freightquote",
@@ -97,7 +101,7 @@ export const EXPERIMENTS: Experiment[] = [
     summary: "An air and ocean freight quote from shipment details to carrier offers.",
     standing: "Continue as a guest to try the four steps. Prices are examples. Signing in and saving a quote are simulated.",
     href: "/freightquote",
-    preview: { src: "/portfolio/Experiments/freightquote-480.webp", alt: "FreightQuote shipment form and four-step progress indicator" },
+    preview: { sources: cardSources("freightquote"), src: "/portfolio/Experiments/freightquote-480.webp", alt: "FreightQuote shipment form and four-step progress indicator" },
   },
   {
     slug: "finfold",
@@ -106,7 +110,7 @@ export const EXPERIMENTS: Experiment[] = [
     summary: "A portfolio dashboard with performance charts, asset allocation and a personal finance assistant called Jin.",
     standing: "Five screens from my Figma designs. Try the allocation chart or select Jin in the sidebar. The figures and prompts are examples.",
     href: "/finfold",
-    preview: { src: "/portfolio/Experiments/finfold-480.webp", alt: "FinFold portfolio overview with performance, allocation and risk charts" },
+    preview: { sources: cardSources("finfold"), src: "/portfolio/Experiments/finfold-480.webp", alt: "FinFold portfolio overview with performance, allocation and risk charts" },
   },
   {
     slug: "pubkey",
@@ -115,7 +119,7 @@ export const EXPERIMENTS: Experiment[] = [
     summary: "A desktop interface for joining Solana communities, browsing NFT collections and managing Discord roles.",
     standing: "Explore 60 screens from my Figma designs. Sign-in, wallet linking and admin actions are simulated.",
     href: "/pubkey",
-    preview: { src: "/portfolio/Experiments/pubkey-480.webp", alt: "PubKey’s IslandDAO collection with pixel art NFTs" },
+    preview: { sources: cardSources("pubkey"), src: "/portfolio/Experiments/pubkey-480.webp", alt: "PubKey’s IslandDAO collection with pixel art NFTs" },
   },
   {
     slug: "previous-homepage",
@@ -124,7 +128,7 @@ export const EXPERIMENTS: Experiment[] = [
     summary: "My previous homepage, with the introduction, shipped products, career stamps and playground.",
     standing: "Preserved here while the minimal panorama becomes the front page.",
     href: "/previous-homepage",
-    preview: { src: "/portfolio/Portfolio/history/2026-11-24-minimal-720.webp", alt: "The previous live homepage with my introduction and shipped products" },
+    preview: { sources: cardSources("previous-homepage"), src: "/portfolio/Portfolio/history/2026-11-24-minimal-720.webp", alt: "The previous live homepage with my introduction and shipped products" },
   },
   {
     /* The interactive version of the site (src/app/interactive). Until 12
@@ -142,7 +146,7 @@ export const EXPERIMENTS: Experiment[] = [
     standing: "Still in progress, and a demo here: the postcard is not posted, and Ask Rahul answers only the questions it offers. It was a second way into my site until December 2026. The minimal version is now the front page, and this one lives here.",
     href: "/interactive",
     fullLoad: true,
-    preview: { src: "/portfolio/Portfolio/history/2026-11-27-interactive-720.webp", alt: "The interactive version: my name in a selection box on a green cutting mat, with a coin, keys and other objects around it" },
+    preview: { sources: [{ src: "/portfolio/Portfolio/history/2026-11-27-interactive-1440.webp", width: 1440 }], src: "/portfolio/Portfolio/history/2026-11-27-interactive-720.webp", alt: "The interactive version: my name in a selection box on a green cutting mat, with a coin, keys and other objects around it" },
   },
   {
     slug: "blossom",
@@ -151,7 +155,7 @@ export const EXPERIMENTS: Experiment[] = [
     summary: "A pixel blossom tree, inspired by Bangalore’s pink trumpet trees.",
     standing: "Grow the tree and shake its branches to make petals fall. The original tree from my homepage, with a place of its own.",
     href: "/blossom",
-    preview: { src: `${DIR}/blossom-480.webp`, alt: "My pixel blossom tree, with pink flowers and fallen petals" },
+    preview: { sources: cardSources("blossom"), src: `${DIR}/blossom-480.webp`, alt: "My pixel blossom tree, with pink flowers and fallen petals" },
   },
   {
     slug: "bengaluru-metro",
@@ -176,7 +180,7 @@ export const EXPERIMENTS: Experiment[] = [
     summary: "The first thing I created with code at Equicom: a moving field of dots to show what we could have as a background. Move your pointer through it and adjust the wave, spacing and size.",
     standing: "The background is back as a standalone experiment, adapted from the portfolio's archived canvas effect.",
     standalone: { src: "/htmls/dot-wave.html?theme=dark", label: "Dot wave background playground" },
-    preview: { src: `${DIR}/dot-wave-dark-480.webp`, alt: "A field of blue and violet dots moving in waves on a dark background" },
+    preview: { sources: cardSources("dot-wave"), src: `${DIR}/dot-wave-dark-480.webp`, alt: "A field of blue and violet dots moving in waves on a dark background" },
   },
   {
     slug: "mello",
@@ -198,7 +202,7 @@ export const EXPERIMENTS: Experiment[] = [
     summary: "An AgentUX experiment in browsing the catalogue by eye: a hand-picked wall of screens, laid out to be scanned rather than searched.",
     standing: "AgentUX has grown from a catalogue into a tracker for designers who work with AI, so the wall is not shipping. Its page keeps the clip and the questions it is still open on.",
     href: "/gallery-wall",
-    preview: { src: "/portfolio/AgentUX/AgentUXTabFace-1080.webp", alt: "AgentUX catalogue" },
+    preview: { sources: [{ src: "/portfolio/AgentUX/AgentUXTabFace-1080.webp", width: 1080 }, { src: "/portfolio/AgentUX/AgentUXTabFace.webp", width: 2139 }], src: "/portfolio/AgentUX/AgentUXTabFace-1080.webp", alt: "AgentUX catalogue" },
   },
   {
     slug: "notes-signpost",
@@ -208,7 +212,7 @@ export const EXPERIMENTS: Experiment[] = [
     summary: "The old Notes index as a 3D signpost, with four illustrated signs, curved brackets and a glowing lantern. Turn it around and adjust the light, spacing and movement.",
     standing: "The signpost playground is back here to explore. The articles remain archived; the signs show their public titles.",
     standalone: { src: "/htmls/notes-signpost.html", label: "Notes signpost playground" },
-    preview: { src: `${DIR}/notes-signpost-480.webp`, alt: "Four Notes signs on a 3D signpost beneath a lantern" },
+    preview: { sources: cardSources("notes-signpost"), src: `${DIR}/notes-signpost-480.webp`, alt: "Four Notes signs on a 3D signpost beneath a lantern" },
   },
   {
     slug: "who-is-visiting",
@@ -220,7 +224,7 @@ export const EXPERIMENTS: Experiment[] = [
     standing:
       "It opened the home page until November 2026, and comes back there once the creative side, the room below, is ready. Trying it here saves nothing.",
     demo: "visitor-path",
-    preview: { src: "/portfolio/Visitor Path/scene-light.webp", alt: "Illustrated visitor desk" },
+    preview: { sources: [{ src: "/portfolio/Visitor Path/scene-light.webp", width: 1672 }], src: "/portfolio/Visitor Path/scene-light.webp", alt: "Illustrated visitor desk" },
   },
   {
     slug: "home-in-lines",
@@ -231,7 +235,7 @@ export const EXPERIMENTS: Experiment[] = [
       "The home page as one 3D room: me at the desk with two MacBooks, my bike and a card file of selected work, in navy and an iridescent gradient. Drag to look around, scroll to zoom, and click a thing to fly in to it.",
     standing: "The direction for the creative side of the site, still being built.",
     standalone: { src: "/htmls/home-lines.html", label: "The 3D room" },
-    preview: { src: `${DIR}/home-in-lines-480.webp`, alt: "The 3D room: me at the desk with two MacBooks, and my bike" },
+    preview: { sources: cardSources("home-in-lines"), src: `${DIR}/home-in-lines-480.webp`, alt: "The 3D room: me at the desk with two MacBooks, and my bike" },
   },
   {
     slug: "finger-cursor",
@@ -243,7 +247,7 @@ export const EXPERIMENTS: Experiment[] = [
     standing:
       "Built for the screen that asks who is visiting, then the home page. Parked for polish before it ships, so the site shows the system pointer for now.",
     standalone: { src: "/htmls/finger-cursor.html", label: "Finger cursor demo" },
-    preview: { src: `${DIR}/finger-cursor-480.webp`, alt: "A hand-drawn pointing hand, at rest" },
+    preview: { sources: cardSources("finger-cursor"), src: `${DIR}/finger-cursor-480.webp`, alt: "A hand-drawn pointing hand, at rest" },
   },
   {
     slug: "stamp-fold",
@@ -255,6 +259,6 @@ export const EXPERIMENTS: Experiment[] = [
     standing:
       "On the home page's stamps since November 2026, with the bounce, speed and depth I set here.",
     standalone: { src: "/htmls/stamp-fold.html", label: "Stamp fold demo" },
-    preview: { src: `${DIR}/stamp-fold-480.webp`, alt: "The Equicomtech career stamp folded open: Design Lead, Fintech, built the design team from 0 to 4" },
+    preview: { sources: cardSources("stamp-fold"), src: `${DIR}/stamp-fold-480.webp`, alt: "The Equicomtech career stamp folded open: Design Lead, Fintech, built the design team from 0 to 4" },
   },
 ];
