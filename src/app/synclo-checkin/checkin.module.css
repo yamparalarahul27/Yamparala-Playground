@@ -1,0 +1,14 @@
+.frame {
+  position: relative;
+  width: 393px;
+  zoom: calc(375 / 393);
+  background: #f9fafb;
+  min-height: calc(var(--phone-height,812px) * 393 / 375);
+  overflow: hidden;
+  font-family: system-ui,sans-serif;
+  white-space: pre;
+}
+.frame div,.frame button {position:absolute;transform-origin:0 0;background-repeat:no-repeat}
+.frame button {cursor:pointer;border-radius:8px}
+.frame button:focus-visible {outline:3px solid #1d7afc;outline-offset:-3px}
+.frame button:active,.frame button[aria-pressed=true] {background:#1d7afc16}

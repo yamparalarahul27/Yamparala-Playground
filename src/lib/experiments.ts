@@ -80,6 +80,15 @@ export const DESIGN_STUDIES: Experiment[] = [
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    slug: "synclo-checkin",
+    title: "Synclo CheckIn",
+    status: "Exploring",
+    summary: "A mobile companion for hospital visits.",
+    standing: "Explore the waiting queue, care timeline and lab reports.",
+    href: "/synclo-checkin",
+    preview: { sources: cardSources("synclo-checkin"), src: `${DIR}/synclo-checkin-960.webp`, alt: "Synclo waiting queue, care timeline and lab reports" },
+  },
+  {
     slug: "telecom-ai",
     title: "Telecom AI",
     status: "Exploring",

@@ -10,6 +10,7 @@ The interaction pieces I am trying out, each one you can try, with where it stan
 | `/design-studies` | Independent interface studies | Exploring |
 | `/apple-fitness` | Apple Fitness and Fitness+ UI study | Exploring |
 | `/uber` | Uber rider and driver UI study | Exploring |
+| `/synclo-checkin` | Synclo CheckIn mobile visit and lab reports demo | Exploring |
 | `/telecom-ai` | Telecom AI dashboard and guided assistant | Exploring |
 | `/embark` | Embark mobile coding course profile, plans and settings | Exploring |
 | `/cryptopool` and `/cryptopool/mobile` | CryptoPool wallets, checkout and merchant flows | Exploring |
