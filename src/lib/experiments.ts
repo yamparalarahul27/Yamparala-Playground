@@ -59,6 +59,15 @@ function cardSources(slug: string) {
 
 export const DESIGN_STUDIES: Experiment[] = [
   {
+    slug: "netflix",
+    title: "Netflix",
+    status: "Exploring",
+    summary: "An independent study of Netflix on mobile.",
+    standing: "Browse 26 screens covering profiles, discovery, downloads and landscape playback.",
+    href: "/netflix",
+    preview: { sources: cardSources("netflix"), src: `${DIR}/netflix-960.webp`, alt: "Netflix episodes, logo and search results" },
+  },
+  {
     slug: "apple-fitness",
     title: "Apple Fitness",
     status: "Exploring",

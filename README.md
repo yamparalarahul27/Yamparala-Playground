@@ -8,6 +8,7 @@ The interaction pieces I am trying out, each one you can try, with where it stan
 | --- | --- | --- |
 | `/` | The Playground: every piece, with a still and a link to try it | |
 | `/design-studies` | Independent interface studies | Exploring |
+| `/netflix` | Netflix · 26 mobile design study screens | Exploring |
 | `/apple-fitness` | Apple Fitness and Fitness+ UI study | Exploring |
 | `/uber` | Uber rider and driver UI study | Exploring |
 | `/synclo-patient` | Synclo Patient mobile demo · 63 screens and a scan overlay | Exploring |
