@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft, ArrowRight, ArrowUpLeft, CaretUp, CaretDown } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ComponentType } from "react";
@@ -67,20 +68,20 @@ export default function Showcase({ screens, name, height, className = "" }: {
         </section>
       </div>
       {hidden ? (
-        <button className={styles.reveal} onClick={() => setHidden(false)} aria-label="Show screen controls">⌃</button>
+        <button className={styles.reveal} onClick={() => setHidden(false)} aria-label="Show screen controls"><CaretUp size={18} aria-hidden /></button>
       ) : (
         <nav aria-label={name + " design screens"} className={styles.controls}>
-          <Link href="/" aria-label="Return to Playground">↖ <span>Playground</span></Link>
-          <button aria-label="Previous screen" disabled={!index} onClick={() => location.hash = screens[index - 1].slug}>←</button>
+          <Link href="/" aria-label="Return to Playground"><ArrowUpLeft size={18} aria-hidden /> <span>Playground</span></Link>
+          <button aria-label="Previous screen" disabled={!index} onClick={() => location.hash = screens[index - 1].slug}><ArrowLeft size={18} aria-hidden /></button>
           <select aria-label="Choose screen" value={screens[index].slug} onChange={e => location.hash = e.target.value}>
             {groups.map(group => <optgroup key={group} label={group}>
               {screens.map((screen, n) => screen.group === group &&
                 <option key={screen.id} value={screen.slug}>{String(n + 1).padStart(2,"0")} / {screens.length}　{screen.title}</option>)}
             </optgroup>)}
           </select>
-          <button aria-label="Next screen" disabled={index === screens.length - 1} onClick={() => location.hash = screens[index + 1].slug}>→</button>
+          <button aria-label="Next screen" disabled={index === screens.length - 1} onClick={() => location.hash = screens[index + 1].slug}><ArrowRight size={18} aria-hidden /></button>
           <button onClick={() => setActualSize(!actualSize)} title="Toggle actual size">{actualSize ? "Fit" : "100%"}</button>
-          <button onClick={() => setHidden(true)} aria-label="Hide screen controls" title="Hide controls (Esc)">⌄</button>
+          <button onClick={() => setHidden(true)} aria-label="Hide screen controls" title="Hide controls (Esc)"><CaretDown size={18} aria-hidden /></button>
         </nav>
       )}
     </main>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft, ArrowRight, ArrowUpLeft, CornersOut, QrCode, X, DeviceMobile, Square } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -57,13 +58,13 @@ export default function MobileShowcase({name,screens,render,localAddress}:Props)
 
   return <main ref={root} className={styles.viewer}>
     <header className={styles.header}>
-      <div><Link href="/" aria-label="Back to Playground">← Playground</Link><strong>{name}</strong></div>
+      <div><Link href="/" aria-label="Back to Playground"><ArrowLeft size={18} aria-hidden /> Playground</Link><strong>{name}</strong></div>
       <div className={styles.modes}>{["Canvas","Device"].map((label,i)=>
-        <button key={label} aria-pressed={device===!!i} onClick={()=>setDevice(!!i)}>{label}</button>)}</div>
+        <button key={label} aria-pressed={device===!!i} onClick={()=>setDevice(!!i)}>{i ? <DeviceMobile size={18} aria-hidden /> : <Square size={18} aria-hidden />}{label}</button>)}</div>
       <div>
-        <button onClick={()=>dialog.current?.showModal()}>Open on phone</button>
+        <button onClick={()=>dialog.current?.showModal()}><QrCode size={18} aria-hidden /> Open on phone</button>
         <button aria-label="Toggle fullscreen" onClick={()=>document.fullscreenElement?document.exitFullscreen():root.current?.requestFullscreen?.()}>
-          <svg viewBox="0 0 20 20" width="18" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M8 3H3v5m9-5h5v5M3 12v5h5m9-5v5h-5"/></svg>
+          <CornersOut size={19} aria-hidden />
         </button>
       </div>
     </header>
@@ -104,18 +105,18 @@ export default function MobileShowcase({name,screens,render,localAddress}:Props)
     </div>
     <footer className={styles.footer} data-open={controls}>
       <nav aria-label="Screen controls">
-        <Link href="/" aria-label="Playground" className={styles.exit}>↖</Link>
-        <button aria-label="Previous screen" disabled={!index} onClick={()=>location.hash=screens[index-1].slug}>←</button>
+        <Link href="/" aria-label="Playground" className={styles.exit}><ArrowUpLeft size={18} aria-hidden /></Link>
+        <button aria-label="Previous screen" disabled={!index} onClick={()=>location.hash=screens[index-1].slug}><ArrowLeft size={18} aria-hidden /></button>
         <select aria-label="Choose screen" value={screen.slug} onChange={e=>{location.hash=e.target.value;setControls(false)}}>
           {[...new Set(screens.map(s=>s.group))].map(group=><optgroup key={group} label={group}>
             {screens.map((s,i)=>s.group===group&&<option key={s.id} value={s.slug}>{String(i+1).padStart(2,"0")} / {screens.length}　{s.title}</option>)}
           </optgroup>)}
         </select>
-        <button aria-label="Next screen" disabled={index===screens.length-1} onClick={()=>location.hash=screens[index+1].slug}>→</button>
+        <button aria-label="Next screen" disabled={index===screens.length-1} onClick={()=>location.hash=screens[index+1].slug}><ArrowRight size={18} aria-hidden /></button>
       </nav>
     </footer>
     <dialog className={styles.dialog} ref={dialog} aria-label="Open on phone">
-      <button aria-label="Close QR code" onClick={()=>dialog.current?.close()}>×</button>
+      <button aria-label="Close QR code" onClick={()=>dialog.current?.close()}><X size={18} aria-hidden /></button>
       <QRCodeSVG value={qr||"/"} size={184} level="M"/>
       <strong>{name} · {screen.title}</strong>
       <p>Scan to open this screen{localAddress?" on the same Wi-Fi":""}.</p>

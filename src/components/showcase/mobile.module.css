@@ -30,8 +30,8 @@
 .mobileMenu,.exit {display:none}
 .dialog {margin:auto;padding:40px 32px 26px;text-align:center;color:#242932;border-radius:22px;background:white;max-width:340px}
 .dialog::backdrop {background:#16233055;backdrop-filter:blur(6px)}
-.dialog svg {margin:0 auto 22px}
-.dialog button {position:absolute;right:14px;top:5px;font-size:24px;cursor:pointer}
+.dialog > svg {margin:0 auto 22px}
+.dialog button {position:absolute;right:5px;top:5px;padding:10px;cursor:pointer}
 .dialog p {color:#626977;margin-top:6px}
 @media(max-width:600px){
   .viewer {grid-template-rows:1fr;background:white}
@@ -44,3 +44,9 @@
   .exit {display:block}
 }
 @media(prefers-reduced-motion:reduce){.scroll{animation:none}}
+.header a, .header button {display:inline-flex; align-items:center; gap:6px}
+@media (min-width:601px) and (max-width:820px) {
+  .header {padding:0 10px;grid-template-columns:auto 1fr auto}
+  .header strong {display:none}
+  .header button {padding-inline:8px}
+}

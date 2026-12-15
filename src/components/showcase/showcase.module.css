@@ -58,3 +58,4 @@
 }
 /* Figma's glowing tab indicators extend over the adjacent navigation labels. */
 .frame :global(.h-\[12px\]), .frame img { pointer-events: none; }
+.controls a { display: inline-flex; align-items: center; gap: 6px; }
