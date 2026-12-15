@@ -7,6 +7,7 @@ The interaction pieces I am trying out, each one you can try, with where it stan
 | Path | Piece | Where it stands |
 | --- | --- | --- |
 | `/` | The Playground: every piece, with a still and a link to try it | |
+| `/viggify` | Viggify desktop coaching marketplace and wireframes | Exploring |
 | `/inveso` | Inveso mobile portfolio and asset charts | Exploring |
 | `/daxp` | DaxP mobile healthcare prototype | Exploring |
 | `/teampuzzle` | Team Puzzle task boards, dialogs and calendars | Exploring |
@@ -83,3 +84,7 @@ The shared MobileShowcase component provides Canvas and Device views. For local 
 ## Team Puzzle
 
 Open `/teampuzzle` to browse seven desktop views. Select Core Product Tasks for the project board, Timeline for the schedule or Pro for the subscription preview. Task drafts are local to the current visit. The filter checkboxes illustrate selection states. Upload and payment screens are simulations.
+
+## Viggify
+
+Open `/viggify` for 13 desktop screens and five wireframes. Use Explore to find a coach, or choose a game on Home to browse workshops. The viewer fits the width of the design and scrolls vertically. The original Figma page uses flattened artwork. Profile, course, checkout, blog and about sections retain that artwork with linked controls. Forms are local demonstrations. No accounts, messages or payments are created.

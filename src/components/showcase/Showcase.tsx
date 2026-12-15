@@ -12,6 +12,7 @@ type Screen = {
   slug: string;
   group: string;
   View: ComponentType;
+  height?: number;
 };
 function subscribe(notify: () => void) {
   window.addEventListener("hashchange", notify);
@@ -22,10 +23,12 @@ function currentScreen(screens: Screen[]) {
   return Math.max(0, screens.findIndex(s => s.slug === location.hash.slice(1)));
 }
 
-export default function Showcase({ screens, name, height, className = "" }: {
+export default function Showcase({ screens, name, height, width = 1512, fitWidth = false, className = "" }: {
   screens: Screen[];
   name: string;
   height: number;
+  width?: number;
+  fitWidth?: boolean;
   className?: string;
 }) {
   const groups = Array.from(new Set(screens.map(s => s.group)));
@@ -38,12 +41,12 @@ export default function Showcase({ screens, name, height, className = "" }: {
   useEffect(() => {
     const element = stage.current!;
     const observer = new ResizeObserver(([{ contentRect }]) => {
-      const fit = Math.min(contentRect.width / 1512, contentRect.height / height);
+      const fit = Math.min(contentRect.width / width, fitWidth ? Infinity : contentRect.height / height);
       element.style.setProperty("--fit", String(fit));
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [height]);
+  }, [height, width, fitWidth]);
 
   useEffect(() => {
     stage.current?.scrollTo(0, 0);
@@ -63,7 +66,7 @@ export default function Showcase({ screens, name, height, className = "" }: {
   return (
     <main className={styles.viewer}>
       <div ref={stage} className={styles.stage}>
-        <section aria-label={title} className={styles.frame + " " + className} style={{ height, zoom: actualSize ? 1 : undefined }}>
+        <section aria-label={title} className={styles.frame + " " + className} style={{ width, height: screens[index].height ?? height, zoom: actualSize ? 1 : undefined }}>
           <View />
         </section>
       </div>

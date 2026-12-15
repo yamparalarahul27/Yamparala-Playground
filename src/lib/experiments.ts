@@ -55,6 +55,15 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    slug: "viggify",
+    title: "Viggify",
+    status: "Exploring",
+    summary: "A gaming and streaming coach marketplace.",
+    standing: "Explore coaches, workshop booking, profiles and the original wireframes.",
+    href: "/viggify",
+    preview: { src: "/portfolio/Experiments/viggify-480.webp", alt: "Viggify talent enrollment" },
+  },
+  {
     slug: "inveso",
     title: "Inveso",
     status: "Exploring",
