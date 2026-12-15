@@ -71,6 +71,15 @@ export const DESIGN_STUDIES: Experiment[] = [
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    slug: "telecom-ai",
+    title: "Telecom AI",
+    status: "Exploring",
+    summary: "A telecom operations dashboard and guided assistant.",
+    standing: "Explore 19 screens from network monitoring to a simulated plan launch.",
+    href: "/telecom-ai",
+    preview: { sources: cardSources("telecom-ai"), src: `${DIR}/telecom-ai-960.webp`, alt: "Telecom AI network map and assistant" },
+  },
+  {
     slug: "embark",
     title: "Embark",
     status: "Exploring",

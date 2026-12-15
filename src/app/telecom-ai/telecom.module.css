@@ -1,0 +1,64 @@
+.scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+  font:
+    400 14px/normal var(--telecom-jakarta),
+    sans-serif;
+  color: #fff;
+}
+.scene :global(.telecomInter) {
+  font-family: var(--telecom-inter);
+}
+.scene[data-dismissed="true"] [data-invitation] > :first-child {
+  display: none;
+}
+.link {
+  position: absolute;
+  cursor: pointer;
+  border-radius: 7px;
+}
+.link:hover {
+  box-shadow: inset 0 0 0 1px #12cefc80;
+  background: #12cefc08;
+}
+.link:focus-visible,
+.results a:focus-visible {
+  outline: 2px solid #12cefc;
+}
+.search {
+  position: absolute;
+  z-index: 1;
+  left: 320px;
+  top: 17px;
+  width: 825px;
+}
+.search input {
+  width: 100%;
+  height: 36px;
+  color: white;
+  font-size: 14px;
+  background: #191e22;
+  outline: none;
+}
+.search input::placeholder {
+  color: #4285f4;
+  opacity: 1;
+}
+.results {
+  background: #131313;
+  border: 1px solid #1984cc;
+  max-height: 340px;
+  overflow: auto;
+  border-radius: 8px;
+  margin-top: 6px;
+}
+.results a,
+.results p {
+  display: block;
+  padding: 12px 18px;
+}
+.results a:hover {
+  background: #19384b;
+}
